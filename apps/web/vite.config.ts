@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
       port: webPort,
       strictPort: true,
       fs: {
-        deny: ['.env', '.env.*', '*.{crt,pem,key}', '**/.git/**', '**/.ara-local/**', '**/docs/referensi/**'],
+        deny: ['.env', '.env.*', '*.{crt,pem,key}', '**/.git/**', '**/.agents/**', '**/.ara-local/**', '**/docs/referensi/**'],
       },
       proxy: { '^/api(?:/|$)': `http://127.0.0.1:${apiPort}` },
     },

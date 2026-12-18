@@ -170,7 +170,7 @@ Integrasi lanjutan. Siapkan REST API dan webhook untuk WhatsApp; metode dan biay
 
 ### Ruang kerja ARA
 
-Ekstrak arsip dan buka folder ARA yang berisi AGENTS.md di VS Code. Jalankan instruksi PROMPT-SETUP.md melalui agen yang dapat membaca dan menulis file lokal. PRD.md menjadi dokumen kerja. Salinan Word ini merekam kondisi saat migrasi pada 19 Desember 2026.
+Buka root proyek yang berisi AGENTS.md di VS Code. Jalankan instruksi `.agents/PROMPT-SETUP.md` melalui agen yang dapat membaca dan menulis file lokal. `.agents/PRD.md` menjadi dokumen kerja. Salinan Word di `docs` merekam kondisi saat migrasi pada 19 Desember 2026.
 
 ### Skill khusus proyek ARA
 
@@ -186,4 +186,4 @@ Lima peran bisnis adalah Admin Pusat, Kepala Cabang, Leader, Agen dan Suplier. F
 
 ### Kelanjutan pekerjaan
 
-Baca second-brain/progress/SEKARANG.md sebelum mulai. Catat progres setiap tugas, hasil uji, kendala dan langkah berikutnya. Perbarui core saat keputusan berubah dan self-learning saat ada pelajaran yang bisa dibuktikan. Setup pertama mencakup fondasi teknis lokal. Otomatisasi WhatsApp masih menunggu keputusan.
+Baca `.agents/second-brain/progress/SEKARANG.md` sebelum mulai. Catat progres setiap tugas, hasil uji, kendala dan langkah berikutnya. Perbarui core saat keputusan berubah dan self-learning saat ada pelajaran yang bisa dibuktikan. Setup pertama hanya mencakup fondasi teknis lokal tanpa halaman aplikasi. Otomatisasi WhatsApp masih menunggu keputusan.

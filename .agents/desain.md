@@ -1,6 +1,6 @@
 # ARA · Panduan antarmuka
 
-Disusun dari keputusan desain proyek dan [Prototipe V1](referensi/Prototipe-V1.html). Buka demo langsung di browser dengan data fiktif. Demo menyimpan simulasi di localStorage. Jangan salin kode, data, penyimpanan, aset tertanam atau pemeriksaan aksesnya ke aplikasi. Ketika demo berbeda dengan PRD, ikuti PRD.
+Disusun dari keputusan desain proyek dan [Prototipe V1](../docs/referensi/Prototipe-V1.html). Buka demo langsung di browser dengan data fiktif. Demo menyimpan simulasi di localStorage. Jangan salin kode, data, penyimpanan, aset tertanam atau pemeriksaan aksesnya ke aplikasi. Ketika demo berbeda dengan PRD, ikuti PRD.
 
 ## Alur yang harus mudah dilakukan
 

@@ -1,7 +1,7 @@
 # Urutan kerja usulan
 
 - [x] T00 · Kemas PRD, desain, demo, skill, dan memori lintas agen.
-- [ ] T01 · Setup VS Code mengikuti PROMPT-SETUP.md. Simpan hasil build, uji API dan browser.
+- [x] T01 · Setup VS Code mengikuti `.agents/PROMPT-SETUP.md`. Kerangka React kosong, API dan database lokal lulus verifikasi. Dokumen setup dan Second Brain berada di `.agents`.
 - [ ] T02 · Validasi matriks izin dan contoh transaksi PRD §7 dengan pemilik. Pisahkan keputusan dan asumsi.
 - [ ] T03 · Autentikasi, pembatasan jaringan, riwayat hubungan dan audit. Uji akses silang.
 - [ ] T04 · Katalog, pesanan dan invoice. Uji dua pembeli memperebutkan stok terakhir dan submit berulang.

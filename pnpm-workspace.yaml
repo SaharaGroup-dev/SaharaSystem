@@ -1,7 +1,15 @@
 packages:
   - apps/*
 
+overrides:
+  # GHSA-7589-6fvf-x4pw
+  '@prisma/config@7.10.1>effect': 3.22.1
+
 onlyBuiltDependencies:
   - '@nestjs/core'
   - '@prisma/engines'
   - prisma
+
+ignoredBuiltDependencies:
+  - '@parcel/watcher'
+  - '@scarf/scarf'

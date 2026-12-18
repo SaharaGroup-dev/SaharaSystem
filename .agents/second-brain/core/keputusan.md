@@ -8,6 +8,8 @@
 | D04 | Disepakati | Skill engineering gabungan dan memori Markdown ikut berpindah antaragen. |
 | D05 | Ditunda | Otomatisasi WhatsApp menunggu evaluasi alur dan biaya. |
 | D06 | Usulan | Finance dan Gudang dipetakan ke izin Admin Pusat sesuai PRD. Rincian pemisahan tugas perlu konfirmasi. |
+| T01 | Pilihan setup lokal | Node dan pnpm terkunci di repo, MariaDB portabel untuk Windows x64 memakai loopback dan database `ara_dev`. Pilihan ini mengikuti PRD §8. Uji ulang lewat perintah di README saat berpindah mesin. |
+| D07 | Disepakati 19 Desember 2026 | Arahan pemilik proyek menempatkan dokumen setup, instruksi agen, PRD, desain dan Second Brain di `.agents`. Entry point agen bawaan tetap menunjuk ke instruksi kanonik. T01 berhenti pada kerangka React kosong, build, API dan database. Ketentuan halaman status pada prompt migrasi diganti dengan pemeriksaan endpoint health. |
 
 ## Keputusan terbuka
 

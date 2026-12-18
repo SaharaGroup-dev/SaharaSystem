@@ -4,7 +4,7 @@ import hooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default [
-  { ignores: ['**/dist/**', '**/generated/**', '**/coverage/**', '.ara-local/**', '.pnpm-store/**', 'docs/referensi/**'] },
+  { ignores: ['**/dist/**', '**/build/**', '**/generated/**', '**/coverage/**', '.ara-local/**', '.pnpm-store/**', 'docs/referensi/**'] },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   { languageOptions: { globals: globals.node } },
