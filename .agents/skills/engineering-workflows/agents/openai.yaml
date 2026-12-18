@@ -1,0 +1,4 @@
+interface:
+  display_name: "Engineering Workflows"
+  short_description: "26 practical software engineering workflows"
+  default_prompt: "Use $engineering-workflows to select the appropriate workflow and deliver a verified software engineering solution."

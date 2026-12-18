@@ -1,0 +1,21 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "ARA · Periksa paket",
+      "type": "process",
+      "command": "node",
+      "args": ["scripts/check.mjs"],
+      "problemMatcher": []
+    },
+    {
+      "label": "ARA · Pantau perubahan",
+      "type": "process",
+      "command": "node",
+      "args": ["scripts/watch.mjs"],
+      "isBackground": true,
+      "runOptions": {"instanceLimit": 1},
+      "problemMatcher": []
+    }
+  ]
+}

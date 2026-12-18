@@ -1,0 +1,33 @@
+{
+  "name": "ara-innovation",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.32.1",
+  "engines": { "node": ">=24.23.0 <25", "pnpm": "10.32.1" },
+  "scripts": {
+    "check:workspace": "node scripts/check.mjs",
+    "check:build": "node scripts/check-build.mjs",
+    "dev": "pnpm db:generate && concurrently --kill-others --names api,web \"pnpm --filter @ara/api dev\" \"pnpm --filter @ara/web dev\"",
+    "start": "pnpm --filter @ara/api start",
+    "lint": "eslint apps scripts tests playwright.config.ts",
+    "typecheck": "pnpm db:generate && pnpm -r typecheck && tsc -p tsconfig.tools.json",
+    "test": "pnpm --filter @ara/api test",
+    "build": "pnpm -r build",
+    "test:e2e": "pnpm build && playwright test",
+    "db:validate": "pnpm --filter @ara/api exec prisma validate",
+    "db:generate": "pnpm --filter @ara/api exec prisma generate",
+    "db:check": "pnpm --filter @ara/api build && pnpm --filter @ara/api exec node dist/check-database.js",
+    "watch:progress": "node scripts/watch.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.4",
+    "@playwright/test": "1.58.2",
+    "@types/node": "24.12.0",
+    "concurrently": "9.2.1",
+    "eslint": "9.39.4",
+    "eslint-plugin-react-hooks": "7.0.1",
+    "globals": "17.4.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.57.0"
+  }
+}
