@@ -13,6 +13,10 @@ export async function createApp(options: { builtWeb?: boolean; swagger?: boolean
   });
   app.disable('x-powered-by');
   app.setGlobalPrefix('api');
+  app.use((_request: express.Request, response: express.Response, next: express.NextFunction) => {
+    response.setHeader('Referrer-Policy', 'no-referrer');
+    next();
+  });
 
   if (options.swagger) {
     const config = new DocumentBuilder().setTitle('ARA Innovation API').setVersion('0.1.0').build();

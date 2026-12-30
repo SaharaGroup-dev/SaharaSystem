@@ -1,26 +1,32 @@
-import { defineConfig } from '@playwright/test';
-
-const devWeb = 'http://127.0.0.1:5101';
-const built = 'http://127.0.0.1:3102';
-const channel = process.env.ARA_BROWSER_CHANNEL;
-
+import { defineConfig } from '@playwright/test'
+const built = process.env.WEB_BUILD === '1'
+const port = built ? 5102 : 5101
+const url = 'http://127.0.0.1:' + port
 export default defineConfig({
   testDir: './tests',
+  testMatch: '**/*.spec.ts',
   workers: 1,
-  webServer: [
-    {
-      command: 'pnpm dev',
-      url: `${devWeb}/api/health`,
-      env: { API_PORT: '3101', WEB_PORT: '5101' },
-    },
-    {
-      command: 'pnpm start',
-      url: `${built}/api/health`,
-      env: { API_PORT: '3102' },
-    },
-  ],
+  timeout: 45000,
+  use: {
+    baseURL: url,
+    locale: 'id-ID',
+    timezoneId: 'Asia/Jakarta',
+    trace: 'off',
+    screenshot: 'only-on-failure',
+    launchOptions: { channel: process.env.ARA_BROWSER_CHANNEL },
+  },
   projects: [
-    { name: 'dev', use: { baseURL: devWeb, channel } },
-    { name: 'build', use: { baseURL: built, channel } },
+    { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
+    { name: 'hp', use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
   ],
-});
+  webServer: {
+    command:
+      'pnpm --filter @ara/web ' +
+      (built ? 'preview --host 127.0.0.1 --strictPort' : 'dev --mode e2e') +
+      ' --port ' +
+      port,
+    url,
+    reuseExistingServer: false,
+    timeout: 90000,
+  },
+})

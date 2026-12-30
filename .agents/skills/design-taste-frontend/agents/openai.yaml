@@ -1,0 +1,19 @@
+interface:
+  display_name: design taste frontend
+  short_description: 'Design, build or critique distinctive websites, landing pages,
+    product pages, portfolios
+
+    and working web dashboards. Use for new frontend work, redesigns or generic AI-looking
+    UI.
+
+    Includes brief-specific art direction, plain language and responsive design review
+    guidance.'
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

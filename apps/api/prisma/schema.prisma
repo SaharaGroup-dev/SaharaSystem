@@ -7,3 +7,2892 @@ generator client {
 datasource db {
   provider = "mysql"
 }
+
+enum Role {
+  ADMIN_PUSAT
+  KEPALA_CABANG
+  LEADER
+  AGEN
+  SUPPLIER
+}
+
+enum AccountStatus {
+  PREPARED
+  ACTIVE
+  INACTIVE
+}
+
+enum Permission {
+  ORDER_CATALOG
+  ORDER_CONFIRM
+  DEMO_OPERATION
+  BRANCH_SALES
+  BUSINESS_ADMIN
+  WAREHOUSE
+  FINANCE
+}
+
+enum ChallengePurpose {
+  INITIAL_PASSWORD
+  VERIFY_EMAIL
+  CHANGE_PASSWORD
+  CHANGE_PHONE
+  CHANGE_USERNAME
+  EMAIL_RESET
+  MANUAL_RESET
+}
+
+enum RecoveryStatus {
+  PENDING
+  APPROVED
+  COMPLETED
+  CANCELLED
+}
+
+model Account {
+  id               String                 @id @default(uuid()) @db.Char(36)
+  name             String                 @db.VarChar(120)
+  username         String                 @unique(map: "Account_username_key") @db.VarChar(40)
+  phone            String                 @unique(map: "Account_phone_key") @db.VarChar(16)
+  email            String?                @unique(map: "Account_email_key") @db.VarChar(254)
+  emailVerifiedAt  DateTime?
+  status           AccountStatus          @default(PREPARED)
+  passwordHash     String?                @db.VarChar(200)
+  initialPassword  Boolean                @default(false)
+  resetRequired    Boolean                @default(false)
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  roles            RoleAssignment[]
+  permissions      PermissionAssignment[]
+  sessions         Session[]
+  challenges       Challenge[]
+  recoveryAttempts RecoveryAttempt[]
+  recoveryRequests RecoveryRequest[]
+  photo            ProfilePhoto?
+  auditActor       AuditEvent[]           @relation("AuditActor")
+  auditTarget      AuditEvent[]           @relation("AuditTarget")
+
+  @@map("transition_account")
+}
+
+model RoleAssignment {
+  accountId   String   @db.Char(36)
+  effectiveAt DateTime
+  role        Role
+  account     Account  @relation(fields: [accountId], references: [id], onDelete: Restrict, map: "RoleAssignment_accountId_fkey")
+
+  @@id([accountId, effectiveAt])
+  @@map("transition_roleassignment")
+}
+
+model PermissionAssignment {
+  accountId   String     @db.Char(36)
+  permission  Permission
+  effectiveAt DateTime
+  granted     Boolean
+  account     Account    @relation(fields: [accountId], references: [id], onDelete: Restrict, map: "PermissionAssignment_accountId_fkey")
+
+  @@id([accountId, permission, effectiveAt])
+  @@map("transition_permissionassignment")
+}
+
+model Session {
+  id        String    @id @default(uuid()) @db.Char(36)
+  digest    String    @unique(map: "Session_digest_key") @db.Char(64)
+  accountId String    @db.Char(36)
+  account   Account   @relation(fields: [accountId], references: [id], onDelete: Restrict, map: "Session_accountId_fkey")
+  device    String?   @db.VarChar(200)
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  @@index([accountId, revokedAt], map: "Session_accountId_revokedAt_idx")
+  @@map("transition_session")
+}
+
+model Challenge {
+  id                String           @id @default(uuid()) @db.Char(36)
+  digest            String           @unique(map: "Challenge_digest_key") @db.Char(64)
+  accountId         String           @db.Char(36)
+  account           Account          @relation(fields: [accountId], references: [id], onDelete: Restrict, map: "Challenge_accountId_fkey")
+  purpose           ChallengePurpose
+  value             String?          @db.VarChar(254)
+  recoveryRequestId String?          @db.Char(36)
+  recoveryRequest   RecoveryRequest? @relation(fields: [recoveryRequestId], references: [id], onDelete: Restrict, map: "Challenge_recoveryRequestId_fkey")
+  createdAt         DateTime         @default(now())
+  expiresAt         DateTime
+  consumedAt        DateTime?
+  revokedAt         DateTime?
+
+  @@index([accountId, purpose, revokedAt], map: "Challenge_accountId_purpose_revokedAt_idx")
+  @@index([recoveryRequestId], map: "Challenge_recoveryRequestId_fkey")
+  @@map("transition_challenge")
+}
+
+model ProfilePhoto {
+  accountId String   @id @db.Char(36)
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Restrict, map: "ProfilePhoto_accountId_fkey")
+  bytes     Bytes    @db.MediumBlob
+  savedAt   DateTime @updatedAt
+
+  @@map("transition_profilephoto")
+}
+
+model RecoveryAttempt {
+  digest     String    @id @db.Char(64)
+  accountId  String?   @db.Char(36)
+  account    Account?  @relation(fields: [accountId], references: [id], onDelete: Restrict, map: "RecoveryAttempt_accountId_fkey")
+  expiresAt  DateTime
+  consumedAt DateTime?
+
+  @@index([accountId], map: "RecoveryAttempt_accountId_fkey")
+  @@map("transition_recoveryattempt")
+}
+
+model RecoveryRequest {
+  id                 String         @id @default(uuid()) @db.Char(36)
+  accountId          String         @db.Char(36)
+  account            Account        @relation(fields: [accountId], references: [id], onDelete: Restrict, map: "RecoveryRequest_accountId_fkey")
+  status             RecoveryStatus @default(PENDING)
+  scenario           String?        @db.VarChar(32)
+  destinationChecked Boolean        @default(false)
+  createdAt          DateTime       @default(now())
+  decidedAt          DateTime?
+  challenges         Challenge[]
+
+  @@index([status, createdAt], map: "RecoveryRequest_status_createdAt_idx")
+  @@index([accountId], map: "RecoveryRequest_accountId_fkey")
+  @@map("transition_recoveryrequest")
+}
+
+model AuditEvent {
+  id        String   @id @default(uuid()) @db.Char(36)
+  actorId   String?  @db.Char(36)
+  actor     Account? @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict, map: "AuditEvent_actorId_fkey")
+  targetId  String?  @db.Char(36)
+  target    Account? @relation("AuditTarget", fields: [targetId], references: [id], onDelete: Restrict, map: "AuditEvent_targetId_fkey")
+  action    String   @db.VarChar(48)
+  outcome   String   @db.VarChar(24)
+  reason    String?  @db.VarChar(240)
+  createdAt DateTime @default(now())
+
+  @@index([targetId, createdAt], map: "AuditEvent_targetId_createdAt_idx")
+  @@index([actorId], map: "AuditEvent_actorId_fkey")
+  @@map("transition_auditevent")
+}
+
+model AuthPolicy {
+  id Int @id
+
+  @@map("transition_authpolicy")
+}
+
+// B01
+model AccountsRecord {
+  id                                    BigInt                  @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                            DateTime                @default(now()) @db.DateTime(3)
+  updated_at                            DateTime                @default(now()) @updatedAt @db.DateTime(3)
+  version                               Int                     @default(1) @db.UnsignedInt
+  portal                                String                  @db.VarChar(48)
+  email_norm                            String                  @unique @db.VarChar(191)
+  username                              String?                 @unique @db.VarChar(191)
+  phone_norm                            String?                 @db.VarChar(191)
+  display_name                          String                  @db.VarChar(191)
+  nickname                              String?                 @db.VarChar(191)
+  password_hash                         String?                 @db.VarChar(191)
+  password_set_at                       DateTime?               @db.DateTime(3)
+  email_verified_at                     DateTime?               @db.DateTime(3)
+  activated_at                          DateTime?               @db.DateTime(3)
+  state                                 String                  @db.VarChar(48)
+  session_epoch                         Int
+  via_login_identities_account_id       LoginIdentitiesRecord[] @relation("login_identities_account_id")
+  via_access_links_account_id           AccessLinksRecord[]     @relation("access_links_account_id")
+  via_access_links_issued_by            AccessLinksRecord[]     @relation("access_links_issued_by")
+  via_sessions_account_id               SessionsRecord[]        @relation("sessions_account_id")
+  via_role_periods_account_id           RolePeriodsRecord[]     @relation("role_periods_account_id")
+  via_role_periods_changed_by           RolePeriodsRecord[]     @relation("role_periods_changed_by")
+  via_staff_grants_account_id           StaffGrantsRecord[]     @relation("staff_grants_account_id")
+  via_staff_grants_granted_by           StaffGrantsRecord[]     @relation("staff_grants_granted_by")
+  via_sanctions_account_id              SanctionsRecord[]       @relation("sanctions_account_id")
+  via_sanctions_actor_id                SanctionsRecord[]       @relation("sanctions_actor_id")
+  via_account_events_account_id         AccountEventsRecord[]   @relation("account_events_account_id")
+  via_account_events_actor_id           AccountEventsRecord[]   @relation("account_events_actor_id")
+  via_branch_terms_manager_id           BranchTermsRecord[]     @relation("branch_terms_manager_id")
+  via_applications_submitted_by         ApplicationsRecord[]    @relation("applications_submitted_by")
+  via_applications_invited_by           ApplicationsRecord[]    @relation("applications_invited_by")
+  via_applications_reviewed_by          ApplicationsRecord[]    @relation("applications_reviewed_by")
+  via_applications_activated_account_id ApplicationsRecord?     @relation("applications_activated_account_id")
+  via_phone_claims_account_id           PhoneClaimsRecord[]     @relation("phone_claims_account_id")
+  via_members_account_id                MembersRecord?          @relation("members_account_id")
+  via_move_requests_submitted_by        MoveRequestsRecord[]    @relation("move_requests_submitted_by")
+  via_move_requests_decided_by          MoveRequestsRecord[]    @relation("move_requests_decided_by")
+  via_parties_account_id                PartiesRecord?          @relation("parties_account_id")
+  via_addresses_account_id              AddressesRecord[]       @relation("addresses_account_id")
+  via_shipping_rates_actor_id           ShippingRatesRecord[]   @relation("shipping_rates_actor_id")
+  via_policy_versions_actor_id          PolicyVersionsRecord[]  @relation("policy_versions_actor_id")
+  via_price_sets_published_by           PriceSetsRecord[]       @relation("price_sets_published_by")
+  via_bundles_actor_id                  BundlesRecord[]         @relation("bundles_actor_id")
+  via_carts_account_id                  CartsRecord[]           @relation("carts_account_id")
+  via_promos_owner_id                   PromosRecord[]          @relation("promos_owner_id")
+  via_promo_claims_account_id           PromoClaimsRecord[]     @relation("promo_claims_account_id")
+  via_supply_requests_buyer_id          SupplyRequestsRecord[]  @relation("supply_requests_buyer_id")
+  via_supply_requests_branch_actor      SupplyRequestsRecord[]  @relation("supply_requests_branch_actor")
+  via_supply_requests_central_actor     SupplyRequestsRecord[]  @relation("supply_requests_central_actor")
+  via_orders_actor_id                   OrdersRecord[]          @relation("orders_actor_id")
+  via_shipping_quotes_changed_by        ShippingQuotesRecord[]  @relation("shipping_quotes_changed_by")
+  via_order_events_actor_id             OrderEventsRecord[]     @relation("order_events_actor_id")
+  via_payment_proofs_actor_id           PaymentProofsRecord[]   @relation("payment_proofs_actor_id")
+  via_payment_proofs_reviewed_by        PaymentProofsRecord[]   @relation("payment_proofs_reviewed_by")
+  via_bank_entries_imported_by          BankEntriesRecord[]     @relation("bank_entries_imported_by")
+  via_settlements_verified_by           SettlementsRecord[]     @relation("settlements_verified_by")
+  via_exceptions_resolved_by            ExceptionsRecord[]      @relation("exceptions_resolved_by")
+  via_stock_counts_actor_id             StockCountsRecord[]     @relation("stock_counts_actor_id")
+  via_stock_moves_actor_id              StockMovesRecord[]      @relation("stock_moves_actor_id")
+  via_returns_requester_id              ReturnsRecord[]         @relation("returns_requester_id")
+  via_returns_decided_by                ReturnsRecord[]         @relation("returns_decided_by")
+  via_expenses_actor_id                 ExpensesRecord[]        @relation("expenses_actor_id")
+  via_supplier_items_created_by         SupplierItemsRecord[]   @relation("supplier_items_created_by")
+  via_supplier_prices_actor_id          SupplierPricesRecord[]  @relation("supplier_prices_actor_id")
+  via_sourcing_links_approved_by        SourcingLinksRecord[]   @relation("sourcing_links_approved_by")
+  via_offers_reviewed_by                OffersRecord[]          @relation("offers_reviewed_by")
+  via_purchase_orders_actor_id          PurchaseOrdersRecord[]  @relation("purchase_orders_actor_id")
+  via_po_versions_actor_id              PoVersionsRecord[]      @relation("po_versions_actor_id")
+  via_receipts_received_by              ReceiptsRecord[]        @relation("receipts_received_by")
+  via_po_closures_actor_id              PoClosuresRecord[]      @relation("po_closures_actor_id")
+  via_po_payments_actor_id              PoPaymentsRecord[]      @relation("po_payments_actor_id")
+  via_messages_sender_id                MessagesRecord[]        @relation("messages_sender_id")
+  via_recipients_account_id             RecipientsRecord[]      @relation("recipients_account_id")
+  via_tasks_owner_id                    TasksRecord[]           @relation("tasks_owner_id")
+  via_notifications_account_id          NotificationsRecord[]   @relation("notifications_account_id")
+  via_files_uploader_id                 FilesRecord[]           @relation("files_uploader_id")
+  via_documents_requested_by            DocumentsRecord[]       @relation("documents_requested_by")
+  via_document_links_issued_by          DocumentLinksRecord[]   @relation("document_links_issued_by")
+  via_imports_actor_id                  ImportsRecord[]         @relation("imports_actor_id")
+  via_audit_events_actor_id             AuditEventsRecord[]     @relation("audit_events_actor_id")
+
+  @@index([portal, state])
+  @@map("accounts")
+}
+
+// B01
+model LoginIdentitiesRecord {
+  id              BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at      DateTime       @default(now()) @db.DateTime(3)
+  updated_at      DateTime       @default(now()) @updatedAt @db.DateTime(3)
+  version         Int            @default(1) @db.UnsignedInt
+  account_id      BigInt         @db.UnsignedBigInt
+  link_account_id AccountsRecord @relation("login_identities_account_id", fields: [account_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  provider        String         @db.VarChar(48)
+  subject         String         @db.VarChar(191)
+  verified_at     DateTime       @db.DateTime(3)
+
+  @@unique([provider, subject])
+  @@unique([account_id, provider])
+  @@index([account_id])
+  @@map("login_identities")
+}
+
+// B01
+model AccessLinksRecord {
+  id              BigInt          @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at      DateTime        @default(now()) @db.DateTime(3)
+  updated_at      DateTime        @default(now()) @updatedAt @db.DateTime(3)
+  version         Int             @default(1) @db.UnsignedInt
+  account_id      BigInt          @db.UnsignedBigInt
+  link_account_id AccountsRecord  @relation("access_links_account_id", fields: [account_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  purpose         String          @db.VarChar(48)
+  digest          String          @unique @db.Char(64)
+  expires_at      DateTime        @db.DateTime(3)
+  used_at         DateTime?       @db.DateTime(3)
+  revoked_at      DateTime?       @db.DateTime(3)
+  issued_by       BigInt?         @db.UnsignedBigInt
+  link_issued_by  AccountsRecord? @relation("access_links_issued_by", fields: [issued_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  context         Json?
+
+  @@index([account_id])
+  @@index([issued_by])
+  @@index([account_id, purpose])
+  @@map("access_links")
+}
+
+// B01
+model SessionsRecord {
+  id              BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at      DateTime       @default(now()) @db.DateTime(3)
+  updated_at      DateTime       @default(now()) @updatedAt @db.DateTime(3)
+  version         Int            @default(1) @db.UnsignedInt
+  account_id      BigInt         @db.UnsignedBigInt
+  link_account_id AccountsRecord @relation("sessions_account_id", fields: [account_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  digest          String         @unique @db.Char(64)
+  epoch           Int
+  expires_at      DateTime       @db.DateTime(3)
+  revoked_at      DateTime?      @db.DateTime(3)
+  last_seen_at    DateTime       @db.DateTime(3)
+
+  @@index([account_id])
+  @@index([account_id, revoked_at])
+  @@map("sessions")
+}
+
+// B01
+model RolePeriodsRecord {
+  id              BigInt          @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at      DateTime        @default(now()) @db.DateTime(3)
+  updated_at      DateTime        @default(now()) @updatedAt @db.DateTime(3)
+  version         Int             @default(1) @db.UnsignedInt
+  account_id      BigInt          @db.UnsignedBigInt
+  link_account_id AccountsRecord  @relation("role_periods_account_id", fields: [account_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  role            String          @db.VarChar(48)
+  starts_at       DateTime        @db.DateTime(3)
+  ends_at         DateTime?       @db.DateTime(3)
+  reason          String          @db.Text
+  changed_by      BigInt?         @db.UnsignedBigInt
+  link_changed_by AccountsRecord? @relation("role_periods_changed_by", fields: [changed_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([account_id])
+  @@index([changed_by])
+  @@index([account_id, starts_at])
+  @@index([role, ends_at])
+  @@map("role_periods")
+}
+
+// B01
+model PermissionsRecord {
+  id                             BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                     DateTime            @default(now()) @db.DateTime(3)
+  updated_at                     DateTime            @default(now()) @updatedAt @db.DateTime(3)
+  version                        Int                 @default(1) @db.UnsignedInt
+  code                           String              @unique @db.VarChar(191)
+  description                    String              @db.Text
+  via_staff_grants_permission_id StaffGrantsRecord[] @relation("staff_grants_permission_id")
+
+  @@map("permissions")
+}
+
+// B01
+model StaffGrantsRecord {
+  id                 BigInt            @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at         DateTime          @default(now()) @db.DateTime(3)
+  updated_at         DateTime          @default(now()) @updatedAt @db.DateTime(3)
+  version            Int               @default(1) @db.UnsignedInt
+  account_id         BigInt            @db.UnsignedBigInt
+  link_account_id    AccountsRecord    @relation("staff_grants_account_id", fields: [account_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  permission_id      BigInt            @db.UnsignedBigInt
+  link_permission_id PermissionsRecord @relation("staff_grants_permission_id", fields: [permission_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  starts_at          DateTime          @db.DateTime(3)
+  ends_at            DateTime?         @db.DateTime(3)
+  granted_by         BigInt            @db.UnsignedBigInt
+  link_granted_by    AccountsRecord    @relation("staff_grants_granted_by", fields: [granted_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([account_id, permission_id, starts_at])
+  @@index([account_id])
+  @@index([permission_id])
+  @@index([granted_by])
+  @@map("staff_grants")
+}
+
+// B01
+model SanctionsRecord {
+  id                           BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                   DateTime             @default(now()) @db.DateTime(3)
+  updated_at                   DateTime             @default(now()) @updatedAt @db.DateTime(3)
+  version                      Int                  @default(1) @db.UnsignedInt
+  account_id                   BigInt               @db.UnsignedBigInt
+  link_account_id              AccountsRecord       @relation("sanctions_account_id", fields: [account_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  kind                         String               @db.VarChar(48)
+  reason                       String               @db.Text
+  starts_at                    DateTime             @db.DateTime(3)
+  ends_at                      DateTime?            @db.DateTime(3)
+  lifted_at                    DateTime?            @db.DateTime(3)
+  actor_id                     BigInt               @db.UnsignedBigInt
+  link_actor_id                AccountsRecord       @relation("sanctions_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  evidence_id                  BigInt?              @db.UnsignedBigInt
+  link_evidence_id             FilesRecord?         @relation("sanctions_evidence_id", fields: [evidence_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  via_restrictions_sanction_id RestrictionsRecord[] @relation("restrictions_sanction_id")
+
+  @@index([account_id])
+  @@index([actor_id])
+  @@index([evidence_id])
+  @@index([account_id, starts_at, ends_at])
+  @@map("sanctions")
+}
+
+// B01
+model RestrictionsRecord {
+  id               BigInt          @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at       DateTime        @default(now()) @db.DateTime(3)
+  updated_at       DateTime        @default(now()) @updatedAt @db.DateTime(3)
+  version          Int             @default(1) @db.UnsignedInt
+  sanction_id      BigInt          @db.UnsignedBigInt
+  link_sanction_id SanctionsRecord @relation("restrictions_sanction_id", fields: [sanction_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  action           String          @db.VarChar(48)
+
+  @@unique([sanction_id, action])
+  @@index([sanction_id])
+  @@map("restrictions")
+}
+
+// B01
+model AccountEventsRecord {
+  id              BigInt          @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at      DateTime        @default(now()) @db.DateTime(3)
+  account_id      BigInt          @db.UnsignedBigInt
+  link_account_id AccountsRecord  @relation("account_events_account_id", fields: [account_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor_id        BigInt?         @db.UnsignedBigInt
+  link_actor_id   AccountsRecord? @relation("account_events_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  event           String          @db.VarChar(48)
+  reason          String?         @db.Text
+  occurred_at     DateTime        @db.DateTime(3)
+
+  @@index([account_id])
+  @@index([actor_id])
+  @@index([account_id, occurred_at])
+  @@map("account_events")
+}
+
+// B02
+model BranchesRecord {
+  id                                BigInt                 @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                        DateTime               @default(now()) @db.DateTime(3)
+  updated_at                        DateTime               @default(now()) @updatedAt @db.DateTime(3)
+  version                           Int                    @default(1) @db.UnsignedInt
+  code                              String                 @unique @db.VarChar(191)
+  name                              String                 @db.VarChar(191)
+  region_id                         BigInt                 @db.UnsignedBigInt
+  link_region_id                    RegionsRecord          @relation("branches_region_id", fields: [region_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  address                           String                 @db.Text
+  status                            String                 @db.VarChar(48)
+  via_branch_terms_branch_id        BranchTermsRecord[]    @relation("branch_terms_branch_id")
+  via_applications_branch_id        ApplicationsRecord[]   @relation("applications_branch_id")
+  via_placements_branch_id          PlacementsRecord[]     @relation("placements_branch_id")
+  via_move_requests_from_branch_id  MoveRequestsRecord[]   @relation("move_requests_from_branch_id")
+  via_move_requests_to_branch_id    MoveRequestsRecord[]   @relation("move_requests_to_branch_id")
+  via_move_choices_target_branch_id MoveChoicesRecord[]    @relation("move_choices_target_branch_id")
+  via_parties_branch_id             PartiesRecord?         @relation("parties_branch_id")
+  via_supply_requests_branch_id     SupplyRequestsRecord[] @relation("supply_requests_branch_id")
+  via_orders_branch_origin          OrdersRecord[]         @relation("orders_branch_origin")
+  via_credit_lots_branch_id         CreditLotsRecord[]     @relation("credit_lots_branch_id")
+
+  @@index([region_id])
+  @@index([region_id, status])
+  @@map("branches")
+}
+
+// B02
+model BranchTermsRecord {
+  id              BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at      DateTime       @default(now()) @db.DateTime(3)
+  updated_at      DateTime       @default(now()) @updatedAt @db.DateTime(3)
+  version         Int            @default(1) @db.UnsignedInt
+  branch_id       BigInt         @db.UnsignedBigInt
+  link_branch_id  BranchesRecord @relation("branch_terms_branch_id", fields: [branch_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  manager_id      BigInt         @db.UnsignedBigInt
+  link_manager_id AccountsRecord @relation("branch_terms_manager_id", fields: [manager_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  mode            String         @db.VarChar(48)
+  starts_at       DateTime       @db.DateTime(3)
+  ends_at         DateTime?      @db.DateTime(3)
+  reason          String         @db.Text
+
+  @@index([branch_id])
+  @@index([manager_id])
+  @@index([branch_id, ends_at])
+  @@index([manager_id, ends_at])
+  @@map("branch_terms")
+}
+
+// B02
+model ApplicationsRecord {
+  id                              BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                      DateTime            @default(now()) @db.DateTime(3)
+  updated_at                      DateTime            @default(now()) @updatedAt @db.DateTime(3)
+  version                         Int                 @default(1) @db.UnsignedInt
+  source                          String              @db.VarChar(48)
+  full_name                       String              @db.VarChar(191)
+  phone_norm                      String              @db.VarChar(191)
+  email                           String?             @db.VarChar(191)
+  submitted_by                    BigInt?             @db.UnsignedBigInt
+  link_submitted_by               AccountsRecord?     @relation("applications_submitted_by", fields: [submitted_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  invited_by                      BigInt?             @db.UnsignedBigInt
+  link_invited_by                 AccountsRecord?     @relation("applications_invited_by", fields: [invited_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  branch_id                       BigInt?             @db.UnsignedBigInt
+  link_branch_id                  BranchesRecord?     @relation("applications_branch_id", fields: [branch_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  affiliation                     String              @db.VarChar(48)
+  consent_at                      DateTime?           @db.DateTime(3)
+  proof_id                        BigInt?             @db.UnsignedBigInt
+  link_proof_id                   FilesRecord?        @relation("applications_proof_id", fields: [proof_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  proof_required                  Boolean
+  reviewed_by                     BigInt?             @db.UnsignedBigInt
+  link_reviewed_by                AccountsRecord?     @relation("applications_reviewed_by", fields: [reviewed_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  review_note                     String?             @db.Text
+  reviewed_at                     DateTime?           @db.DateTime(3)
+  status                          String              @db.VarChar(48)
+  activated_account_id            BigInt?             @unique @db.UnsignedBigInt
+  link_activated_account_id       AccountsRecord?     @relation("applications_activated_account_id", fields: [activated_account_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  via_phone_claims_application_id PhoneClaimsRecord[] @relation("phone_claims_application_id")
+  via_invitations_application_id  InvitationsRecord?  @relation("invitations_application_id")
+
+  @@index([submitted_by])
+  @@index([invited_by])
+  @@index([branch_id])
+  @@index([proof_id])
+  @@index([reviewed_by])
+  @@index([phone_norm, status])
+  @@index([status, created_at])
+  @@map("applications")
+}
+
+// B02
+model PhoneClaimsRecord {
+  id                  BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at          DateTime            @default(now()) @db.DateTime(3)
+  updated_at          DateTime            @default(now()) @updatedAt @db.DateTime(3)
+  version             Int                 @default(1) @db.UnsignedInt
+  phone_norm          String              @unique @db.VarChar(191)
+  application_id      BigInt?             @db.UnsignedBigInt
+  link_application_id ApplicationsRecord? @relation("phone_claims_application_id", fields: [application_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  account_id          BigInt?             @db.UnsignedBigInt
+  link_account_id     AccountsRecord?     @relation("phone_claims_account_id", fields: [account_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  state               String              @db.VarChar(48)
+  claimed_at          DateTime            @db.DateTime(3)
+
+  @@index([application_id])
+  @@index([account_id])
+  @@map("phone_claims")
+}
+
+// B02
+model MembersRecord {
+  id                                BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                        DateTime              @default(now()) @db.DateTime(3)
+  updated_at                        DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version                           Int                   @default(1) @db.UnsignedInt
+  account_id                        BigInt                @unique @db.UnsignedBigInt
+  link_account_id                   AccountsRecord        @relation("members_account_id", fields: [account_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member_code                       String                @unique @db.VarChar(191)
+  joined_at                         DateTime              @db.DateTime(3)
+  first_paid_at                     DateTime?             @db.DateTime(3)
+  last_activity_at                  DateTime?             @db.DateTime(3)
+  region_id                         BigInt?               @db.UnsignedBigInt
+  link_region_id                    RegionsRecord?        @relation("members_region_id", fields: [region_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  via_invitations_mentor_id         InvitationsRecord[]   @relation("invitations_mentor_id")
+  via_invitations_invited_id        InvitationsRecord[]   @relation("invitations_invited_id")
+  via_placements_member_id          PlacementsRecord[]    @relation("placements_member_id")
+  via_placements_supervisor_id      PlacementsRecord[]    @relation("placements_supervisor_id")
+  via_move_requests_member_id       MoveRequestsRecord[]  @relation("move_requests_member_id")
+  via_move_choices_member_id        MoveChoicesRecord[]   @relation("move_choices_member_id")
+  via_move_choices_target_leader_id MoveChoicesRecord[]   @relation("move_choices_target_leader_id")
+  via_bundle_targets_member_id      BundleTargetsRecord[] @relation("bundle_targets_member_id")
+
+  @@index([region_id])
+  @@index([joined_at])
+  @@index([last_activity_at])
+  @@map("members")
+}
+
+// B02
+model InvitationsRecord {
+  id                  BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at          DateTime            @default(now()) @db.DateTime(3)
+  updated_at          DateTime            @default(now()) @updatedAt @db.DateTime(3)
+  version             Int                 @default(1) @db.UnsignedInt
+  mentor_id           BigInt              @db.UnsignedBigInt
+  link_mentor_id      MembersRecord       @relation("invitations_mentor_id", fields: [mentor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  invited_id          BigInt              @db.UnsignedBigInt
+  link_invited_id     MembersRecord       @relation("invitations_invited_id", fields: [invited_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  application_id      BigInt?             @unique @db.UnsignedBigInt
+  link_application_id ApplicationsRecord? @relation("invitations_application_id", fields: [application_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  starts_at           DateTime            @db.DateTime(3)
+  ends_at             DateTime?           @db.DateTime(3)
+  end_reason          String?             @db.Text
+
+  @@index([mentor_id])
+  @@index([invited_id])
+  @@index([mentor_id, ends_at])
+  @@index([invited_id, ends_at])
+  @@map("invitations")
+}
+
+// B02
+model PlacementsRecord {
+  id                 BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at         DateTime            @default(now()) @db.DateTime(3)
+  updated_at         DateTime            @default(now()) @updatedAt @db.DateTime(3)
+  version            Int                 @default(1) @db.UnsignedInt
+  member_id          BigInt              @db.UnsignedBigInt
+  link_member_id     MembersRecord       @relation("placements_member_id", fields: [member_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  branch_id          BigInt?             @db.UnsignedBigInt
+  link_branch_id     BranchesRecord?     @relation("placements_branch_id", fields: [branch_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  supervisor_id      BigInt?             @db.UnsignedBigInt
+  link_supervisor_id MembersRecord?      @relation("placements_supervisor_id", fields: [supervisor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  affiliation        String              @db.VarChar(48)
+  starts_at          DateTime            @db.DateTime(3)
+  ends_at            DateTime?           @db.DateTime(3)
+  move_id            BigInt?             @db.UnsignedBigInt
+  link_move_id       MoveRequestsRecord? @relation("placements_move_id", fields: [move_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([member_id])
+  @@index([branch_id])
+  @@index([supervisor_id])
+  @@index([move_id])
+  @@index([member_id, ends_at])
+  @@index([branch_id, ends_at])
+  @@index([supervisor_id, ends_at])
+  @@map("placements")
+}
+
+// B02
+model MoveRequestsRecord {
+  id                          BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                  DateTime            @default(now()) @db.DateTime(3)
+  updated_at                  DateTime            @default(now()) @updatedAt @db.DateTime(3)
+  version                     Int                 @default(1) @db.UnsignedInt
+  member_id                   BigInt              @db.UnsignedBigInt
+  link_member_id              MembersRecord       @relation("move_requests_member_id", fields: [member_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  kind                        String              @db.VarChar(48)
+  from_branch_id              BigInt?             @db.UnsignedBigInt
+  link_from_branch_id         BranchesRecord?     @relation("move_requests_from_branch_id", fields: [from_branch_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  to_branch_id                BigInt?             @db.UnsignedBigInt
+  link_to_branch_id           BranchesRecord?     @relation("move_requests_to_branch_id", fields: [to_branch_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  submitted_by                BigInt              @db.UnsignedBigInt
+  link_submitted_by           AccountsRecord      @relation("move_requests_submitted_by", fields: [submitted_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  status                      String              @db.VarChar(48)
+  decided_by                  BigInt?             @db.UnsignedBigInt
+  link_decided_by             AccountsRecord?     @relation("move_requests_decided_by", fields: [decided_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  effective_at                DateTime?           @db.DateTime(3)
+  reason                      String?             @db.Text
+  via_placements_move_id      PlacementsRecord[]  @relation("placements_move_id")
+  via_move_choices_request_id MoveChoicesRecord[] @relation("move_choices_request_id")
+
+  @@index([member_id])
+  @@index([from_branch_id])
+  @@index([to_branch_id])
+  @@index([submitted_by])
+  @@index([decided_by])
+  @@index([member_id, status])
+  @@index([status, created_at])
+  @@map("move_requests")
+}
+
+// B02
+model MoveChoicesRecord {
+  id                    BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at            DateTime           @default(now()) @db.DateTime(3)
+  updated_at            DateTime           @default(now()) @updatedAt @db.DateTime(3)
+  version               Int                @default(1) @db.UnsignedInt
+  request_id            BigInt             @db.UnsignedBigInt
+  link_request_id       MoveRequestsRecord @relation("move_choices_request_id", fields: [request_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member_id             BigInt             @db.UnsignedBigInt
+  link_member_id        MembersRecord      @relation("move_choices_member_id", fields: [member_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  action                String             @db.VarChar(48)
+  target_branch_id      BigInt?            @db.UnsignedBigInt
+  link_target_branch_id BranchesRecord?    @relation("move_choices_target_branch_id", fields: [target_branch_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  target_leader_id      BigInt?            @db.UnsignedBigInt
+  link_target_leader_id MembersRecord?     @relation("move_choices_target_leader_id", fields: [target_leader_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([request_id, member_id])
+  @@index([request_id])
+  @@index([member_id])
+  @@index([target_branch_id])
+  @@index([target_leader_id])
+  @@map("move_choices")
+}
+
+// B03
+model PartiesRecord {
+  id                                 BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                         DateTime                 @default(now()) @db.DateTime(3)
+  updated_at                         DateTime                 @default(now()) @updatedAt @db.DateTime(3)
+  version                            Int                      @default(1) @db.UnsignedInt
+  kind                               String                   @db.VarChar(48)
+  branch_id                          BigInt?                  @unique @db.UnsignedBigInt
+  link_branch_id                     BranchesRecord?          @relation("parties_branch_id", fields: [branch_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  account_id                         BigInt?                  @unique @db.UnsignedBigInt
+  link_account_id                    AccountsRecord?          @relation("parties_account_id", fields: [account_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  code                               String                   @unique @db.VarChar(191)
+  name                               String                   @db.VarChar(191)
+  state                              String                   @db.VarChar(48)
+  via_bank_accounts_party_id         BankAccountsRecord[]     @relation("bank_accounts_party_id")
+  via_cs_contacts_party_id           CsContactsRecord[]       @relation("cs_contacts_party_id")
+  via_bundles_seller_id              BundlesRecord[]          @relation("bundles_seller_id")
+  via_carts_seller_id                CartsRecord[]            @relation("carts_seller_id")
+  via_orders_seller_id               OrdersRecord[]           @relation("orders_seller_id")
+  via_orders_buyer_id                OrdersRecord[]           @relation("orders_buyer_id")
+  via_exceptions_owner_id            ExceptionsRecord[]       @relation("exceptions_owner_id")
+  via_stock_books_party_id           StockBooksRecord?        @relation("stock_books_party_id")
+  via_refunds_payer_id               RefundsRecord[]          @relation("refunds_payer_id")
+  via_refunds_recipient_id           RefundsRecord[]          @relation("refunds_recipient_id")
+  via_potential_entries_party_id     PotentialEntriesRecord[] @relation("potential_entries_party_id")
+  via_expenses_party_id              ExpensesRecord[]         @relation("expenses_party_id")
+  via_money_events_party_id          MoneyEventsRecord[]      @relation("money_events_party_id")
+  via_suppliers_party_id             SuppliersRecord?         @relation("suppliers_party_id")
+  via_purchase_orders_buyer_party_id PurchaseOrdersRecord[]   @relation("purchase_orders_buyer_party_id")
+  via_tasks_party_id                 TasksRecord[]            @relation("tasks_party_id")
+
+  @@index([kind, state])
+  @@map("parties")
+}
+
+// B03
+model BankAccountsRecord {
+  id                             BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                     DateTime                 @default(now()) @db.DateTime(3)
+  updated_at                     DateTime                 @default(now()) @updatedAt @db.DateTime(3)
+  version                        Int                      @default(1) @db.UnsignedInt
+  party_id                       BigInt                   @db.UnsignedBigInt
+  link_party_id                  PartiesRecord            @relation("bank_accounts_party_id", fields: [party_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  bank                           String                   @db.VarChar(191)
+  number_enc                     String                   @db.Text
+  holder                         String                   @db.VarChar(191)
+  starts_at                      DateTime                 @db.DateTime(3)
+  ends_at                        DateTime?                @db.DateTime(3)
+  verified_at                    DateTime?                @db.DateTime(3)
+  status                         String                   @db.VarChar(48)
+  via_invoice_revisions_bank_id  InvoiceRevisionsRecord[] @relation("invoice_revisions_bank_id")
+  via_bank_entries_bank_id       BankEntriesRecord[]      @relation("bank_entries_bank_id")
+  via_po_payments_destination_id PoPaymentsRecord[]       @relation("po_payments_destination_id")
+
+  @@index([party_id])
+  @@index([party_id, status])
+  @@map("bank_accounts")
+}
+
+// B03
+model RegionsRecord {
+  id                           BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                   DateTime              @default(now()) @db.DateTime(3)
+  updated_at                   DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version                      Int                   @default(1) @db.UnsignedInt
+  code                         String                @unique @db.VarChar(191)
+  name                         String                @db.VarChar(191)
+  parent_id                    BigInt?               @db.UnsignedBigInt
+  link_parent_id               RegionsRecord?        @relation("regions_parent_id", fields: [parent_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  level                        String                @db.VarChar(48)
+  via_branches_region_id       BranchesRecord[]      @relation("branches_region_id")
+  via_members_region_id        MembersRecord[]       @relation("members_region_id")
+  via_regions_parent_id        RegionsRecord[]       @relation("regions_parent_id")
+  via_addresses_region_id      AddressesRecord[]     @relation("addresses_region_id")
+  via_shipping_rates_region_id ShippingRatesRecord[] @relation("shipping_rates_region_id")
+
+  @@index([parent_id])
+  @@index([parent_id, name])
+  @@map("regions")
+}
+
+// B03
+model AddressesRecord {
+  id              BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at      DateTime       @default(now()) @db.DateTime(3)
+  updated_at      DateTime       @default(now()) @updatedAt @db.DateTime(3)
+  version         Int            @default(1) @db.UnsignedInt
+  account_id      BigInt         @db.UnsignedBigInt
+  link_account_id AccountsRecord @relation("addresses_account_id", fields: [account_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  recipient       String         @db.VarChar(191)
+  phone           String         @db.VarChar(191)
+  street          String         @db.Text
+  region_id       BigInt         @db.UnsignedBigInt
+  link_region_id  RegionsRecord  @relation("addresses_region_id", fields: [region_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  postcode        String         @db.VarChar(191)
+  notes           String?        @db.Text
+  is_default      Boolean
+
+  @@index([account_id])
+  @@index([region_id])
+  @@index([account_id, is_default])
+  @@map("addresses")
+}
+
+// B03
+model ShippingRatesRecord {
+  id                          BigInt                 @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                  DateTime               @default(now()) @db.DateTime(3)
+  updated_at                  DateTime               @default(now()) @updatedAt @db.DateTime(3)
+  version                     Int                    @default(1) @db.UnsignedInt
+  region_id                   BigInt                 @db.UnsignedBigInt
+  link_region_id              RegionsRecord          @relation("shipping_rates_region_id", fields: [region_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  fee                         BigInt
+  starts_at                   DateTime               @db.DateTime(3)
+  ends_at                     DateTime?              @db.DateTime(3)
+  actor_id                    BigInt                 @db.UnsignedBigInt
+  link_actor_id               AccountsRecord         @relation("shipping_rates_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  via_shipping_quotes_rate_id ShippingQuotesRecord[] @relation("shipping_quotes_rate_id")
+
+  @@unique([region_id, starts_at])
+  @@index([region_id])
+  @@index([actor_id])
+  @@map("shipping_rates")
+}
+
+// B03
+model PolicyVersionsRecord {
+  id                             BigInt                  @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                     DateTime                @default(now()) @db.DateTime(3)
+  updated_at                     DateTime                @default(now()) @updatedAt @db.DateTime(3)
+  version                        Int                     @default(1) @db.UnsignedInt
+  key_name                       String                  @db.VarChar(191)
+  rev                            Int
+  value_json                     Json
+  starts_at                      DateTime                @db.DateTime(3)
+  ends_at                        DateTime?               @db.DateTime(3)
+  actor_id                       BigInt                  @db.UnsignedBigInt
+  link_actor_id                  AccountsRecord          @relation("policy_versions_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reason                         String                  @db.Text
+  via_orders_return_policy_id    OrdersRecord[]          @relation("orders_return_policy_id")
+  via_supplier_reviews_policy_id SupplierReviewsRecord[] @relation("supplier_reviews_policy_id")
+
+  @@unique([key_name, rev])
+  @@index([actor_id])
+  @@index([key_name, starts_at])
+  @@map("policy_versions")
+}
+
+// B03
+model CsContactsRecord {
+  id            BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at    DateTime      @default(now()) @db.DateTime(3)
+  updated_at    DateTime      @default(now()) @updatedAt @db.DateTime(3)
+  version       Int           @default(1) @db.UnsignedInt
+  party_id      BigInt        @db.UnsignedBigInt
+  link_party_id PartiesRecord @relation("cs_contacts_party_id", fields: [party_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  context       String        @db.VarChar(48)
+  phone         String        @db.VarChar(191)
+  valid_from    DateTime      @db.DateTime(3)
+  valid_to      DateTime?     @db.DateTime(3)
+
+  @@index([party_id])
+  @@index([party_id, context, valid_to])
+  @@map("cs_contacts")
+}
+
+// B04
+model CategoriesRecord {
+  id                       BigInt           @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at               DateTime         @default(now()) @db.DateTime(3)
+  updated_at               DateTime         @default(now()) @updatedAt @db.DateTime(3)
+  version                  Int              @default(1) @db.UnsignedInt
+  name                     String           @db.VarChar(191)
+  slug                     String           @unique @db.VarChar(191)
+  active                   Boolean
+  via_products_category_id ProductsRecord[] @relation("products_category_id")
+
+  @@map("categories")
+}
+
+// B04
+model ProductsRecord {
+  id                            BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                    DateTime              @default(now()) @db.DateTime(3)
+  updated_at                    DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version                       Int                   @default(1) @db.UnsignedInt
+  sku                           String                @unique @db.VarChar(191)
+  category_id                   BigInt                @db.UnsignedBigInt
+  link_category_id              CategoriesRecord      @relation("products_category_id", fields: [category_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  name                          String                @db.VarChar(191)
+  unit                          String                @db.VarChar(191)
+  description                   String?               @db.Text
+  photo_id                      BigInt?               @db.UnsignedBigInt
+  link_photo_id                 FilesRecord?          @relation("products_photo_id", fields: [photo_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  low_limit                     Decimal               @db.Decimal(18, 3)
+  state                         String                @db.VarChar(48)
+  visible_web                   Boolean
+  visible_partner               Boolean
+  via_price_sets_product_id     PriceSetsRecord[]     @relation("price_sets_product_id")
+  via_bundle_lines_product_id   BundleLinesRecord[]   @relation("bundle_lines_product_id")
+  via_cart_lines_product_id     CartLinesRecord[]     @relation("cart_lines_product_id")
+  via_promo_products_product_id PromoProductsRecord[] @relation("promo_products_product_id")
+  via_supply_lines_product_id   SupplyLinesRecord[]   @relation("supply_lines_product_id")
+  via_order_lines_product_id    OrderLinesRecord[]    @relation("order_lines_product_id")
+  via_balances_product_id       BalancesRecord[]      @relation("balances_product_id")
+  via_replacements_product_id   ReplacementsRecord[]  @relation("replacements_product_id")
+  via_sourcing_links_product_id SourcingLinksRecord[] @relation("sourcing_links_product_id")
+
+  @@index([category_id])
+  @@index([photo_id])
+  @@index([category_id, state])
+  @@index([name])
+  @@map("products")
+}
+
+// B04
+model PriceSetsRecord {
+  id                            BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                    DateTime            @default(now()) @db.DateTime(3)
+  updated_at                    DateTime            @default(now()) @updatedAt @db.DateTime(3)
+  version                       Int                 @default(1) @db.UnsignedInt
+  product_id                    BigInt              @db.UnsignedBigInt
+  link_product_id               ProductsRecord      @relation("price_sets_product_id", fields: [product_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rev                           Int
+  starts_at                     DateTime            @db.DateTime(3)
+  ends_at                       DateTime?           @db.DateTime(3)
+  published_by                  BigInt              @db.UnsignedBigInt
+  link_published_by             AccountsRecord      @relation("price_sets_published_by", fields: [published_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  status                        String              @db.VarChar(48)
+  via_price_values_price_set_id PriceValuesRecord[] @relation("price_values_price_set_id")
+
+  @@unique([product_id, rev])
+  @@index([product_id])
+  @@index([published_by])
+  @@index([product_id, starts_at])
+  @@map("price_sets")
+}
+
+// B04
+model PriceValuesRecord {
+  id                       BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at               DateTime           @default(now()) @db.DateTime(3)
+  updated_at               DateTime           @default(now()) @updatedAt @db.DateTime(3)
+  version                  Int                @default(1) @db.UnsignedInt
+  price_set_id             BigInt             @db.UnsignedBigInt
+  link_price_set_id        PriceSetsRecord    @relation("price_values_price_set_id", fields: [price_set_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  tier                     String             @db.VarChar(48)
+  amount                   BigInt
+  via_cart_lines_price_id  CartLinesRecord[]  @relation("cart_lines_price_id")
+  via_order_lines_price_id OrderLinesRecord[] @relation("order_lines_price_id")
+
+  @@unique([price_set_id, tier])
+  @@index([price_set_id])
+  @@map("price_values")
+}
+
+// B04
+model BundlesRecord {
+  id                           BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                   DateTime              @default(now()) @db.DateTime(3)
+  updated_at                   DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version                      Int                   @default(1) @db.UnsignedInt
+  seller_id                    BigInt                @db.UnsignedBigInt
+  link_seller_id               PartiesRecord         @relation("bundles_seller_id", fields: [seller_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor_id                     BigInt                @db.UnsignedBigInt
+  link_actor_id                AccountsRecord        @relation("bundles_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  title                        String                @db.VarChar(191)
+  sent_at                      DateTime              @db.DateTime(3)
+  status                       String                @db.VarChar(48)
+  via_bundle_lines_bundle_id   BundleLinesRecord[]   @relation("bundle_lines_bundle_id")
+  via_bundle_targets_bundle_id BundleTargetsRecord[] @relation("bundle_targets_bundle_id")
+
+  @@index([seller_id])
+  @@index([actor_id])
+  @@index([seller_id, sent_at])
+  @@map("bundles")
+}
+
+// B04
+model BundleLinesRecord {
+  id              BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at      DateTime       @default(now()) @db.DateTime(3)
+  updated_at      DateTime       @default(now()) @updatedAt @db.DateTime(3)
+  version         Int            @default(1) @db.UnsignedInt
+  bundle_id       BigInt         @db.UnsignedBigInt
+  link_bundle_id  BundlesRecord  @relation("bundle_lines_bundle_id", fields: [bundle_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  product_id      BigInt         @db.UnsignedBigInt
+  link_product_id ProductsRecord @relation("bundle_lines_product_id", fields: [product_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  qty             Decimal        @db.Decimal(18, 3)
+
+  @@unique([bundle_id, product_id])
+  @@index([bundle_id])
+  @@index([product_id])
+  @@map("bundle_lines")
+}
+
+// B04
+model BundleTargetsRecord {
+  id                          BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                  DateTime      @default(now()) @db.DateTime(3)
+  updated_at                  DateTime      @default(now()) @updatedAt @db.DateTime(3)
+  version                     Int           @default(1) @db.UnsignedInt
+  bundle_id                   BigInt        @db.UnsignedBigInt
+  link_bundle_id              BundlesRecord @relation("bundle_targets_bundle_id", fields: [bundle_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member_id                   BigInt        @db.UnsignedBigInt
+  link_member_id              MembersRecord @relation("bundle_targets_member_id", fields: [member_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  status                      String        @db.VarChar(48)
+  expires_at                  DateTime      @db.DateTime(3)
+  viewed_at                   DateTime?     @db.DateTime(3)
+  replied_at                  DateTime?     @db.DateTime(3)
+  quote                       Json
+  via_carts_bundle_target_id  CartsRecord[] @relation("carts_bundle_target_id")
+  via_orders_bundle_target_id OrdersRecord? @relation("orders_bundle_target_id")
+
+  @@unique([bundle_id, member_id])
+  @@index([bundle_id])
+  @@index([member_id])
+  @@index([member_id, status])
+  @@map("bundle_targets")
+}
+
+// B04
+model CartsRecord {
+  id                     BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at             DateTime             @default(now()) @db.DateTime(3)
+  updated_at             DateTime             @default(now()) @updatedAt @db.DateTime(3)
+  version                Int                  @default(1) @db.UnsignedInt
+  account_id             BigInt               @db.UnsignedBigInt
+  link_account_id        AccountsRecord       @relation("carts_account_id", fields: [account_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  seller_id              BigInt               @db.UnsignedBigInt
+  link_seller_id         PartiesRecord        @relation("carts_seller_id", fields: [seller_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  bundle_target_id       BigInt?              @db.UnsignedBigInt
+  link_bundle_target_id  BundleTargetsRecord? @relation("carts_bundle_target_id", fields: [bundle_target_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  status                 String               @db.VarChar(48)
+  via_cart_lines_cart_id CartLinesRecord[]    @relation("cart_lines_cart_id")
+  via_orders_cart_id     OrdersRecord?        @relation("orders_cart_id")
+
+  @@index([account_id])
+  @@index([seller_id])
+  @@index([bundle_target_id])
+  @@index([account_id, status])
+  @@map("carts")
+}
+
+// B04
+model CartLinesRecord {
+  id              BigInt            @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at      DateTime          @default(now()) @db.DateTime(3)
+  updated_at      DateTime          @default(now()) @updatedAt @db.DateTime(3)
+  version         Int               @default(1) @db.UnsignedInt
+  cart_id         BigInt            @db.UnsignedBigInt
+  link_cart_id    CartsRecord       @relation("cart_lines_cart_id", fields: [cart_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  product_id      BigInt            @db.UnsignedBigInt
+  link_product_id ProductsRecord    @relation("cart_lines_product_id", fields: [product_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  price_id        BigInt            @db.UnsignedBigInt
+  link_price_id   PriceValuesRecord @relation("cart_lines_price_id", fields: [price_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  qty             Decimal           @db.Decimal(18, 3)
+
+  @@unique([cart_id, product_id])
+  @@index([cart_id])
+  @@index([product_id])
+  @@index([price_id])
+  @@map("cart_lines")
+}
+
+// B05
+model PromosRecord {
+  id                          BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                  DateTime              @default(now()) @db.DateTime(3)
+  updated_at                  DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version                     Int                   @default(1) @db.UnsignedInt
+  code                        String                @unique @db.VarChar(191)
+  state                       String                @db.VarChar(48)
+  owner_id                    BigInt                @db.UnsignedBigInt
+  link_owner_id               AccountsRecord        @relation("promos_owner_id", fields: [owner_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  via_promo_versions_promo_id PromoVersionsRecord[] @relation("promo_versions_promo_id")
+  via_promo_claims_promo_id   PromoClaimsRecord[]   @relation("promo_claims_promo_id")
+
+  @@index([owner_id])
+  @@index([state])
+  @@map("promos")
+}
+
+// B05
+model PromoVersionsRecord {
+  id                                  BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                          DateTime              @default(now()) @db.DateTime(3)
+  updated_at                          DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version                             Int                   @default(1) @db.UnsignedInt
+  promo_id                            BigInt                @db.UnsignedBigInt
+  link_promo_id                       PromosRecord          @relation("promo_versions_promo_id", fields: [promo_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rev                                 Int
+  percent                             Decimal               @db.Decimal(7, 4)
+  cap                                 BigInt?
+  minimum_enabled                     Boolean
+  minimum                             BigInt?
+  all_products                        Boolean
+  user_limit                          Int?
+  starts_at                           DateTime              @db.DateTime(3)
+  ends_at                             DateTime              @db.DateTime(3)
+  via_promo_roles_promo_version_id    PromoRolesRecord[]    @relation("promo_roles_promo_version_id")
+  via_promo_products_promo_version_id PromoProductsRecord[] @relation("promo_products_promo_version_id")
+  via_promo_uses_promo_version_id     PromoUsesRecord[]     @relation("promo_uses_promo_version_id")
+
+  @@unique([promo_id, rev])
+  @@index([promo_id])
+  @@index([starts_at, ends_at])
+  @@map("promo_versions")
+}
+
+// B05
+model PromoRolesRecord {
+  id                    BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at            DateTime            @default(now()) @db.DateTime(3)
+  updated_at            DateTime            @default(now()) @updatedAt @db.DateTime(3)
+  version               Int                 @default(1) @db.UnsignedInt
+  promo_version_id      BigInt              @db.UnsignedBigInt
+  link_promo_version_id PromoVersionsRecord @relation("promo_roles_promo_version_id", fields: [promo_version_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  audience              String              @db.VarChar(48)
+
+  @@unique([promo_version_id, audience])
+  @@index([promo_version_id])
+  @@map("promo_roles")
+}
+
+// B05
+model PromoProductsRecord {
+  id                    BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at            DateTime            @default(now()) @db.DateTime(3)
+  updated_at            DateTime            @default(now()) @updatedAt @db.DateTime(3)
+  version               Int                 @default(1) @db.UnsignedInt
+  promo_version_id      BigInt              @db.UnsignedBigInt
+  link_promo_version_id PromoVersionsRecord @relation("promo_products_promo_version_id", fields: [promo_version_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  product_id            BigInt              @db.UnsignedBigInt
+  link_product_id       ProductsRecord      @relation("promo_products_product_id", fields: [product_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([promo_version_id, product_id])
+  @@index([promo_version_id])
+  @@index([product_id])
+  @@map("promo_products")
+}
+
+// B05
+model PromoClaimsRecord {
+  id                      BigInt            @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at              DateTime          @default(now()) @db.DateTime(3)
+  updated_at              DateTime          @default(now()) @updatedAt @db.DateTime(3)
+  version                 Int               @default(1) @db.UnsignedInt
+  promo_id                BigInt            @db.UnsignedBigInt
+  link_promo_id           PromosRecord      @relation("promo_claims_promo_id", fields: [promo_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  account_id              BigInt            @db.UnsignedBigInt
+  link_account_id         AccountsRecord    @relation("promo_claims_account_id", fields: [account_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  status                  String            @db.VarChar(48)
+  via_promo_uses_claim_id PromoUsesRecord[] @relation("promo_uses_claim_id")
+
+  @@unique([promo_id, account_id])
+  @@index([promo_id])
+  @@index([account_id])
+  @@index([promo_id, status])
+  @@map("promo_claims")
+}
+
+// B05
+model PromoUsesRecord {
+  id                     BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at             DateTime            @default(now()) @db.DateTime(3)
+  updated_at             DateTime            @default(now()) @updatedAt @db.DateTime(3)
+  version                Int                 @default(1) @db.UnsignedInt
+  claim_id               BigInt              @db.UnsignedBigInt
+  link_claim_id          PromoClaimsRecord   @relation("promo_uses_claim_id", fields: [claim_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  promo_version_id       BigInt              @db.UnsignedBigInt
+  link_promo_version_id  PromoVersionsRecord @relation("promo_uses_promo_version_id", fields: [promo_version_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  order_id               BigInt              @unique @db.UnsignedBigInt
+  link_order_id          OrdersRecord        @relation("promo_uses_order_id", fields: [order_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  discount               BigInt
+  state                  String              @db.VarChar(48)
+  held_at                DateTime            @db.DateTime(3)
+  used_at                DateTime?           @db.DateTime(3)
+  released_at            DateTime?           @db.DateTime(3)
+  via_credit_lots_use_id CreditLotsRecord[]  @relation("credit_lots_use_id")
+
+  @@index([claim_id])
+  @@index([promo_version_id])
+  @@index([claim_id, state])
+  @@map("promo_uses")
+}
+
+// B06
+model SupplyRequestsRecord {
+  id                          BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                  DateTime            @default(now()) @db.DateTime(3)
+  updated_at                  DateTime            @default(now()) @updatedAt @db.DateTime(3)
+  version                     Int                 @default(1) @db.UnsignedInt
+  branch_id                   BigInt              @db.UnsignedBigInt
+  link_branch_id              BranchesRecord      @relation("supply_requests_branch_id", fields: [branch_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  buyer_id                    BigInt              @db.UnsignedBigInt
+  link_buyer_id               AccountsRecord      @relation("supply_requests_buyer_id", fields: [buyer_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  decision                    String              @db.VarChar(48)
+  state                       String              @db.VarChar(48)
+  branch_actor                BigInt?             @db.UnsignedBigInt
+  link_branch_actor           AccountsRecord?     @relation("supply_requests_branch_actor", fields: [branch_actor], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  central_actor               BigInt?             @db.UnsignedBigInt
+  link_central_actor          AccountsRecord?     @relation("supply_requests_central_actor", fields: [central_actor], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  shipping_fee                BigInt?
+  reason                      String?             @db.Text
+  decided_at                  DateTime?           @db.DateTime(3)
+  via_supply_lines_request_id SupplyLinesRecord[] @relation("supply_lines_request_id")
+  via_orders_supply_id        OrdersRecord?       @relation("orders_supply_id")
+
+  @@index([branch_id])
+  @@index([buyer_id])
+  @@index([branch_actor])
+  @@index([central_actor])
+  @@index([branch_id, state])
+  @@index([buyer_id, created_at])
+  @@map("supply_requests")
+}
+
+// B06
+model SupplyLinesRecord {
+  id              BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at      DateTime             @default(now()) @db.DateTime(3)
+  updated_at      DateTime             @default(now()) @updatedAt @db.DateTime(3)
+  version         Int                  @default(1) @db.UnsignedInt
+  request_id      BigInt               @db.UnsignedBigInt
+  link_request_id SupplyRequestsRecord @relation("supply_lines_request_id", fields: [request_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  product_id      BigInt               @db.UnsignedBigInt
+  link_product_id ProductsRecord       @relation("supply_lines_product_id", fields: [product_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  requested       Decimal              @db.Decimal(18, 3)
+  available_seen  Decimal              @db.Decimal(18, 3)
+  shortage        Decimal              @db.Decimal(18, 3)
+
+  @@unique([request_id, product_id])
+  @@index([request_id])
+  @@index([product_id])
+  @@map("supply_lines")
+}
+
+// B06
+model OrdersRecord {
+  id                                BigInt                    @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                        DateTime                  @default(now()) @db.DateTime(3)
+  updated_at                        DateTime                  @default(now()) @updatedAt @db.DateTime(3)
+  version                           Int                       @default(1) @db.UnsignedInt
+  number                            String                    @unique @db.VarChar(191)
+  channel                           String                    @db.VarChar(48)
+  pos_source                        String?                   @db.VarChar(48)
+  fulfillment_method                String                    @db.VarChar(48)
+  pickup_snapshot                   Json?
+  seller_id                         BigInt                    @db.UnsignedBigInt
+  link_seller_id                    PartiesRecord             @relation("orders_seller_id", fields: [seller_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  buyer_id                          BigInt?                   @db.UnsignedBigInt
+  link_buyer_id                     PartiesRecord?            @relation("orders_buyer_id", fields: [buyer_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor_id                          BigInt                    @db.UnsignedBigInt
+  link_actor_id                     AccountsRecord            @relation("orders_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  tier                              String                    @db.VarChar(48)
+  role_at_order                     String?                   @db.VarChar(48)
+  branch_origin                     BigInt?                   @db.UnsignedBigInt
+  link_branch_origin                BranchesRecord?           @relation("orders_branch_origin", fields: [branch_origin], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  supply_id                         BigInt?                   @unique @db.UnsignedBigInt
+  link_supply_id                    SupplyRequestsRecord?     @relation("orders_supply_id", fields: [supply_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  bundle_target_id                  BigInt?                   @unique @db.UnsignedBigInt
+  link_bundle_target_id             BundleTargetsRecord?      @relation("orders_bundle_target_id", fields: [bundle_target_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  cart_id                           BigInt?                   @unique @db.UnsignedBigInt
+  link_cart_id                      CartsRecord?              @relation("orders_cart_id", fields: [cart_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  state                             String                    @db.VarChar(48)
+  subtotal                          BigInt
+  discount                          BigInt
+  shipping                          BigInt
+  credit_used                       BigInt
+  total_due                         BigInt
+  placed_at                         DateTime                  @db.DateTime(3)
+  return_policy_id                  BigInt?                   @db.UnsignedBigInt
+  link_return_policy_id             PolicyVersionsRecord?     @relation("orders_return_policy_id", fields: [return_policy_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  completed_at                      DateTime?                 @db.DateTime(3)
+  via_promo_uses_order_id           PromoUsesRecord?          @relation("promo_uses_order_id")
+  via_order_lines_order_id          OrderLinesRecord[]        @relation("order_lines_order_id")
+  via_shipping_quotes_order_id      ShippingQuotesRecord[]    @relation("shipping_quotes_order_id")
+  via_order_events_order_id         OrderEventsRecord[]       @relation("order_events_order_id")
+  via_invoices_order_id             InvoicesRecord?           @relation("invoices_order_id")
+  via_shipments_order_id            ShipmentsRecord[]         @relation("shipments_order_id")
+  via_count_lines_linked_sale_id    CountLinesRecord[]        @relation("count_lines_linked_sale_id")
+  via_returns_order_id              ReturnsRecord[]           @relation("returns_order_id")
+  via_refunds_order_id              RefundsRecord[]           @relation("refunds_order_id")
+  via_credit_allocations_restock_id CreditAllocationsRecord[] @relation("credit_allocations_restock_id")
+  via_expenses_order_id             ExpensesRecord[]          @relation("expenses_order_id")
+  via_money_events_order_id         MoneyEventsRecord[]       @relation("money_events_order_id")
+
+  @@index([seller_id])
+  @@index([buyer_id])
+  @@index([actor_id])
+  @@index([branch_origin])
+  @@index([return_policy_id])
+  @@index([seller_id, state, placed_at])
+  @@index([buyer_id, placed_at])
+  @@index([channel, placed_at])
+  @@map("orders")
+}
+
+// B06
+model OrderLinesRecord {
+  id                                  BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                          DateTime                 @default(now()) @db.DateTime(3)
+  updated_at                          DateTime                 @default(now()) @updatedAt @db.DateTime(3)
+  version                             Int                      @default(1) @db.UnsignedInt
+  order_id                            BigInt                   @db.UnsignedBigInt
+  link_order_id                       OrdersRecord             @relation("order_lines_order_id", fields: [order_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  seq                                 Int
+  product_id                          BigInt                   @db.UnsignedBigInt
+  link_product_id                     ProductsRecord           @relation("order_lines_product_id", fields: [product_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  price_id                            BigInt                   @db.UnsignedBigInt
+  link_price_id                       PriceValuesRecord        @relation("order_lines_price_id", fields: [price_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sku_name                            String                   @db.VarChar(191)
+  unit                                String                   @db.VarChar(191)
+  qty                                 Decimal                  @db.Decimal(18, 3)
+  standard_price                      BigInt
+  buy_price                           BigInt
+  allocated_discount                  BigInt
+  net                                 BigInt
+  cost_at_quote                       Decimal                  @db.Decimal(28, 8)
+  via_shipment_lines_line_id          ShipmentLinesRecord[]    @relation("shipment_lines_line_id")
+  via_reservations_line_id            ReservationsRecord?      @relation("reservations_line_id")
+  via_stock_moves_sale_line_id        StockMovesRecord[]       @relation("stock_moves_sale_line_id")
+  via_cost_issues_line_id             CostIssuesRecord[]       @relation("cost_issues_line_id")
+  via_return_lines_order_line_id      ReturnLinesRecord[]      @relation("return_lines_order_line_id")
+  via_potential_entries_order_line_id PotentialEntriesRecord[] @relation("potential_entries_order_line_id")
+  via_credit_lots_order_line_id       CreditLotsRecord?        @relation("credit_lots_order_line_id")
+
+  @@unique([order_id, seq])
+  @@index([order_id])
+  @@index([product_id])
+  @@index([price_id])
+  @@index([product_id, order_id])
+  @@map("order_lines")
+}
+
+// B06
+model ShippingQuotesRecord {
+  id                                      BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                              DateTime                 @default(now()) @db.DateTime(3)
+  updated_at                              DateTime                 @default(now()) @updatedAt @db.DateTime(3)
+  version                                 Int                      @default(1) @db.UnsignedInt
+  order_id                                BigInt                   @db.UnsignedBigInt
+  link_order_id                           OrdersRecord             @relation("shipping_quotes_order_id", fields: [order_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rev                                     Int
+  rate_id                                 BigInt?                  @db.UnsignedBigInt
+  link_rate_id                            ShippingRatesRecord?     @relation("shipping_quotes_rate_id", fields: [rate_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  address_snapshot                        Json
+  base_fee                                BigInt
+  final_fee                               BigInt
+  reason                                  String?                  @db.Text
+  changed_by                              BigInt                   @db.UnsignedBigInt
+  link_changed_by                         AccountsRecord           @relation("shipping_quotes_changed_by", fields: [changed_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  accepted_at                             DateTime?                @db.DateTime(3)
+  via_invoice_revisions_shipping_quote_id InvoiceRevisionsRecord[] @relation("invoice_revisions_shipping_quote_id")
+
+  @@unique([order_id, rev])
+  @@index([order_id])
+  @@index([rate_id])
+  @@index([changed_by])
+  @@map("shipping_quotes")
+}
+
+// B06
+model OrderEventsRecord {
+  id            BigInt          @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at    DateTime        @default(now()) @db.DateTime(3)
+  order_id      BigInt          @db.UnsignedBigInt
+  link_order_id OrdersRecord    @relation("order_events_order_id", fields: [order_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  prev          String?         @db.VarChar(48)
+  next          String          @db.VarChar(48)
+  reason        String?         @db.Text
+  actor_id      BigInt?         @db.UnsignedBigInt
+  link_actor_id AccountsRecord? @relation("order_events_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  at_time       DateTime        @db.DateTime(3)
+
+  @@index([order_id])
+  @@index([actor_id])
+  @@index([order_id, at_time])
+  @@map("order_events")
+}
+
+// B06
+model InvoicesRecord {
+  id                               BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                       DateTime                 @default(now()) @db.DateTime(3)
+  updated_at                       DateTime                 @default(now()) @updatedAt @db.DateTime(3)
+  version                          Int                      @default(1) @db.UnsignedInt
+  order_id                         BigInt                   @unique @db.UnsignedBigInt
+  link_order_id                    OrdersRecord             @relation("invoices_order_id", fields: [order_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  number                           String                   @unique @db.VarChar(191)
+  kind                             String                   @db.VarChar(48)
+  status                           String                   @db.VarChar(48)
+  issued_at                        DateTime                 @db.DateTime(3)
+  via_invoice_revisions_invoice_id InvoiceRevisionsRecord[] @relation("invoice_revisions_invoice_id")
+  via_settlements_invoice_id       SettlementsRecord?       @relation("settlements_invoice_id")
+  via_exceptions_invoice_id        ExceptionsRecord[]       @relation("exceptions_invoice_id")
+
+  @@index([status, issued_at])
+  @@map("invoices")
+}
+
+// B06
+model InvoiceRevisionsRecord {
+  id                             BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                     DateTime              @default(now()) @db.DateTime(3)
+  updated_at                     DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version                        Int                   @default(1) @db.UnsignedInt
+  invoice_id                     BigInt                @db.UnsignedBigInt
+  link_invoice_id                InvoicesRecord        @relation("invoice_revisions_invoice_id", fields: [invoice_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rev                            Int
+  bank_id                        BigInt?               @db.UnsignedBigInt
+  link_bank_id                   BankAccountsRecord?   @relation("invoice_revisions_bank_id", fields: [bank_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  shipping_quote_id              BigInt?               @db.UnsignedBigInt
+  link_shipping_quote_id         ShippingQuotesRecord? @relation("invoice_revisions_shipping_quote_id", fields: [shipping_quote_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  snapshot                       Json
+  due                            BigInt
+  doc_id                         BigInt?               @db.UnsignedBigInt
+  link_doc_id                    DocumentsRecord?      @relation("invoice_revisions_doc_id", fields: [doc_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  status                         String                @db.VarChar(48)
+  issued_at                      DateTime              @db.DateTime(3)
+  via_payment_proofs_revision_id PaymentProofsRecord[] @relation("payment_proofs_revision_id")
+  via_settlements_revision_id    SettlementsRecord?    @relation("settlements_revision_id")
+
+  @@unique([invoice_id, rev])
+  @@index([invoice_id])
+  @@index([bank_id])
+  @@index([shipping_quote_id])
+  @@index([doc_id])
+  @@index([status, issued_at])
+  @@map("invoice_revisions")
+}
+
+// B07
+model PaymentProofsRecord {
+  id                       BigInt                 @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at               DateTime               @default(now()) @db.DateTime(3)
+  updated_at               DateTime               @default(now()) @updatedAt @db.DateTime(3)
+  version                  Int                    @default(1) @db.UnsignedInt
+  revision_id              BigInt                 @db.UnsignedBigInt
+  link_revision_id         InvoiceRevisionsRecord @relation("payment_proofs_revision_id", fields: [revision_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  file_id                  BigInt                 @db.UnsignedBigInt
+  link_file_id             FilesRecord            @relation("payment_proofs_file_id", fields: [file_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor_id                 BigInt                 @db.UnsignedBigInt
+  link_actor_id            AccountsRecord         @relation("payment_proofs_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  stated_amount            BigInt?
+  uploaded_at              DateTime               @db.DateTime(3)
+  status                   String                 @db.VarChar(48)
+  reviewed_by              BigInt?                @db.UnsignedBigInt
+  link_reviewed_by         AccountsRecord?        @relation("payment_proofs_reviewed_by", fields: [reviewed_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reviewed_at              DateTime?              @db.DateTime(3)
+  reason                   String?                @db.Text
+  via_settlements_proof_id SettlementsRecord?     @relation("settlements_proof_id")
+
+  @@index([revision_id])
+  @@index([file_id])
+  @@index([actor_id])
+  @@index([reviewed_by])
+  @@index([revision_id, status])
+  @@index([status, uploaded_at])
+  @@map("payment_proofs")
+}
+
+// B07
+model BankEntriesRecord {
+  id                            BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                    DateTime           @default(now()) @db.DateTime(3)
+  updated_at                    DateTime           @default(now()) @updatedAt @db.DateTime(3)
+  version                       Int                @default(1) @db.UnsignedInt
+  bank_id                       BigInt             @db.UnsignedBigInt
+  link_bank_id                  BankAccountsRecord @relation("bank_entries_bank_id", fields: [bank_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  external_ref                  String             @db.VarChar(191)
+  direction                     String             @db.VarChar(48)
+  amount                        BigInt
+  occurred_at                   DateTime           @db.DateTime(3)
+  source                        String             @db.VarChar(48)
+  imported_by                   BigInt             @db.UnsignedBigInt
+  link_imported_by              AccountsRecord     @relation("bank_entries_imported_by", fields: [imported_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  via_settlements_bank_entry_id SettlementsRecord? @relation("settlements_bank_entry_id")
+  via_exceptions_entry_id       ExceptionsRecord[] @relation("exceptions_entry_id")
+  via_refunds_bank_entry_id     RefundsRecord?     @relation("refunds_bank_entry_id")
+  via_expenses_bank_entry_id    ExpensesRecord?    @relation("expenses_bank_entry_id")
+  via_po_payments_bank_entry_id PoPaymentsRecord?  @relation("po_payments_bank_entry_id")
+
+  @@unique([bank_id, external_ref])
+  @@index([bank_id])
+  @@index([imported_by])
+  @@index([bank_id, occurred_at])
+  @@map("bank_entries")
+}
+
+// B07
+model SettlementsRecord {
+  id                             BigInt                 @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                     DateTime               @default(now()) @db.DateTime(3)
+  updated_at                     DateTime               @default(now()) @updatedAt @db.DateTime(3)
+  version                        Int                    @default(1) @db.UnsignedInt
+  invoice_id                     BigInt                 @unique @db.UnsignedBigInt
+  link_invoice_id                InvoicesRecord         @relation("settlements_invoice_id", fields: [invoice_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  revision_id                    BigInt                 @unique @db.UnsignedBigInt
+  link_revision_id               InvoiceRevisionsRecord @relation("settlements_revision_id", fields: [revision_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  proof_id                       BigInt?                @unique @db.UnsignedBigInt
+  link_proof_id                  PaymentProofsRecord?   @relation("settlements_proof_id", fields: [proof_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  bank_entry_id                  BigInt?                @unique @db.UnsignedBigInt
+  link_bank_entry_id             BankEntriesRecord?     @relation("settlements_bank_entry_id", fields: [bank_entry_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  method                         String                 @db.VarChar(48)
+  cash_amount                    BigInt
+  credit_amount                  BigInt
+  verified_by                    BigInt                 @db.UnsignedBigInt
+  link_verified_by               AccountsRecord         @relation("settlements_verified_by", fields: [verified_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  paid_at                        DateTime               @db.DateTime(3)
+  via_money_events_settlement_id MoneyEventsRecord[]    @relation("money_events_settlement_id")
+
+  @@index([verified_by])
+  @@index([paid_at])
+  @@map("settlements")
+}
+
+// B07
+model ExceptionsRecord {
+  id               BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at       DateTime           @default(now()) @db.DateTime(3)
+  updated_at       DateTime           @default(now()) @updatedAt @db.DateTime(3)
+  version          Int                @default(1) @db.UnsignedInt
+  kind             String             @db.VarChar(48)
+  invoice_id       BigInt?            @db.UnsignedBigInt
+  link_invoice_id  InvoicesRecord?    @relation("exceptions_invoice_id", fields: [invoice_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  entry_id         BigInt?            @db.UnsignedBigInt
+  link_entry_id    BankEntriesRecord? @relation("exceptions_entry_id", fields: [entry_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  credit_id        BigInt?            @db.UnsignedBigInt
+  link_credit_id   CreditLotsRecord?  @relation("exceptions_credit_id", fields: [credit_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  status           String             @db.VarChar(48)
+  amount           BigInt?
+  owner_id         BigInt             @db.UnsignedBigInt
+  link_owner_id    PartiesRecord      @relation("exceptions_owner_id", fields: [owner_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reason           String             @db.Text
+  resolved_by      BigInt?            @db.UnsignedBigInt
+  link_resolved_by AccountsRecord?    @relation("exceptions_resolved_by", fields: [resolved_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  resolved_at      DateTime?          @db.DateTime(3)
+
+  @@index([invoice_id])
+  @@index([entry_id])
+  @@index([credit_id])
+  @@index([owner_id])
+  @@index([resolved_by])
+  @@index([owner_id, status])
+  @@map("exceptions")
+}
+
+// B07
+model ShipmentsRecord {
+  id                             BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                     DateTime              @default(now()) @db.DateTime(3)
+  updated_at                     DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version                        Int                   @default(1) @db.UnsignedInt
+  order_id                       BigInt                @db.UnsignedBigInt
+  link_order_id                  OrdersRecord          @relation("shipments_order_id", fields: [order_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  method                         String                @db.VarChar(48)
+  courier                        String?               @db.VarChar(191)
+  tracking                       String?               @db.VarChar(191)
+  handed_at                      DateTime?             @db.DateTime(3)
+  received_at                    DateTime?             @db.DateTime(3)
+  receiver                       String?               @db.VarChar(191)
+  evidence_id                    BigInt?               @db.UnsignedBigInt
+  link_evidence_id               FilesRecord?          @relation("shipments_evidence_id", fields: [evidence_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  status                         String                @db.VarChar(48)
+  via_shipment_lines_shipment_id ShipmentLinesRecord[] @relation("shipment_lines_shipment_id")
+
+  @@index([order_id])
+  @@index([evidence_id])
+  @@index([order_id, status])
+  @@index([tracking])
+  @@map("shipments")
+}
+
+// B07
+model ShipmentLinesRecord {
+  id               BigInt           @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at       DateTime         @default(now()) @db.DateTime(3)
+  updated_at       DateTime         @default(now()) @updatedAt @db.DateTime(3)
+  version          Int              @default(1) @db.UnsignedInt
+  shipment_id      BigInt           @db.UnsignedBigInt
+  link_shipment_id ShipmentsRecord  @relation("shipment_lines_shipment_id", fields: [shipment_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  line_id          BigInt           @db.UnsignedBigInt
+  link_line_id     OrderLinesRecord @relation("shipment_lines_line_id", fields: [line_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sent_qty         Decimal          @db.Decimal(18, 3)
+  received_qty     Decimal          @db.Decimal(18, 3)
+
+  @@unique([shipment_id, line_id])
+  @@index([shipment_id])
+  @@index([line_id])
+  @@map("shipment_lines")
+}
+
+// B08
+model StockBooksRecord {
+  id                       BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at               DateTime            @default(now()) @db.DateTime(3)
+  updated_at               DateTime            @default(now()) @updatedAt @db.DateTime(3)
+  version                  Int                 @default(1) @db.UnsignedInt
+  party_id                 BigInt              @unique @db.UnsignedBigInt
+  link_party_id            PartiesRecord       @relation("stock_books_party_id", fields: [party_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  opened_at                DateTime            @db.DateTime(3)
+  last_count_at            DateTime?           @db.DateTime(3)
+  status                   String              @db.VarChar(48)
+  via_balances_book_id     BalancesRecord[]    @relation("balances_book_id")
+  via_stock_counts_book_id StockCountsRecord[] @relation("stock_counts_book_id")
+
+  @@map("stock_books")
+}
+
+// B08
+model BalancesRecord {
+  id                          BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                  DateTime             @default(now()) @db.DateTime(3)
+  updated_at                  DateTime             @default(now()) @updatedAt @db.DateTime(3)
+  version                     Int                  @default(1) @db.UnsignedInt
+  book_id                     BigInt               @db.UnsignedBigInt
+  link_book_id                StockBooksRecord     @relation("balances_book_id", fields: [book_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  product_id                  BigInt               @db.UnsignedBigInt
+  link_product_id             ProductsRecord       @relation("balances_product_id", fields: [product_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  good                        Decimal              @db.Decimal(18, 3)
+  held                        Decimal              @db.Decimal(18, 3)
+  quarantine                  Decimal              @db.Decimal(18, 3)
+  carrying_value              Decimal              @db.Decimal(28, 8)
+  avg_cost                    Decimal              @db.Decimal(28, 8)
+  blocked                     Boolean
+  via_reservations_balance_id ReservationsRecord[] @relation("reservations_balance_id")
+  via_count_lines_balance_id  CountLinesRecord[]   @relation("count_lines_balance_id")
+  via_stock_moves_balance_id  StockMovesRecord[]   @relation("stock_moves_balance_id")
+
+  @@unique([book_id, product_id])
+  @@index([book_id])
+  @@index([product_id])
+  @@index([product_id, book_id])
+  @@map("balances")
+}
+
+// B08
+model ReservationsRecord {
+  id              BigInt           @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at      DateTime         @default(now()) @db.DateTime(3)
+  updated_at      DateTime         @default(now()) @updatedAt @db.DateTime(3)
+  version         Int              @default(1) @db.UnsignedInt
+  line_id         BigInt           @unique @db.UnsignedBigInt
+  link_line_id    OrderLinesRecord @relation("reservations_line_id", fields: [line_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  balance_id      BigInt           @db.UnsignedBigInt
+  link_balance_id BalancesRecord   @relation("reservations_balance_id", fields: [balance_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  qty             Decimal          @db.Decimal(18, 3)
+  status          String           @db.VarChar(48)
+  reserved_at     DateTime         @db.DateTime(3)
+  ended_at        DateTime?        @db.DateTime(3)
+
+  @@index([balance_id])
+  @@index([balance_id, status])
+  @@index([status, reserved_at])
+  @@map("reservations")
+}
+
+// B08
+model StockCountsRecord {
+  id                       BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at               DateTime           @default(now()) @db.DateTime(3)
+  updated_at               DateTime           @default(now()) @updatedAt @db.DateTime(3)
+  version                  Int                @default(1) @db.UnsignedInt
+  book_id                  BigInt             @db.UnsignedBigInt
+  link_book_id             StockBooksRecord   @relation("stock_counts_book_id", fields: [book_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor_id                 BigInt             @db.UnsignedBigInt
+  link_actor_id            AccountsRecord     @relation("stock_counts_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  status                   String             @db.VarChar(48)
+  started_at               DateTime           @db.DateTime(3)
+  posted_at                DateTime?          @db.DateTime(3)
+  via_count_lines_count_id CountLinesRecord[] @relation("count_lines_count_id")
+
+  @@index([book_id])
+  @@index([actor_id])
+  @@index([book_id, status])
+  @@map("stock_counts")
+}
+
+// B08
+model CountLinesRecord {
+  id                            BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                    DateTime           @default(now()) @db.DateTime(3)
+  updated_at                    DateTime           @default(now()) @updatedAt @db.DateTime(3)
+  version                       Int                @default(1) @db.UnsignedInt
+  count_id                      BigInt             @db.UnsignedBigInt
+  link_count_id                 StockCountsRecord  @relation("count_lines_count_id", fields: [count_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  balance_id                    BigInt             @db.UnsignedBigInt
+  link_balance_id               BalancesRecord     @relation("count_lines_balance_id", fields: [balance_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  expected                      Decimal            @db.Decimal(18, 3)
+  actual                        Decimal            @db.Decimal(18, 3)
+  balance_version               Int
+  reason                        String?            @db.Text
+  linked_sale_id                BigInt?            @db.UnsignedBigInt
+  link_linked_sale_id           OrdersRecord?      @relation("count_lines_linked_sale_id", fields: [linked_sale_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  via_stock_moves_count_line_id StockMovesRecord[] @relation("stock_moves_count_line_id")
+
+  @@unique([count_id, balance_id])
+  @@index([count_id])
+  @@index([balance_id])
+  @@index([linked_sale_id])
+  @@map("count_lines")
+}
+
+// B08
+model StockMovesRecord {
+  id                          BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                  DateTime            @default(now()) @db.DateTime(3)
+  balance_id                  BigInt              @db.UnsignedBigInt
+  link_balance_id             BalancesRecord      @relation("stock_moves_balance_id", fields: [balance_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  event_key                   String              @unique @db.VarChar(191)
+  kind                        String              @db.VarChar(48)
+  delta_good                  Decimal             @db.Decimal(18, 3)
+  delta_held                  Decimal             @db.Decimal(18, 3)
+  delta_quarantine            Decimal             @db.Decimal(18, 3)
+  delta_value                 Decimal             @db.Decimal(28, 8)
+  before_avg                  Decimal             @db.Decimal(28, 8)
+  after_avg                   Decimal             @db.Decimal(28, 8)
+  at_time                     DateTime            @db.DateTime(3)
+  actor_id                    BigInt?             @db.UnsignedBigInt
+  link_actor_id               AccountsRecord?     @relation("stock_moves_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sale_line_id                BigInt?             @db.UnsignedBigInt
+  link_sale_line_id           OrderLinesRecord?   @relation("stock_moves_sale_line_id", fields: [sale_line_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  receipt_line_id             BigInt?             @db.UnsignedBigInt
+  link_receipt_line_id        ReceiptLinesRecord? @relation("stock_moves_receipt_line_id", fields: [receipt_line_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  count_line_id               BigInt?             @db.UnsignedBigInt
+  link_count_line_id          CountLinesRecord?   @relation("stock_moves_count_line_id", fields: [count_line_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  return_line_id              BigInt?             @db.UnsignedBigInt
+  link_return_line_id         ReturnLinesRecord?  @relation("stock_moves_return_line_id", fields: [return_line_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reverses_id                 BigInt?             @db.UnsignedBigInt
+  link_reverses_id            StockMovesRecord?   @relation("stock_moves_reverses_id", fields: [reverses_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reason                      String?             @db.Text
+  via_stock_moves_reverses_id StockMovesRecord[]  @relation("stock_moves_reverses_id")
+  via_cost_issues_move_id     CostIssuesRecord?   @relation("cost_issues_move_id")
+
+  @@index([balance_id])
+  @@index([actor_id])
+  @@index([sale_line_id])
+  @@index([receipt_line_id])
+  @@index([count_line_id])
+  @@index([return_line_id])
+  @@index([reverses_id])
+  @@index([balance_id, at_time])
+  @@map("stock_moves")
+}
+
+// B08
+model CostIssuesRecord {
+  id           BigInt           @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at   DateTime         @default(now()) @db.DateTime(3)
+  line_id      BigInt           @db.UnsignedBigInt
+  link_line_id OrderLinesRecord @relation("cost_issues_line_id", fields: [line_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  move_id      BigInt           @unique @db.UnsignedBigInt
+  link_move_id StockMovesRecord @relation("cost_issues_move_id", fields: [move_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  qty          Decimal          @db.Decimal(18, 3)
+  unit_cost    Decimal          @db.Decimal(28, 8)
+  total_cost   Decimal          @db.Decimal(28, 8)
+  issued_at    DateTime         @db.DateTime(3)
+
+  @@index([line_id])
+  @@map("cost_issues")
+}
+
+// B09
+model ReturnsRecord {
+  id                         BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                 DateTime            @default(now()) @db.DateTime(3)
+  updated_at                 DateTime            @default(now()) @updatedAt @db.DateTime(3)
+  version                    Int                 @default(1) @db.UnsignedInt
+  number                     String              @unique @db.VarChar(191)
+  order_id                   BigInt              @db.UnsignedBigInt
+  link_order_id              OrdersRecord        @relation("returns_order_id", fields: [order_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  requester_id               BigInt              @db.UnsignedBigInt
+  link_requester_id          AccountsRecord      @relation("returns_requester_id", fields: [requester_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reason                     String              @db.VarChar(48)
+  note                       String?             @db.Text
+  status                     String              @db.VarChar(48)
+  decision                   String?             @db.VarChar(48)
+  decided_by                 BigInt?             @db.UnsignedBigInt
+  link_decided_by            AccountsRecord?     @relation("returns_decided_by", fields: [decided_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  decided_at                 DateTime?           @db.DateTime(3)
+  resolution_note            String?             @db.Text
+  requested_at               DateTime            @db.DateTime(3)
+  via_return_lines_return_id ReturnLinesRecord[] @relation("return_lines_return_id")
+  via_refunds_return_id      RefundsRecord[]     @relation("refunds_return_id")
+
+  @@index([order_id])
+  @@index([requester_id])
+  @@index([decided_by])
+  @@index([order_id, status])
+  @@map("returns")
+}
+
+// B09
+model ReturnLinesRecord {
+  id                                   BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                           DateTime                 @default(now()) @db.DateTime(3)
+  updated_at                           DateTime                 @default(now()) @updatedAt @db.DateTime(3)
+  version                              Int                      @default(1) @db.UnsignedInt
+  return_id                            BigInt                   @db.UnsignedBigInt
+  link_return_id                       ReturnsRecord            @relation("return_lines_return_id", fields: [return_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  order_line_id                        BigInt                   @db.UnsignedBigInt
+  link_order_line_id                   OrderLinesRecord         @relation("return_lines_order_line_id", fields: [order_line_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  requested                            Decimal                  @db.Decimal(18, 3)
+  accepted                             Decimal                  @db.Decimal(18, 3)
+  received                             Decimal                  @db.Decimal(18, 3)
+  sellable                             Decimal                  @db.Decimal(18, 3)
+  damaged                              Decimal                  @db.Decimal(18, 3)
+  net_share                            BigInt
+  promo_share                          BigInt
+  via_stock_moves_return_line_id       StockMovesRecord[]       @relation("stock_moves_return_line_id")
+  via_replacements_return_line_id      ReplacementsRecord[]     @relation("replacements_return_line_id")
+  via_potential_entries_return_line_id PotentialEntriesRecord[] @relation("potential_entries_return_line_id")
+  via_credit_events_return_line_id     CreditEventsRecord[]     @relation("credit_events_return_line_id")
+
+  @@unique([return_id, order_line_id])
+  @@index([return_id])
+  @@index([order_line_id])
+  @@map("return_lines")
+}
+
+// B09
+model ReplacementsRecord {
+  id                  BigInt            @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at          DateTime          @default(now()) @db.DateTime(3)
+  updated_at          DateTime          @default(now()) @updatedAt @db.DateTime(3)
+  version             Int               @default(1) @db.UnsignedInt
+  return_line_id      BigInt            @db.UnsignedBigInt
+  link_return_line_id ReturnLinesRecord @relation("replacements_return_line_id", fields: [return_line_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  product_id          BigInt            @db.UnsignedBigInt
+  link_product_id     ProductsRecord    @relation("replacements_product_id", fields: [product_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  qty                 Decimal           @db.Decimal(18, 3)
+  status              String            @db.VarChar(48)
+  sent_at             DateTime?         @db.DateTime(3)
+  received_at         DateTime?         @db.DateTime(3)
+  shipment_ref        String?           @db.VarChar(191)
+
+  @@index([return_line_id])
+  @@index([product_id])
+  @@index([return_line_id, status])
+  @@map("replacements")
+}
+
+// B09
+model RefundsRecord {
+  id                           BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                   DateTime              @default(now()) @db.DateTime(3)
+  updated_at                   DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version                      Int                   @default(1) @db.UnsignedInt
+  order_id                     BigInt?               @db.UnsignedBigInt
+  link_order_id                OrdersRecord?         @relation("refunds_order_id", fields: [order_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  return_id                    BigInt?               @db.UnsignedBigInt
+  link_return_id               ReturnsRecord?        @relation("refunds_return_id", fields: [return_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  po_id                        BigInt?               @db.UnsignedBigInt
+  link_po_id                   PurchaseOrdersRecord? @relation("refunds_po_id", fields: [po_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  payer_id                     BigInt                @db.UnsignedBigInt
+  link_payer_id                PartiesRecord         @relation("refunds_payer_id", fields: [payer_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  recipient_id                 BigInt                @db.UnsignedBigInt
+  link_recipient_id            PartiesRecord         @relation("refunds_recipient_id", fields: [recipient_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  amount                       BigInt
+  status                       String                @db.VarChar(48)
+  due_at                       DateTime?             @db.DateTime(3)
+  settled_at                   DateTime?             @db.DateTime(3)
+  bank_entry_id                BigInt?               @unique @db.UnsignedBigInt
+  link_bank_entry_id           BankEntriesRecord?    @relation("refunds_bank_entry_id", fields: [bank_entry_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  evidence_id                  BigInt?               @db.UnsignedBigInt
+  link_evidence_id             FilesRecord?          @relation("refunds_evidence_id", fields: [evidence_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reason                       String                @db.Text
+  via_money_events_refund_id   MoneyEventsRecord[]   @relation("money_events_refund_id")
+  via_supplier_facts_refund_id SupplierFactsRecord[] @relation("supplier_facts_refund_id")
+
+  @@index([order_id])
+  @@index([return_id])
+  @@index([po_id])
+  @@index([payer_id])
+  @@index([recipient_id])
+  @@index([evidence_id])
+  @@index([payer_id, status])
+  @@index([recipient_id, status])
+  @@map("refunds")
+}
+
+// B09
+model PotentialEntriesRecord {
+  id                                BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                        DateTime                 @default(now()) @db.DateTime(3)
+  party_id                          BigInt                   @db.UnsignedBigInt
+  link_party_id                     PartiesRecord            @relation("potential_entries_party_id", fields: [party_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  order_line_id                     BigInt                   @db.UnsignedBigInt
+  link_order_line_id                OrderLinesRecord         @relation("potential_entries_order_line_id", fields: [order_line_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  event_key                         String                   @unique @db.VarChar(191)
+  return_line_id                    BigInt?                  @db.UnsignedBigInt
+  link_return_line_id               ReturnLinesRecord?       @relation("potential_entries_return_line_id", fields: [return_line_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  quantity_delta                    Decimal                  @db.Decimal(18, 3)
+  amount_delta                      BigInt
+  effective_at                      DateTime                 @db.DateTime(3)
+  reverses_id                       BigInt?                  @db.UnsignedBigInt
+  link_reverses_id                  PotentialEntriesRecord?  @relation("potential_entries_reverses_id", fields: [reverses_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  via_potential_entries_reverses_id PotentialEntriesRecord[] @relation("potential_entries_reverses_id")
+
+  @@index([party_id])
+  @@index([order_line_id])
+  @@index([return_line_id])
+  @@index([reverses_id])
+  @@index([party_id, effective_at])
+  @@map("potential_entries")
+}
+
+// B10
+model CreditLotsRecord {
+  id                            BigInt                    @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                    DateTime                  @default(now()) @db.DateTime(3)
+  updated_at                    DateTime                  @default(now()) @updatedAt @db.DateTime(3)
+  version                       Int                       @default(1) @db.UnsignedInt
+  branch_id                     BigInt                    @db.UnsignedBigInt
+  link_branch_id                BranchesRecord            @relation("credit_lots_branch_id", fields: [branch_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  order_line_id                 BigInt                    @unique @db.UnsignedBigInt
+  link_order_line_id            OrderLinesRecord          @relation("credit_lots_order_line_id", fields: [order_line_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  use_id                        BigInt                    @db.UnsignedBigInt
+  link_use_id                   PromoUsesRecord           @relation("credit_lots_use_id", fields: [use_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  amount                        BigInt
+  state                         String                    @db.VarChar(48)
+  earned_at                     DateTime?                 @db.DateTime(3)
+  via_exceptions_credit_id      ExceptionsRecord[]        @relation("exceptions_credit_id")
+  via_credit_allocations_lot_id CreditAllocationsRecord[] @relation("credit_allocations_lot_id")
+  via_credit_events_lot_id      CreditEventsRecord[]      @relation("credit_events_lot_id")
+
+  @@index([branch_id])
+  @@index([use_id])
+  @@index([branch_id, state, earned_at])
+  @@map("credit_lots")
+}
+
+// B10
+model CreditAllocationsRecord {
+  id                              BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                      DateTime             @default(now()) @db.DateTime(3)
+  updated_at                      DateTime             @default(now()) @updatedAt @db.DateTime(3)
+  version                         Int                  @default(1) @db.UnsignedInt
+  lot_id                          BigInt               @db.UnsignedBigInt
+  link_lot_id                     CreditLotsRecord     @relation("credit_allocations_lot_id", fields: [lot_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  restock_id                      BigInt               @db.UnsignedBigInt
+  link_restock_id                 OrdersRecord         @relation("credit_allocations_restock_id", fields: [restock_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  amount                          BigInt
+  status                          String               @db.VarChar(48)
+  held_at                         DateTime             @db.DateTime(3)
+  used_at                         DateTime?            @db.DateTime(3)
+  released_at                     DateTime?            @db.DateTime(3)
+  via_credit_events_allocation_id CreditEventsRecord[] @relation("credit_events_allocation_id")
+
+  @@unique([lot_id, restock_id])
+  @@index([lot_id])
+  @@index([restock_id])
+  @@index([restock_id, status])
+  @@map("credit_allocations")
+}
+
+// B10
+model CreditEventsRecord {
+  id                               BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                       DateTime                 @default(now()) @db.DateTime(3)
+  lot_id                           BigInt                   @db.UnsignedBigInt
+  link_lot_id                      CreditLotsRecord         @relation("credit_events_lot_id", fields: [lot_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  allocation_id                    BigInt?                  @db.UnsignedBigInt
+  link_allocation_id               CreditAllocationsRecord? @relation("credit_events_allocation_id", fields: [allocation_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  return_line_id                   BigInt?                  @db.UnsignedBigInt
+  link_return_line_id              ReturnLinesRecord?       @relation("credit_events_return_line_id", fields: [return_line_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  event_key                        String                   @unique @db.VarChar(191)
+  kind                             String                   @db.VarChar(48)
+  delta_right                      BigInt
+  delta_held                       BigInt
+  delta_used                       BigInt
+  at_time                          DateTime                 @db.DateTime(3)
+  reason                           String?                  @db.Text
+  via_money_events_credit_event_id MoneyEventsRecord[]      @relation("money_events_credit_event_id")
+
+  @@index([lot_id])
+  @@index([allocation_id])
+  @@index([return_line_id])
+  @@index([lot_id, at_time])
+  @@map("credit_events")
+}
+
+// B10
+model ExpensesRecord {
+  id                          BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                  DateTime            @default(now()) @db.DateTime(3)
+  updated_at                  DateTime            @default(now()) @updatedAt @db.DateTime(3)
+  version                     Int                 @default(1) @db.UnsignedInt
+  party_id                    BigInt              @db.UnsignedBigInt
+  link_party_id               PartiesRecord       @relation("expenses_party_id", fields: [party_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor_id                    BigInt              @db.UnsignedBigInt
+  link_actor_id               AccountsRecord      @relation("expenses_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  category                    String              @db.VarChar(191)
+  amount                      BigInt
+  occurred_at                 DateTime            @db.DateTime(3)
+  note                        String?             @db.Text
+  proof_id                    BigInt?             @db.UnsignedBigInt
+  link_proof_id               FilesRecord?        @relation("expenses_proof_id", fields: [proof_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  order_id                    BigInt?             @db.UnsignedBigInt
+  link_order_id               OrdersRecord?       @relation("expenses_order_id", fields: [order_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  bank_entry_id               BigInt?             @unique @db.UnsignedBigInt
+  link_bank_entry_id          BankEntriesRecord?  @relation("expenses_bank_entry_id", fields: [bank_entry_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  via_money_events_expense_id MoneyEventsRecord[] @relation("money_events_expense_id")
+
+  @@index([party_id])
+  @@index([actor_id])
+  @@index([proof_id])
+  @@index([order_id])
+  @@index([party_id, occurred_at])
+  @@map("expenses")
+}
+
+// B10
+model MoneyEventsRecord {
+  id                           BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                   DateTime            @default(now()) @db.DateTime(3)
+  party_id                     BigInt              @db.UnsignedBigInt
+  link_party_id                PartiesRecord       @relation("money_events_party_id", fields: [party_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  category                     String              @db.VarChar(48)
+  event_key                    String              @unique @db.VarChar(191)
+  delta                        BigInt
+  occurred_at                  DateTime            @db.DateTime(3)
+  order_id                     BigInt?             @db.UnsignedBigInt
+  link_order_id                OrdersRecord?       @relation("money_events_order_id", fields: [order_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  settlement_id                BigInt?             @db.UnsignedBigInt
+  link_settlement_id           SettlementsRecord?  @relation("money_events_settlement_id", fields: [settlement_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  po_payment_id                BigInt?             @db.UnsignedBigInt
+  link_po_payment_id           PoPaymentsRecord?   @relation("money_events_po_payment_id", fields: [po_payment_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  expense_id                   BigInt?             @db.UnsignedBigInt
+  link_expense_id              ExpensesRecord?     @relation("money_events_expense_id", fields: [expense_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  refund_id                    BigInt?             @db.UnsignedBigInt
+  link_refund_id               RefundsRecord?      @relation("money_events_refund_id", fields: [refund_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  credit_event_id              BigInt?             @db.UnsignedBigInt
+  link_credit_event_id         CreditEventsRecord? @relation("money_events_credit_event_id", fields: [credit_event_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reversal_id                  BigInt?             @db.UnsignedBigInt
+  link_reversal_id             MoneyEventsRecord?  @relation("money_events_reversal_id", fields: [reversal_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  via_money_events_reversal_id MoneyEventsRecord[] @relation("money_events_reversal_id")
+
+  @@index([party_id])
+  @@index([order_id])
+  @@index([settlement_id])
+  @@index([po_payment_id])
+  @@index([expense_id])
+  @@index([refund_id])
+  @@index([credit_event_id])
+  @@index([reversal_id])
+  @@index([party_id, category, occurred_at])
+  @@map("money_events")
+}
+
+// B11
+model SuppliersRecord {
+  id                               BigInt                  @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                       DateTime                @default(now()) @db.DateTime(3)
+  updated_at                       DateTime                @default(now()) @updatedAt @db.DateTime(3)
+  version                          Int                     @default(1) @db.UnsignedInt
+  party_id                         BigInt                  @unique @db.UnsignedBigInt
+  link_party_id                    PartiesRecord           @relation("suppliers_party_id", fields: [party_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  supplier_no                      String                  @unique @db.VarChar(191)
+  contact_name                     String                  @db.VarChar(191)
+  whatsapp                         String?                 @db.VarChar(191)
+  terms                            String?                 @db.Text
+  status                           String                  @db.VarChar(48)
+  via_supplier_items_supplier_id   SupplierItemsRecord[]   @relation("supplier_items_supplier_id")
+  via_offers_supplier_id           OffersRecord[]          @relation("offers_supplier_id")
+  via_purchase_orders_supplier_id  PurchaseOrdersRecord[]  @relation("purchase_orders_supplier_id")
+  via_supplier_facts_supplier_id   SupplierFactsRecord[]   @relation("supplier_facts_supplier_id")
+  via_supplier_reviews_supplier_id SupplierReviewsRecord[] @relation("supplier_reviews_supplier_id")
+
+  @@map("suppliers")
+}
+
+// B11
+model SupplierItemsRecord {
+  id                          BigInt                 @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                  DateTime               @default(now()) @db.DateTime(3)
+  updated_at                  DateTime               @default(now()) @updatedAt @db.DateTime(3)
+  version                     Int                    @default(1) @db.UnsignedInt
+  supplier_id                 BigInt                 @db.UnsignedBigInt
+  link_supplier_id            SuppliersRecord        @relation("supplier_items_supplier_id", fields: [supplier_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  code                        String                 @db.VarChar(191)
+  name                        String                 @db.VarChar(191)
+  unit                        String                 @db.VarChar(191)
+  available                   Decimal?               @db.Decimal(18, 3)
+  photo_id                    BigInt?                @db.UnsignedBigInt
+  link_photo_id               FilesRecord?           @relation("supplier_items_photo_id", fields: [photo_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  status                      String                 @db.VarChar(48)
+  created_by                  BigInt                 @db.UnsignedBigInt
+  link_created_by             AccountsRecord         @relation("supplier_items_created_by", fields: [created_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  via_supplier_prices_item_id SupplierPricesRecord[] @relation("supplier_prices_item_id")
+  via_sourcing_links_item_id  SourcingLinksRecord[]  @relation("sourcing_links_item_id")
+  via_offer_lines_item_id     OfferLinesRecord[]     @relation("offer_lines_item_id")
+  via_po_lines_item_id        PoLinesRecord[]        @relation("po_lines_item_id")
+
+  @@unique([supplier_id, code])
+  @@index([supplier_id])
+  @@index([photo_id])
+  @@index([created_by])
+  @@index([supplier_id, status])
+  @@map("supplier_items")
+}
+
+// B11
+model SupplierPricesRecord {
+  id                       BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at               DateTime            @default(now()) @db.DateTime(3)
+  updated_at               DateTime            @default(now()) @updatedAt @db.DateTime(3)
+  version                  Int                 @default(1) @db.UnsignedInt
+  item_id                  BigInt              @db.UnsignedBigInt
+  link_item_id             SupplierItemsRecord @relation("supplier_prices_item_id", fields: [item_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  price                    BigInt
+  starts_at                DateTime            @db.DateTime(3)
+  ends_at                  DateTime?           @db.DateTime(3)
+  actor_id                 BigInt              @db.UnsignedBigInt
+  link_actor_id            AccountsRecord      @relation("supplier_prices_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  via_offer_lines_price_id OfferLinesRecord[]  @relation("offer_lines_price_id")
+
+  @@unique([item_id, starts_at])
+  @@index([item_id])
+  @@index([actor_id])
+  @@map("supplier_prices")
+}
+
+// B11
+model SourcingLinksRecord {
+  id                            BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                    DateTime            @default(now()) @db.DateTime(3)
+  updated_at                    DateTime            @default(now()) @updatedAt @db.DateTime(3)
+  version                       Int                 @default(1) @db.UnsignedInt
+  item_id                       BigInt              @db.UnsignedBigInt
+  link_item_id                  SupplierItemsRecord @relation("sourcing_links_item_id", fields: [item_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  product_id                    BigInt              @db.UnsignedBigInt
+  link_product_id               ProductsRecord      @relation("sourcing_links_product_id", fields: [product_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  units_per_pack                Decimal             @db.Decimal(28, 8)
+  valid_from                    DateTime            @db.DateTime(3)
+  valid_to                      DateTime?           @db.DateTime(3)
+  approved_by                   BigInt              @db.UnsignedBigInt
+  link_approved_by              AccountsRecord      @relation("sourcing_links_approved_by", fields: [approved_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  via_po_lines_sourcing_link_id PoLinesRecord[]     @relation("po_lines_sourcing_link_id")
+
+  @@unique([item_id, valid_from])
+  @@index([item_id])
+  @@index([product_id])
+  @@index([approved_by])
+  @@index([product_id, valid_to])
+  @@map("sourcing_links")
+}
+
+// B11
+model OffersRecord {
+  id                           BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                   DateTime              @default(now()) @db.DateTime(3)
+  updated_at                   DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version                      Int                   @default(1) @db.UnsignedInt
+  supplier_id                  BigInt                @db.UnsignedBigInt
+  link_supplier_id             SuppliersRecord       @relation("offers_supplier_id", fields: [supplier_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  number                       String                @unique @db.VarChar(191)
+  status                       String                @db.VarChar(48)
+  submitted_at                 DateTime              @db.DateTime(3)
+  reviewed_by                  BigInt?               @db.UnsignedBigInt
+  link_reviewed_by             AccountsRecord?       @relation("offers_reviewed_by", fields: [reviewed_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  response_note                String?               @db.Text
+  via_offer_lines_offer_id     OfferLinesRecord[]    @relation("offer_lines_offer_id")
+  via_purchase_orders_offer_id PurchaseOrdersRecord? @relation("purchase_orders_offer_id")
+
+  @@index([supplier_id])
+  @@index([reviewed_by])
+  @@index([supplier_id, status])
+  @@index([status, submitted_at])
+  @@map("offers")
+}
+
+// B11
+model OfferLinesRecord {
+  id            BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at    DateTime             @default(now()) @db.DateTime(3)
+  updated_at    DateTime             @default(now()) @updatedAt @db.DateTime(3)
+  version       Int                  @default(1) @db.UnsignedInt
+  offer_id      BigInt               @db.UnsignedBigInt
+  link_offer_id OffersRecord         @relation("offer_lines_offer_id", fields: [offer_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  item_id       BigInt               @db.UnsignedBigInt
+  link_item_id  SupplierItemsRecord  @relation("offer_lines_item_id", fields: [item_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  price_id      BigInt               @db.UnsignedBigInt
+  link_price_id SupplierPricesRecord @relation("offer_lines_price_id", fields: [price_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  qty           Decimal              @db.Decimal(18, 3)
+  unit_price    BigInt
+  note          String?              @db.Text
+
+  @@unique([offer_id, item_id])
+  @@index([offer_id])
+  @@index([item_id])
+  @@index([price_id])
+  @@map("offer_lines")
+}
+
+// B12
+model PurchaseOrdersRecord {
+  id                       BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at               DateTime              @default(now()) @db.DateTime(3)
+  updated_at               DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version                  Int                   @default(1) @db.UnsignedInt
+  number                   String                @unique @db.VarChar(191)
+  supplier_id              BigInt                @db.UnsignedBigInt
+  link_supplier_id         SuppliersRecord       @relation("purchase_orders_supplier_id", fields: [supplier_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  offer_id                 BigInt?               @unique @db.UnsignedBigInt
+  link_offer_id            OffersRecord?         @relation("purchase_orders_offer_id", fields: [offer_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  buyer_party_id           BigInt                @db.UnsignedBigInt
+  link_buyer_party_id      PartiesRecord         @relation("purchase_orders_buyer_party_id", fields: [buyer_party_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor_id                 BigInt                @db.UnsignedBigInt
+  link_actor_id            AccountsRecord        @relation("purchase_orders_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  status                   String                @db.VarChar(48)
+  ordered_at               DateTime              @db.DateTime(3)
+  last_receipt_at          DateTime?             @db.DateTime(3)
+  closed_at                DateTime?             @db.DateTime(3)
+  via_refunds_po_id        RefundsRecord[]       @relation("refunds_po_id")
+  via_po_versions_po_id    PoVersionsRecord[]    @relation("po_versions_po_id")
+  via_po_lines_po_id       PoLinesRecord[]       @relation("po_lines_po_id")
+  via_receipts_po_id       ReceiptsRecord[]      @relation("receipts_po_id")
+  via_po_closures_po_id    PoClosuresRecord?     @relation("po_closures_po_id")
+  via_po_payments_po_id    PoPaymentsRecord[]    @relation("po_payments_po_id")
+  via_supplier_facts_po_id SupplierFactsRecord[] @relation("supplier_facts_po_id")
+
+  @@index([supplier_id])
+  @@index([buyer_party_id])
+  @@index([actor_id])
+  @@index([supplier_id, status])
+  @@index([status, last_receipt_at])
+  @@map("purchase_orders")
+}
+
+// B12
+model PoVersionsRecord {
+  id                                 BigInt                 @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                         DateTime               @default(now()) @db.DateTime(3)
+  updated_at                         DateTime               @default(now()) @updatedAt @db.DateTime(3)
+  version                            Int                    @default(1) @db.UnsignedInt
+  po_id                              BigInt                 @db.UnsignedBigInt
+  link_po_id                         PurchaseOrdersRecord   @relation("po_versions_po_id", fields: [po_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  rev                                Int
+  status                             String                 @db.VarChar(48)
+  total                              BigInt
+  notes                              String?                @db.Text
+  change_reason                      String?                @db.Text
+  promised_at                        DateTime?              @db.DateTime(3)
+  approved_at                        DateTime?              @db.DateTime(3)
+  actor_id                           BigInt                 @db.UnsignedBigInt
+  link_actor_id                      AccountsRecord         @relation("po_versions_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  doc_id                             BigInt?                @db.UnsignedBigInt
+  link_doc_id                        DocumentsRecord?       @relation("po_versions_doc_id", fields: [doc_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  via_po_version_lines_po_version_id PoVersionLinesRecord[] @relation("po_version_lines_po_version_id")
+  via_receipts_version_id            ReceiptsRecord[]       @relation("receipts_version_id")
+
+  @@unique([po_id, rev])
+  @@index([po_id])
+  @@index([actor_id])
+  @@index([doc_id])
+  @@map("po_versions")
+}
+
+// B12
+model PoLinesRecord {
+  id                               BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                       DateTime                 @default(now()) @db.DateTime(3)
+  updated_at                       DateTime                 @default(now()) @updatedAt @db.DateTime(3)
+  version                          Int                      @default(1) @db.UnsignedInt
+  po_id                            BigInt                   @db.UnsignedBigInt
+  link_po_id                       PurchaseOrdersRecord     @relation("po_lines_po_id", fields: [po_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  line_no                          Int
+  item_id                          BigInt                   @db.UnsignedBigInt
+  link_item_id                     SupplierItemsRecord      @relation("po_lines_item_id", fields: [item_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sourcing_link_id                 BigInt?                  @db.UnsignedBigInt
+  link_sourcing_link_id            SourcingLinksRecord?     @relation("po_lines_sourcing_link_id", fields: [sourcing_link_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  via_po_version_lines_po_line_id  PoVersionLinesRecord[]   @relation("po_version_lines_po_line_id")
+  via_closed_quantities_po_line_id ClosedQuantitiesRecord[] @relation("closed_quantities_po_line_id")
+
+  @@unique([po_id, line_no])
+  @@index([po_id])
+  @@index([item_id])
+  @@index([sourcing_link_id])
+  @@map("po_lines")
+}
+
+// B12
+model PoVersionLinesRecord {
+  id                                BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                        DateTime             @default(now()) @db.DateTime(3)
+  updated_at                        DateTime             @default(now()) @updatedAt @db.DateTime(3)
+  version                           Int                  @default(1) @db.UnsignedInt
+  po_version_id                     BigInt               @db.UnsignedBigInt
+  link_po_version_id                PoVersionsRecord     @relation("po_version_lines_po_version_id", fields: [po_version_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  po_line_id                        BigInt               @db.UnsignedBigInt
+  link_po_line_id                   PoLinesRecord        @relation("po_version_lines_po_line_id", fields: [po_line_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  ordered                           Decimal              @db.Decimal(18, 3)
+  unit_price                        BigInt
+  unit                              String               @db.VarChar(191)
+  conversion                        Decimal              @db.Decimal(28, 8)
+  via_receipt_lines_version_line_id ReceiptLinesRecord[] @relation("receipt_lines_version_line_id")
+
+  @@unique([po_version_id, po_line_id])
+  @@index([po_version_id])
+  @@index([po_line_id])
+  @@map("po_version_lines")
+}
+
+// B12
+model ReceiptsRecord {
+  id                           BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                   DateTime             @default(now()) @db.DateTime(3)
+  updated_at                   DateTime             @default(now()) @updatedAt @db.DateTime(3)
+  version                      Int                  @default(1) @db.UnsignedInt
+  po_id                        BigInt               @db.UnsignedBigInt
+  link_po_id                   PurchaseOrdersRecord @relation("receipts_po_id", fields: [po_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  version_id                   BigInt               @db.UnsignedBigInt
+  link_version_id              PoVersionsRecord     @relation("receipts_version_id", fields: [version_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  event_key                    String               @unique @db.VarChar(191)
+  received_by                  BigInt               @db.UnsignedBigInt
+  link_received_by             AccountsRecord       @relation("receipts_received_by", fields: [received_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  received_at                  DateTime             @db.DateTime(3)
+  note                         String?              @db.Text
+  via_receipt_lines_receipt_id ReceiptLinesRecord[] @relation("receipt_lines_receipt_id")
+
+  @@index([po_id])
+  @@index([version_id])
+  @@index([received_by])
+  @@index([po_id, received_at])
+  @@map("receipts")
+}
+
+// B12
+model ReceiptLinesRecord {
+  id                              BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                      DateTime             @default(now()) @db.DateTime(3)
+  updated_at                      DateTime             @default(now()) @updatedAt @db.DateTime(3)
+  version                         Int                  @default(1) @db.UnsignedInt
+  receipt_id                      BigInt               @db.UnsignedBigInt
+  link_receipt_id                 ReceiptsRecord       @relation("receipt_lines_receipt_id", fields: [receipt_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  version_line_id                 BigInt               @db.UnsignedBigInt
+  link_version_line_id            PoVersionLinesRecord @relation("receipt_lines_version_line_id", fields: [version_line_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  qty                             Decimal              @db.Decimal(18, 3)
+  good                            Decimal              @db.Decimal(18, 3)
+  damaged                         Decimal              @db.Decimal(18, 3)
+  acquisition_cost                Decimal              @db.Decimal(28, 8)
+  via_stock_moves_receipt_line_id StockMovesRecord[]   @relation("stock_moves_receipt_line_id")
+
+  @@unique([receipt_id, version_line_id])
+  @@index([receipt_id])
+  @@index([version_line_id])
+  @@map("receipt_lines")
+}
+
+// B12
+model PoClosuresRecord {
+  id                               BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                       DateTime                 @default(now()) @db.DateTime(3)
+  updated_at                       DateTime                 @default(now()) @updatedAt @db.DateTime(3)
+  version                          Int                      @default(1) @db.UnsignedInt
+  po_id                            BigInt                   @unique @db.UnsignedBigInt
+  link_po_id                       PurchaseOrdersRecord     @relation("po_closures_po_id", fields: [po_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  kind                             String                   @db.VarChar(48)
+  actor_id                         BigInt                   @db.UnsignedBigInt
+  link_actor_id                    AccountsRecord           @relation("po_closures_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  remaining_received               Boolean
+  note                             String?                  @db.Text
+  closed_at                        DateTime                 @db.DateTime(3)
+  via_closed_quantities_closure_id ClosedQuantitiesRecord[] @relation("closed_quantities_closure_id")
+  via_closure_reasons_closure_id   ClosureReasonsRecord[]   @relation("closure_reasons_closure_id")
+
+  @@index([actor_id])
+  @@map("po_closures")
+}
+
+// B12
+model ClosedQuantitiesRecord {
+  id              BigInt           @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at      DateTime         @default(now()) @db.DateTime(3)
+  updated_at      DateTime         @default(now()) @updatedAt @db.DateTime(3)
+  version         Int              @default(1) @db.UnsignedInt
+  closure_id      BigInt           @db.UnsignedBigInt
+  link_closure_id PoClosuresRecord @relation("closed_quantities_closure_id", fields: [closure_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  po_line_id      BigInt           @db.UnsignedBigInt
+  link_po_line_id PoLinesRecord    @relation("closed_quantities_po_line_id", fields: [po_line_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  qty             Decimal          @db.Decimal(18, 3)
+
+  @@unique([closure_id, po_line_id])
+  @@index([closure_id])
+  @@index([po_line_id])
+  @@map("closed_quantities")
+}
+
+// B12
+model PoPaymentsRecord {
+  id                             BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                     DateTime             @default(now()) @db.DateTime(3)
+  updated_at                     DateTime             @default(now()) @updatedAt @db.DateTime(3)
+  version                        Int                  @default(1) @db.UnsignedInt
+  po_id                          BigInt               @db.UnsignedBigInt
+  link_po_id                     PurchaseOrdersRecord @relation("po_payments_po_id", fields: [po_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  bank_entry_id                  BigInt?              @unique @db.UnsignedBigInt
+  link_bank_entry_id             BankEntriesRecord?   @relation("po_payments_bank_entry_id", fields: [bank_entry_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  destination_id                 BigInt               @db.UnsignedBigInt
+  link_destination_id            BankAccountsRecord   @relation("po_payments_destination_id", fields: [destination_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  proof_id                       BigInt?              @db.UnsignedBigInt
+  link_proof_id                  FilesRecord?         @relation("po_payments_proof_id", fields: [proof_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  amount                         BigInt
+  status                         String               @db.VarChar(48)
+  paid_at                        DateTime?            @db.DateTime(3)
+  actor_id                       BigInt               @db.UnsignedBigInt
+  link_actor_id                  AccountsRecord       @relation("po_payments_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  via_money_events_po_payment_id MoneyEventsRecord[]  @relation("money_events_po_payment_id")
+
+  @@index([po_id])
+  @@index([destination_id])
+  @@index([proof_id])
+  @@index([actor_id])
+  @@index([po_id, status])
+  @@map("po_payments")
+}
+
+// B13
+model ReasonCodesRecord {
+  id                            BigInt                 @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                    DateTime               @default(now()) @db.DateTime(3)
+  updated_at                    DateTime               @default(now()) @updatedAt @db.DateTime(3)
+  version                       Int                    @default(1) @db.UnsignedInt
+  code                          String                 @db.VarChar(191)
+  rev                           Int
+  label                         String                 @db.VarChar(191)
+  group_code                    String                 @db.VarChar(191)
+  effect                        String                 @db.VarChar(48)
+  exclusive_group               String?                @db.VarChar(191)
+  active                        Boolean
+  via_closure_reasons_reason_id ClosureReasonsRecord[] @relation("closure_reasons_reason_id")
+
+  @@unique([code, rev])
+  @@map("reason_codes")
+}
+
+// B13
+model ClosureReasonsRecord {
+  id                                   BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                           DateTime              @default(now()) @db.DateTime(3)
+  updated_at                           DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version                              Int                   @default(1) @db.UnsignedInt
+  closure_id                           BigInt                @db.UnsignedBigInt
+  link_closure_id                      PoClosuresRecord      @relation("closure_reasons_closure_id", fields: [closure_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reason_id                            BigInt                @db.UnsignedBigInt
+  link_reason_id                       ReasonCodesRecord     @relation("closure_reasons_reason_id", fields: [reason_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  text_value                           String?               @db.Text
+  via_supplier_facts_closure_reason_id SupplierFactsRecord[] @relation("supplier_facts_closure_reason_id")
+
+  @@unique([closure_id, reason_id])
+  @@index([closure_id])
+  @@index([reason_id])
+  @@map("closure_reasons")
+}
+
+// B13
+model SupplierFactsRecord {
+  id                       BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at               DateTime              @default(now()) @db.DateTime(3)
+  updated_at               DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version                  Int                   @default(1) @db.UnsignedInt
+  supplier_id              BigInt                @db.UnsignedBigInt
+  link_supplier_id         SuppliersRecord       @relation("supplier_facts_supplier_id", fields: [supplier_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  po_id                    BigInt                @db.UnsignedBigInt
+  link_po_id               PurchaseOrdersRecord  @relation("supplier_facts_po_id", fields: [po_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  closure_reason_id        BigInt?               @db.UnsignedBigInt
+  link_closure_reason_id   ClosureReasonsRecord? @relation("supplier_facts_closure_reason_id", fields: [closure_reason_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  refund_id                BigInt?               @db.UnsignedBigInt
+  link_refund_id           RefundsRecord?        @relation("supplier_facts_refund_id", fields: [refund_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  fact_type                String                @db.VarChar(48)
+  state                    String                @db.VarChar(48)
+  event_key                String                @unique @db.VarChar(191)
+  occurred_at              DateTime              @db.DateTime(3)
+  resolved_at              DateTime?             @db.DateTime(3)
+  note                     String                @db.Text
+  via_review_facts_fact_id ReviewFactsRecord[]   @relation("review_facts_fact_id")
+
+  @@index([supplier_id])
+  @@index([po_id])
+  @@index([closure_reason_id])
+  @@index([refund_id])
+  @@index([supplier_id, state])
+  @@map("supplier_facts")
+}
+
+// B13
+model SupplierReviewsRecord {
+  id                         BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                 DateTime             @default(now()) @db.DateTime(3)
+  updated_at                 DateTime             @default(now()) @updatedAt @db.DateTime(3)
+  version                    Int                  @default(1) @db.UnsignedInt
+  supplier_id                BigInt               @db.UnsignedBigInt
+  link_supplier_id           SuppliersRecord      @relation("supplier_reviews_supplier_id", fields: [supplier_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  policy_id                  BigInt               @db.UnsignedBigInt
+  link_policy_id             PolicyVersionsRecord @relation("supplier_reviews_policy_id", fields: [policy_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  category                   String               @db.VarChar(48)
+  note                       String               @db.Text
+  calculated_at              DateTime             @db.DateTime(3)
+  via_review_facts_review_id ReviewFactsRecord[]  @relation("review_facts_review_id")
+
+  @@index([supplier_id])
+  @@index([policy_id])
+  @@index([supplier_id, calculated_at])
+  @@map("supplier_reviews")
+}
+
+// B13
+model ReviewFactsRecord {
+  id             BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at     DateTime              @default(now()) @db.DateTime(3)
+  updated_at     DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version        Int                   @default(1) @db.UnsignedInt
+  review_id      BigInt                @db.UnsignedBigInt
+  link_review_id SupplierReviewsRecord @relation("review_facts_review_id", fields: [review_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  fact_id        BigInt                @db.UnsignedBigInt
+  link_fact_id   SupplierFactsRecord   @relation("review_facts_fact_id", fields: [fact_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([review_id, fact_id])
+  @@index([review_id])
+  @@index([fact_id])
+  @@map("review_facts")
+}
+
+// B14
+model MessagesRecord {
+  id                        BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                DateTime           @default(now()) @db.DateTime(3)
+  updated_at                DateTime           @default(now()) @updatedAt @db.DateTime(3)
+  version                   Int                @default(1) @db.UnsignedInt
+  sender_id                 BigInt             @db.UnsignedBigInt
+  link_sender_id            AccountsRecord     @relation("messages_sender_id", fields: [sender_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  mode                      String             @db.VarChar(48)
+  title                     String             @db.VarChar(191)
+  body                      String             @db.Text
+  filter_snapshot           Json
+  popup                     Boolean
+  action_route              String?            @db.VarChar(191)
+  sent_at                   DateTime?          @db.DateTime(3)
+  status                    String             @db.VarChar(48)
+  via_recipients_message_id RecipientsRecord[] @relation("recipients_message_id")
+
+  @@index([sender_id])
+  @@index([sender_id, sent_at])
+  @@map("messages")
+}
+
+// B14
+model RecipientsRecord {
+  id                             BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                     DateTime              @default(now()) @db.DateTime(3)
+  updated_at                     DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version                        Int                   @default(1) @db.UnsignedInt
+  message_id                     BigInt                @db.UnsignedBigInt
+  link_message_id                MessagesRecord        @relation("recipients_message_id", fields: [message_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  account_id                     BigInt                @db.UnsignedBigInt
+  link_account_id                AccountsRecord        @relation("recipients_account_id", fields: [account_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  delivered_at                   DateTime?             @db.DateTime(3)
+  read_at                        DateTime?             @db.DateTime(3)
+  dismissed_at                   DateTime?             @db.DateTime(3)
+  status                         String                @db.VarChar(48)
+  via_notifications_recipient_id NotificationsRecord[] @relation("notifications_recipient_id")
+
+  @@unique([message_id, account_id])
+  @@index([message_id])
+  @@index([account_id])
+  @@index([account_id, read_at])
+  @@map("recipients")
+}
+
+// B14
+model TasksRecord {
+  id                        BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                DateTime              @default(now()) @db.DateTime(3)
+  updated_at                DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version                   Int                   @default(1) @db.UnsignedInt
+  event_key                 String                @unique @db.VarChar(191)
+  kind                      String                @db.VarChar(48)
+  subject_type              String                @db.VarChar(48)
+  subject_id                BigInt                @db.UnsignedBigInt
+  owner_id                  BigInt?               @db.UnsignedBigInt
+  link_owner_id             AccountsRecord?       @relation("tasks_owner_id", fields: [owner_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  party_id                  BigInt?               @db.UnsignedBigInt
+  link_party_id             PartiesRecord?        @relation("tasks_party_id", fields: [party_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  state                     String                @db.VarChar(48)
+  anchor_at                 DateTime              @db.DateTime(3)
+  generation                Int
+  resolved_at               DateTime?             @db.DateTime(3)
+  via_reminders_task_id     RemindersRecord[]     @relation("reminders_task_id")
+  via_notifications_task_id NotificationsRecord[] @relation("notifications_task_id")
+
+  @@index([owner_id])
+  @@index([party_id])
+  @@index([state, anchor_at])
+  @@index([subject_type, subject_id])
+  @@map("tasks")
+}
+
+// B14
+model RemindersRecord {
+  id                            BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                    DateTime              @default(now()) @db.DateTime(3)
+  updated_at                    DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version                       Int                   @default(1) @db.UnsignedInt
+  task_id                       BigInt                @db.UnsignedBigInt
+  link_task_id                  TasksRecord           @relation("reminders_task_id", fields: [task_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  generation                    Int
+  step_code                     String                @db.VarChar(191)
+  due_at                        DateTime              @db.DateTime(3)
+  status                        String                @db.VarChar(48)
+  sent_at                       DateTime?             @db.DateTime(3)
+  via_notifications_reminder_id NotificationsRecord[] @relation("notifications_reminder_id")
+
+  @@unique([task_id, generation, step_code])
+  @@index([task_id])
+  @@index([status, due_at])
+  @@map("reminders")
+}
+
+// B14
+model NotificationsRecord {
+  id                BigInt            @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at        DateTime          @default(now()) @db.DateTime(3)
+  updated_at        DateTime          @default(now()) @updatedAt @db.DateTime(3)
+  version           Int               @default(1) @db.UnsignedInt
+  account_id        BigInt            @db.UnsignedBigInt
+  link_account_id   AccountsRecord    @relation("notifications_account_id", fields: [account_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  task_id           BigInt?           @db.UnsignedBigInt
+  link_task_id      TasksRecord?      @relation("notifications_task_id", fields: [task_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  reminder_id       BigInt?           @db.UnsignedBigInt
+  link_reminder_id  RemindersRecord?  @relation("notifications_reminder_id", fields: [reminder_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  recipient_id      BigInt?           @db.UnsignedBigInt
+  link_recipient_id RecipientsRecord? @relation("notifications_recipient_id", fields: [recipient_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  dedup_key         String            @unique @db.VarChar(191)
+  title             String            @db.VarChar(191)
+  body              String            @db.Text
+  route             String?           @db.VarChar(191)
+  popup             Boolean
+  read_at           DateTime?         @db.DateTime(3)
+  dismissed_at      DateTime?         @db.DateTime(3)
+
+  @@index([account_id])
+  @@index([task_id])
+  @@index([reminder_id])
+  @@index([recipient_id])
+  @@index([account_id, read_at, created_at])
+  @@map("notifications")
+}
+
+// B15
+model ReflectionsRecord {
+  id                                 BigInt                  @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                         DateTime                @default(now()) @db.DateTime(3)
+  updated_at                         DateTime                @default(now()) @updatedAt @db.DateTime(3)
+  version                            Int                     @default(1) @db.UnsignedInt
+  kind                               String                  @db.VarChar(48)
+  reference                          String                  @db.VarChar(191)
+  text_value                         String                  @db.Text
+  theme                              String                  @db.VarChar(191)
+  audience                           String                  @db.VarChar(48)
+  special_day                        String?                 @db.VarChar(191)
+  verified_at                        DateTime?               @db.DateTime(3)
+  enabled                            Boolean
+  via_reflection_slots_reflection_id ReflectionSlotsRecord[] @relation("reflection_slots_reflection_id")
+
+  @@index([audience, enabled])
+  @@map("reflections")
+}
+
+// B15
+model CalendarDaysRecord {
+  id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at  DateTime @default(now()) @db.DateTime(3)
+  updated_at  DateTime @default(now()) @updatedAt @db.DateTime(3)
+  version     Int      @default(1) @db.UnsignedInt
+  local_day   DateTime @unique @db.Date
+  event_code  String   @db.VarChar(191)
+  source      String   @db.VarChar(191)
+  verified_at DateTime @db.DateTime(3)
+
+  @@map("calendar_days")
+}
+
+// B15
+model ReflectionSlotsRecord {
+  id                 BigInt            @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at         DateTime          @default(now()) @db.DateTime(3)
+  updated_at         DateTime          @default(now()) @updatedAt @db.DateTime(3)
+  version            Int               @default(1) @db.UnsignedInt
+  scope_key          String            @db.VarChar(191)
+  starts_at          DateTime          @db.DateTime(3)
+  ends_at            DateTime          @db.DateTime(3)
+  reflection_id      BigInt            @db.UnsignedBigInt
+  link_reflection_id ReflectionsRecord @relation("reflection_slots_reflection_id", fields: [reflection_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([scope_key, starts_at])
+  @@index([reflection_id])
+  @@map("reflection_slots")
+}
+
+// B15
+model FilesRecord {
+  id                          BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                  DateTime              @default(now()) @db.DateTime(3)
+  updated_at                  DateTime              @default(now()) @updatedAt @db.DateTime(3)
+  version                     Int                   @default(1) @db.UnsignedInt
+  storage_key                 String                @unique @db.VarChar(191)
+  original_name               String                @db.VarChar(191)
+  mime                        String                @db.VarChar(191)
+  byte_count                  BigInt                @db.UnsignedBigInt
+  digest                      String                @db.Char(64)
+  status                      String                @db.VarChar(48)
+  uploader_id                 BigInt?               @db.UnsignedBigInt
+  link_uploader_id            AccountsRecord?       @relation("files_uploader_id", fields: [uploader_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  parent_file_id              BigInt?               @db.UnsignedBigInt
+  link_parent_file_id         FilesRecord?          @relation("files_parent_file_id", fields: [parent_file_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  via_sanctions_evidence_id   SanctionsRecord[]     @relation("sanctions_evidence_id")
+  via_applications_proof_id   ApplicationsRecord[]  @relation("applications_proof_id")
+  via_products_photo_id       ProductsRecord[]      @relation("products_photo_id")
+  via_payment_proofs_file_id  PaymentProofsRecord[] @relation("payment_proofs_file_id")
+  via_shipments_evidence_id   ShipmentsRecord[]     @relation("shipments_evidence_id")
+  via_refunds_evidence_id     RefundsRecord[]       @relation("refunds_evidence_id")
+  via_expenses_proof_id       ExpensesRecord[]      @relation("expenses_proof_id")
+  via_supplier_items_photo_id SupplierItemsRecord[] @relation("supplier_items_photo_id")
+  via_po_payments_proof_id    PoPaymentsRecord[]    @relation("po_payments_proof_id")
+  via_files_parent_file_id    FilesRecord[]         @relation("files_parent_file_id")
+  via_attachments_file_id     AttachmentsRecord[]   @relation("attachments_file_id")
+  via_documents_file_id       DocumentsRecord[]     @relation("documents_file_id")
+  via_imports_file_id         ImportsRecord[]       @relation("imports_file_id")
+
+  @@index([uploader_id])
+  @@index([parent_file_id])
+  @@index([digest])
+  @@map("files")
+}
+
+// B15
+model AttachmentsRecord {
+  id           BigInt      @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at   DateTime    @default(now()) @db.DateTime(3)
+  updated_at   DateTime    @default(now()) @updatedAt @db.DateTime(3)
+  version      Int         @default(1) @db.UnsignedInt
+  subject_type String      @db.VarChar(48)
+  subject_id   BigInt      @db.UnsignedBigInt
+  file_id      BigInt      @db.UnsignedBigInt
+  link_file_id FilesRecord @relation("attachments_file_id", fields: [file_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  purpose      String      @db.VarChar(48)
+
+  @@unique([subject_type, subject_id, file_id, purpose])
+  @@index([file_id])
+  @@map("attachments")
+}
+
+// B15
+model DocumentsRecord {
+  id                             BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                     DateTime                 @default(now()) @db.DateTime(3)
+  updated_at                     DateTime                 @default(now()) @updatedAt @db.DateTime(3)
+  version                        Int                      @default(1) @db.UnsignedInt
+  doc_key                        String                   @unique @db.VarChar(191)
+  kind                           String                   @db.VarChar(48)
+  file_id                        BigInt?                  @db.UnsignedBigInt
+  link_file_id                   FilesRecord?             @relation("documents_file_id", fields: [file_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  status                         String                   @db.VarChar(48)
+  requested_by                   BigInt                   @db.UnsignedBigInt
+  link_requested_by              AccountsRecord           @relation("documents_requested_by", fields: [requested_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  generated_at                   DateTime?                @db.DateTime(3)
+  via_invoice_revisions_doc_id   InvoiceRevisionsRecord[] @relation("invoice_revisions_doc_id")
+  via_po_versions_doc_id         PoVersionsRecord[]       @relation("po_versions_doc_id")
+  via_document_links_document_id DocumentLinksRecord[]    @relation("document_links_document_id")
+
+  @@index([file_id])
+  @@index([requested_by])
+  @@index([requested_by, created_at])
+  @@map("documents")
+}
+
+// B15
+model DocumentLinksRecord {
+  id               BigInt          @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at       DateTime        @default(now()) @db.DateTime(3)
+  updated_at       DateTime        @default(now()) @updatedAt @db.DateTime(3)
+  version          Int             @default(1) @db.UnsignedInt
+  document_id      BigInt          @db.UnsignedBigInt
+  link_document_id DocumentsRecord @relation("document_links_document_id", fields: [document_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  token_digest     String          @unique @db.Char(64)
+  expires_at       DateTime        @db.DateTime(3)
+  revoked_at       DateTime?       @db.DateTime(3)
+  issued_by        BigInt          @db.UnsignedBigInt
+  link_issued_by   AccountsRecord  @relation("document_links_issued_by", fields: [issued_by], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([document_id])
+  @@index([issued_by])
+  @@index([document_id, expires_at])
+  @@map("document_links")
+}
+
+// B15
+model ImportsRecord {
+  id                        BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at                DateTime           @default(now()) @db.DateTime(3)
+  updated_at                DateTime           @default(now()) @updatedAt @db.DateTime(3)
+  version                   Int                @default(1) @db.UnsignedInt
+  kind                      String             @db.VarChar(48)
+  actor_id                  BigInt             @db.UnsignedBigInt
+  link_actor_id             AccountsRecord     @relation("imports_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  file_id                   BigInt             @db.UnsignedBigInt
+  link_file_id              FilesRecord        @relation("imports_file_id", fields: [file_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  batch_key                 String             @unique @db.VarChar(191)
+  dry_run                   Boolean
+  status                    String             @db.VarChar(48)
+  summary                   Json
+  via_import_rows_import_id ImportRowsRecord[] @relation("import_rows_import_id")
+
+  @@index([actor_id])
+  @@index([file_id])
+  @@index([actor_id, created_at])
+  @@map("imports")
+}
+
+// B15
+model ImportRowsRecord {
+  id             BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at     DateTime      @default(now()) @db.DateTime(3)
+  updated_at     DateTime      @default(now()) @updatedAt @db.DateTime(3)
+  version        Int           @default(1) @db.UnsignedInt
+  import_id      BigInt        @db.UnsignedBigInt
+  link_import_id ImportsRecord @relation("import_rows_import_id", fields: [import_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  row_no         Int
+  source_key     String?       @db.VarChar(191)
+  status         String        @db.VarChar(48)
+  error_code     String?       @db.VarChar(191)
+  result_type    String?       @db.VarChar(48)
+  result_id      BigInt?       @db.UnsignedBigInt
+
+  @@unique([import_id, row_no])
+  @@index([import_id])
+  @@map("import_rows")
+}
+
+// B15
+model AuditEventsRecord {
+  id            BigInt          @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at    DateTime        @default(now()) @db.DateTime(3)
+  actor_id      BigInt?         @db.UnsignedBigInt
+  link_actor_id AccountsRecord? @relation("audit_events_actor_id", fields: [actor_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  operation     String          @db.VarChar(191)
+  subject_type  String          @db.VarChar(48)
+  subject_id    BigInt          @db.UnsignedBigInt
+  before_json   Json?
+  after_json    Json?
+  reason        String?         @db.Text
+  trace         String          @db.VarChar(191)
+  occurred_at   DateTime        @db.DateTime(3)
+
+  @@index([actor_id])
+  @@index([subject_type, subject_id, occurred_at])
+  @@index([trace])
+  @@map("audit_events")
+}
+
+// B15
+model RequestKeysRecord {
+  id             BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at     DateTime @default(now()) @db.DateTime(3)
+  updated_at     DateTime @default(now()) @updatedAt @db.DateTime(3)
+  version        Int      @default(1) @db.UnsignedInt
+  scope_key      String   @db.VarChar(191)
+  operation      String   @db.VarChar(191)
+  request_key    String   @db.VarChar(191)
+  payload_digest String   @db.Char(64)
+  state          String   @db.VarChar(48)
+  result_ref     String?  @db.VarChar(191)
+  expires_at     DateTime @db.DateTime(3)
+
+  @@unique([scope_key, operation, request_key])
+  @@map("request_keys")
+}
+
+// B15
+model OutboxRecord {
+  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  created_at   DateTime  @default(now()) @db.DateTime(3)
+  updated_at   DateTime  @default(now()) @updatedAt @db.DateTime(3)
+  version      Int       @default(1) @db.UnsignedInt
+  event_key    String    @unique @db.VarChar(191)
+  topic        String    @db.VarChar(191)
+  payload      Json
+  status       String    @db.VarChar(48)
+  attempts     Int
+  next_at      DateTime  @db.DateTime(3)
+  locked_until DateTime? @db.DateTime(3)
+  last_error   String?   @db.VarChar(191)
+
+  @@index([status, next_at])
+  @@map("outbox")
+}

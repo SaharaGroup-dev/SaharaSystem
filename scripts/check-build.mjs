@@ -1,21 +1,30 @@
-import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
-const web = new URL('../apps/web/dist/', import.meta.url);
-const api = new URL('../apps/api/dist/', import.meta.url);
-const demo = readFileSync(new URL('../docs/referensi/Prototipe-V1.html', import.meta.url));
-
-for (const directory of [web, api]) {
-  const files = readdirSync(directory, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile());
-  assert(files.length > 0);
-  for (const file of files) {
-    assert(!/prototipe-v1/i.test(file.name), file.name);
-    const content = readFileSync(join(file.parentPath, file.name));
-    assert(!content.equals(demo), file.name);
-    assert(!content.includes('<title>Prototipe V1</title>'), file.name);
-  }
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+const root = resolve('apps/web/dist')
+const files = readdirSync(root, { recursive: true, encoding: 'utf8' }).map((p) => p.replaceAll('\\', '/'))
+assert(files.includes('index.html'))
+for (const name of [
+  'Inter.woff2',
+  'Inter-license.txt',
+  'lucide-license.txt',
+  'day.webp',
+  'night.png',
+  'tray.webp',
+]) {
+  const asset = 'aset/' + name
+  assert(files.includes(asset))
+  assert(readFileSync(resolve(root, asset)).equals(readFileSync(resolve('apps/web/public', asset))))
 }
-
-console.log('Artefak web dan API bebas dari dokumen Prototipe V1.');
+for (const file of files) {
+  assert(!/\.(md|zip|sql|csv|prisma|env|cjs)$/i.test(file), file)
+  if (!/\.(html|js|css)$/.test(file)) continue
+  const code = readFileSync(resolve(root, file), 'utf8')
+  assert(
+    !/Sahara-V11|chatgpt\.site|design-procedure|\/api\/(business|orders|home|auth)|DATABASE_URL|SHADOW_DATABASE_URL|data-qa-ready/.test(
+      code,
+    ),
+    file,
+  )
+}
+console.log('Build web bersih, aset dan lisensi lokal tersedia.')

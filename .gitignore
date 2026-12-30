@@ -20,3 +20,12 @@ Thumbs.db
 .ara-local/
 *.tsbuildinfo
 /apps/api/src/generated/
+
+/FULL-RENOVASI/
+/Sahara-V11/
+**/SaharaSystem*.zip
+**/PRD-Final*.md
+**/ERD-Final*.md
+/qa-output/
+*.sql.bak
+/playground/data/

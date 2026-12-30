@@ -7,6 +7,7 @@ $distribution = "mariadb-$version-winx64"
 $binary = Join-Path $local "$distribution/bin"
 $server = Join-Path $binary 'mariadbd.exe'
 $data = Join-Path $local 'mariadb-data'
+$temporary = Join-Path $local 'mariadb-tmp'
 $admin = Join-Path $local 'mariadb-admin.cnf'
 $provisioned = Join-Path $local 'mariadb-provisioned'
 $environment = Join-Path $root '.env'
@@ -14,7 +15,7 @@ $environment = Join-Path $root '.env'
 if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString() -ne 'X64') {
     throw 'Paket MariaDB portabel ini memerlukan Windows x64.'
 }
-New-Item -ItemType Directory -Force $local | Out-Null
+New-Item -ItemType Directory -Force $local, $temporary | Out-Null
 
 function New-LocalPassword {
     $bytes = New-Object byte[] 24
@@ -55,7 +56,7 @@ if ($listener) {
         }
     }
 } else {
-    $arguments = "--no-defaults --datadir=`"$data`" --port=$port --bind-address=127.0.0.1 --console"
+    $arguments = "--no-defaults --datadir=`"$data`" --tmpdir=`"$temporary`" --port=$port --bind-address=127.0.0.1 --console"
     $database = Start-Process -FilePath $server -ArgumentList $arguments -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput (Join-Path $local 'mariadb.log') -RedirectStandardError (Join-Path $local 'mariadb-error.log')
     for ($attempt = 1; $attempt -le 20; $attempt++) {

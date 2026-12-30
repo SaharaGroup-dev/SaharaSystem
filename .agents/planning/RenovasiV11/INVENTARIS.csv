@@ -1,0 +1,356 @@
+﻿Path,Keputusan,Keterangan
+.agents/AGENTS.md,ubah,Panduan dan QA
+.agents/CLAUDE.md,pakai,Panduan dan QA
+.agents/GEMINI.md,pakai,Panduan dan QA
+.agents/PRD.md,ubah,Panduan dan QA
+.agents/PROMPT-SETUP.md,ubah,Panduan dan QA
+.agents/README.md,ubah,Panduan dan QA
+.agents/copilot-instructions.md,pakai,Panduan dan QA
+.agents/desain.md,ubah,Panduan dan QA
+.agents/planning/InstalasiSkill/INSTALASI.md,pakai,Panduan dan QA
+.agents/planning/RenovasiV11/INVENTARIS.csv,bangun ulang,Panduan dan QA
+.agents/planning/RenovasiV11/STATUS.md,bangun ulang,Pengujian dan bukti QA
+.agents/second-brain/README.md,ubah,Panduan dan QA
+.agents/second-brain/core/arsitektur.md,ubah,Panduan dan QA
+.agents/second-brain/core/keputusan.md,ubah,Panduan dan QA
+.agents/second-brain/core/peran.md,ubah,Panduan dan QA
+.agents/second-brain/core/produk.md,ubah,Panduan dan QA
+.agents/second-brain/progress/BACKLOG.md,ubah,Panduan dan QA
+.agents/second-brain/progress/JURNAL.md,ubah,Panduan dan QA
+.agents/second-brain/progress/PERUBAHAN.md,ubah,Panduan dan QA
+.agents/second-brain/progress/SEKARANG.md,ubah,Panduan dan QA
+.agents/second-brain/progress/VERIFIKASI.md,ubah,Panduan dan QA
+.agents/second-brain/self-learning/bisnis.md,ubah,Panduan dan QA
+.agents/second-brain/self-learning/teknis.md,ubah,Panduan dan QA
+.agents/second-brain/self-learning/ux.md,ubah,Panduan dan QA
+.agents/skills/design-taste-frontend/LICENSE,pakai,Panduan dan QA
+.agents/skills/design-taste-frontend/SKILL.md,pakai,Panduan dan QA
+.agents/skills/design-taste-frontend/agents/openai.yaml,pakai,Panduan dan QA
+.agents/skills/design-taste-frontend/assets/icon.svg,pakai,Panduan dan QA
+.agents/skills/design-taste-frontend/references/writing.md,pakai,Panduan dan QA
+.agents/skills/design-taste-frontend/subskills/character/drawing.md,pakai,Panduan dan QA
+.agents/skills/design-taste-frontend/subskills/character/guide.md,pakai,Panduan dan QA
+.agents/skills/design-taste-frontend/subskills/index/guide.md,pakai,Panduan dan QA
+.agents/skills/design-taste-frontend/subskills/objects/guide.md,pakai,Panduan dan QA
+.agents/skills/design-taste-frontend/subskills/operations/guide.md,pakai,Panduan dan QA
+.agents/skills/design-taste-frontend/subskills/photographic/guide.md,pakai,Panduan dan QA
+.agents/skills/design-taste-frontend/subskills/print/guide.md,pakai,Panduan dan QA
+.agents/skills/design-taste-frontend/subskills/signal/guide.md,pakai,Panduan dan QA
+.agents/skills/design-taste-frontend/subskills/space/guide.md,pakai,Panduan dan QA
+.agents/skills/design-taste-frontend/subskills/type/guide.md,pakai,Panduan dan QA
+.agents/skills/design-taste-frontend/subskills/workspace/guide.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/SKILL.md,ubah,Panduan dan QA
+.agents/skills/engineering-workflows/agents/openai.yaml,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/assets/icon.svg,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-accessibility-engineering.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-api-and-interface-design.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-appendices.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-browser-testing-with-devtools.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-ci-cd-and-automation.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-code-review-and-quality.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-code-simplification.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-constraint-driven-development.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-context-engineering.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-debugging-and-error-recovery.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-deprecation-and-migration.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-documentation-and-adrs.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-doubt-driven-development.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-frontend-ui-engineering.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-git-workflow-and-versioning.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-idea-refine.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-incremental-implementation.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-interview-me.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-license.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-observability-and-instrumentation.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-performance-optimization.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-planning-and-task-breakdown.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-security-and-hardening.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-shipping-and-launch.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-source-driven-development.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-spec-driven-development.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-test-driven-development.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/addy-using-agent-skills.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/baseline.md,ubah,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-appendices.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-ask-matt.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-claude-handoff.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-code-review.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-codebase-design.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-diagnosing-bugs.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-domain-modeling.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-ea.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-git-guardrails-claude-code.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-grill-me.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-grill-with-docs.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-grilling.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-handoff.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-implement-spec.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-implement.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-improve-codebase-architecture.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-license.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-loop-me.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-migrate-to-shoehorn.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-perfect-docs.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-pr.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-prototype.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-research.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-retro.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-scaffold-exercises.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-setup-matt-pocock-skills.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-setup-ts-deep-modules.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-software-factory.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-tdd.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-teach.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-to-questionnaire.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-to-spec.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-to-tickets.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-triage.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-wait-what.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-wayfinder.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-wizard.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-writing-beats.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-writing-for-agents.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-writing-fragments.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/matt-writing-shape.md,pakai,Panduan dan QA
+.agents/skills/engineering-workflows/references/modules.md,pakai,Panduan dan QA
+.agents/skills/sites/SKILL.md,pakai,Panduan dan QA
+.agents/skills/taste-copywriting/SKILL.md,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/LICENSE,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/SKILL.md,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/agents/openai.yaml,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/assets/icon.svg,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/app-interface.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/catalog-summary.json,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/charts.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/colors.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/data-provenance.json,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/google-font-licenses.json,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/google-fonts.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/icons.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/landing.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/motion.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/phosphor-icons-upstream.json,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/products.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/react-performance.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/angular.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/astro.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/avalonia.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/flutter.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/html-tailwind.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/javafx.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/jetpack-compose.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/laravel.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/nextjs.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/nuxt-ui.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/nuxtjs.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/pyside6-qss.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/react-native.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/react.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/shadcn.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/svelte.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/swiftui.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/threejs.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/uno.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/uwp.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/vue.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/winui.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/stacks/wpf.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/styles.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/typography.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/ui-reasoning.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/data/ux-guidelines.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/references/pro-rules.md,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/references/quick-reference.md,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/core.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/design_system.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/preview.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/reasoning_contract.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/search.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/google-api.json,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/google-catalog.json,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/google-existing.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/google-metadata.json,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/google-overrides.json,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/icons-curated.csv,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/phosphor-core.json,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/phosphor-package.json,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/phosphor-react-exports.json,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/fixtures/catalogs/phosphor-react-package.json,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/fixtures/relevance-baseline.json,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/fixtures/relevance-cases.json,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/fixtures/relevance-thresholds.json,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_ambient_motion.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_ansi_display_width.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_catalog_refresh.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_catalog_summary_line_endings.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_chinese_script_locale.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_cjk_search_aliases.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_core.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_core_data_quality.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_data_contracts.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_design_system_density.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_design_system_mode.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_design_system_preview.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_design_system_stack.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_design_system_tokens.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_detect_page_type.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_form_error_handling.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_ime_composition.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_map_guidance.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_map_product_types.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_missing_data_files.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_native_desktop_stack_freshness.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_persist_slug.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_portuguese_search_aliases.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_query_contract_order.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_relevance_evaluator.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_rtl_support.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_search_cli_options.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_skill_script_paths.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_style_taxonomy.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_text_layout_resilience.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/tests/test_web_stack_freshness.py,pakai,Panduan dan QA
+.agents/skills/ui-ux-pro-max/scripts/validate_data.py,pakai,Panduan dan QA
+.env.example,ubah,Fondasi dan tooling
+.github/copilot-instructions.md,pakai,Fondasi dan tooling
+.gitignore,ubah,Fondasi dan tooling
+.node-version,pakai,Fondasi dan tooling
+.npmrc,pakai,Fondasi dan tooling
+.vscode/settings.json,pakai,Fondasi dan tooling
+.vscode/tasks.json,pakai,Fondasi dan tooling
+AGENTS.md,ubah,Fondasi dan tooling
+CLAUDE.md,pakai,Fondasi dan tooling
+GEMINI.md,pakai,Fondasi dan tooling
+apps/api/jest.config.cjs,pakai,Fondasi dan tooling
+apps/api/nest-cli.json,pakai,Fondasi dan tooling
+apps/api/package.json,pakai,Fondasi dan tooling
+apps/api/prisma.config.ts,pakai,Fondasi dan tooling
+apps/api/prisma/migrations/20261220164000_authentication/migration.sql,pakai,Migrasi berurutan
+apps/api/prisma/migrations/20261220170000_normalize_auth_table_names/migration.sql,pakai,Migrasi berurutan
+apps/api/prisma/migrations/20261221050000_local_business/migration.sql,pakai,Migrasi berurutan
+apps/api/prisma/migrations/20261222150000_customer_orders/migration.sql,pakai,Migrasi berurutan
+apps/api/prisma/migrations/20261222151000_order_unapplied_refund/migration.sql,pakai,Migrasi berurutan
+apps/api/prisma/migrations/20261222153000_branch_order_bank_accounts/migration.sql,pakai,Migrasi berurutan
+apps/api/prisma/migrations/20261229190000_v11/migration.sql,bangun ulang,Migrasi berurutan
+apps/api/prisma/migrations/migration_lock.toml,pakai,Migrasi berurutan
+apps/api/prisma/schema.prisma,bangun ulang,Fondasi dan tooling
+apps/api/src/app.module.ts,ubah,Fondasi dan tooling
+apps/api/src/app.ts,pakai,Fondasi dan tooling
+apps/api/src/auth/access.ts,pakai,Regresi autentikasi terisolasi
+apps/api/src/auth/administration.ts,ubah,Regresi autentikasi terisolasi
+apps/api/src/auth/auth-store.ts,ubah,Regresi autentikasi terisolasi
+apps/api/src/auth/auth.module.ts,pakai,Regresi autentikasi terisolasi
+apps/api/src/auth/challenges.ts,pakai,Regresi autentikasi terisolasi
+apps/api/src/auth/identity.ts,pakai,Regresi autentikasi terisolasi
+apps/api/src/auth/security.ts,pakai,Regresi autentikasi terisolasi
+apps/api/src/check-database.ts,pakai,Fondasi dan tooling
+apps/api/src/environment.ts,pakai,Fondasi dan tooling
+apps/api/src/health.controller.ts,pakai,Fondasi dan tooling
+apps/api/src/main.ts,ubah,Fondasi dan tooling
+apps/api/test/auth.integration.test.cjs,ubah,Regresi autentikasi terisolasi
+apps/api/test/health.test.cjs,pakai,Fondasi dan tooling
+apps/api/tsconfig.dev.json,pakai,Fondasi dan tooling
+apps/api/tsconfig.json,pakai,Fondasi dan tooling
+apps/web/index.html,ubah,Portal React mandiri
+apps/web/package.json,ubah,Portal React mandiri
+apps/web/public/aset/Inter-license.txt,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/Inter.woff2,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/day.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/hero0.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/hero1.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/hero2.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/hero3.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/hero4.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/hero5.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon0.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon1.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon10.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon11.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon12.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon13.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon14.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon15.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon16.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon17.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon2.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon3.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon4.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon5.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon6.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon7.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon8.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/icon9.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/land.svg,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/lucide-license.txt,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/night.png,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/p0.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/p1.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/p2.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/p3.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/p4.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/p5.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/renungan.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/ribbon.svg,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/tray.webp,bangun ulang,Aset dan lisensi Nadia
+apps/web/public/aset/waves.svg,bangun ulang,Aset dan lisensi Nadia
+apps/web/src/directory.tsx,bangun ulang,Portal React mandiri
+apps/web/src/documents.tsx,bangun ulang,Portal React mandiri
+apps/web/src/domain.ts,bangun ulang,Portal React mandiri
+apps/web/src/finance.ts,bangun ulang,Perhitungan dan tren transaksi
+apps/web/src/fixtures.ts,bangun ulang,Portal React mandiri
+apps/web/src/home.tsx,bangun ulang,Portal React mandiri
+apps/web/src/ikon.ts,bangun ulang,Portal React mandiri
+apps/web/src/main.tsx,bangun ulang,Portal React mandiri
+apps/web/src/navigation.ts,bangun ulang,Portal React mandiri
+apps/web/src/office.tsx,bangun ulang,Portal React mandiri
+apps/web/src/pdfkit.d.ts,bangun ulang,Portal React mandiri
+apps/web/src/people.tsx,bangun ulang,Portal React mandiri
+apps/web/src/shop.tsx,bangun ulang,Portal React mandiri
+apps/web/src/styles.css,bangun ulang,Portal React mandiri
+apps/web/src/ui.tsx,bangun ulang,Portal React mandiri
+apps/web/test/flows.test.mjs,bangun ulang,Portal React mandiri
+apps/web/tsconfig.json,ubah,Portal React mandiri
+apps/web/vite.config.ts,ubah,Portal React mandiri
+design-procedure/README.md,ubah,Panduan dan QA
+design-procedure/aturan/halaman.md,ubah,Panduan dan QA
+design-procedure/aturan/integrasi.md,ubah,Panduan dan QA
+design-procedure/design.md,ubah,Panduan dan QA
+design-procedure/qa/bukti.md,ubah,Panduan dan QA
+design-procedure/qa/pemeriksaan.md,ubah,Panduan dan QA
+design-procedure/riwayat/keputusan.md,ubah,Panduan dan QA
+design-procedure/riwayat/prosedur.md,ubah,Panduan dan QA
+eslint.config.mjs,pakai,Fondasi dan tooling
+package.json,ubah,Fondasi dan tooling
+playground/README.md,pakai,"Pekerjaan terpisah muncul selama QA. Tidak diubah, diimpor atau dijalankan oleh portal."
+playground/app.js,pakai,"Pekerjaan terpisah muncul selama QA. Tidak diubah, diimpor atau dijalankan oleh portal."
+playground/dana-snap.mjs,pakai,"Pekerjaan terpisah muncul selama QA. Tidak diubah, diimpor atau dijalankan oleh portal."
+playground/index.html,pakai,"Pekerjaan terpisah muncul selama QA. Tidak diubah, diimpor atau dijalankan oleh portal."
+playground/jsqr.js,pakai,"Pekerjaan terpisah muncul selama QA. Tidak diubah, diimpor atau dijalankan oleh portal."
+playground/notif-parser.mjs,pakai,"Pekerjaan terpisah muncul selama QA. Tidak diubah, diimpor atau dijalankan oleh portal."
+playground/package.json,pakai,"Pekerjaan terpisah muncul selama QA. Tidak diubah, diimpor atau dijalankan oleh portal."
+playground/qr-encoder.js,pakai,"Pekerjaan terpisah muncul selama QA. Tidak diubah, diimpor atau dijalankan oleh portal."
+playground/qris-emvco.js,pakai,"Pekerjaan terpisah muncul selama QA. Tidak diubah, diimpor atau dijalankan oleh portal."
+playground/server.mjs,pakai,"Pekerjaan terpisah muncul selama QA. Tidak diubah, diimpor atau dijalankan oleh portal."
+playground/store.mjs,pakai,"Pekerjaan terpisah muncul selama QA. Tidak diubah, diimpor atau dijalankan oleh portal."
+playground/styles.css,pakai,"Pekerjaan terpisah muncul selama QA. Tidak diubah, diimpor atau dijalankan oleh portal."
+playground/test.mjs,pakai,"Pekerjaan terpisah muncul selama QA. Tidak diubah, diimpor atau dijalankan oleh portal."
+playground/tunnel.mjs,pakai,"Pekerjaan terpisah muncul selama QA. Tidak diubah, diimpor atau dijalankan oleh portal."
+playwright.config.ts,ubah,Fondasi dan tooling
+pnpm-lock.yaml,ubah,Fondasi dan tooling
+pnpm-workspace.yaml,pakai,Fondasi dan tooling
+scripts/check-build.mjs,ubah,Fondasi dan tooling
+scripts/check.mjs,ubah,Fondasi dan tooling
+scripts/database-cases.mjs,bangun ulang,Pengujian dan bukti QA
+scripts/database-v11.mjs,bangun ulang,Fondasi dan tooling
+scripts/dev-local.ps1,ubah,Fondasi dan tooling
+scripts/log.mjs,pakai,Fondasi dan tooling
+scripts/parity.mjs,bangun ulang,Fondasi dan tooling
+scripts/start-local-db.ps1,pakai,Fondasi dan tooling
+scripts/use-local-toolchain.ps1,pakai,Fondasi dan tooling
+scripts/visual-report.mjs,bangun ulang,Pengujian dan bukti QA
+scripts/watch.mjs,pakai,Fondasi dan tooling
+skills-lock.json,pakai,Fondasi dan tooling
+tests/health.k6.js,pakai,Fondasi dan tooling
+tests/portal.spec.ts,bangun ulang,Fondasi dan tooling
+tsconfig.base.json,pakai,Fondasi dan tooling
+tsconfig.tools.json,pakai,Fondasi dan tooling

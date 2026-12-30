@@ -1,4 +1,14 @@
 interface:
-  display_name: "Engineering Workflows"
-  short_description: "26 practical software engineering workflows"
-  default_prompt: "Use $engineering-workflows to select the appropriate workflow and deliver a verified software engineering solution."
+  display_name: Engineering Workflows 2.0
+  short_description: 26 workflows with 65 full offline guides
+  default_prompt: Use $engineering-workflows 2.0 to select the appropriate workflow
+    and deliver a verified software engineering solution.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

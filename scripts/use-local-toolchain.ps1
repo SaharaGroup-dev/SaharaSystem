@@ -5,7 +5,14 @@ $manifest = Get-Content -LiteralPath (Join-Path $root 'package.json') -Raw | Con
 $pnpmVersion = $manifest.packageManager.Split('@')[1]
 $architecture = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
 if ($architecture -notin @('x64', 'arm64')) { throw 'Toolchain lokal mendukung Windows x64 dan arm64.' }
-$toolchain = Join-Path $root '.ara-local/toolchain'
+$local = Join-Path $root '.ara-local'
+$toolchain = Join-Path $local 'toolchain'
+$env:TEMP = Join-Path $local 'tmp'
+$env:TMP = $env:TEMP
+$env:npm_config_cache = Join-Path $local 'npm-cache'
+$env:XDG_CACHE_HOME = Join-Path $local 'cache'
+$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $local 'playwright-browsers'
+New-Item -ItemType Directory -Force -Path $env:TEMP | Out-Null
 $nodeBin = Join-Path $toolchain "node_modules/node-win-$architecture/bin"
 $pnpmBin = Join-Path $toolchain 'node_modules/.bin'
 $node = Join-Path $nodeBin 'node.exe'
