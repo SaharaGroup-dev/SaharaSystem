@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 
 # Periksa lock Vite milik workspace ini. Biarkan Vite menangani lock usang.
+$webPid = $null
 $webRoot = (Resolve-Path 'apps/web').Path.Replace('\', '/')
 $url = "http://127.0.0.1:$Port/"
 foreach ($file in Get-ChildItem 'apps/web/node_modules/.vite/lock/*.json' -ErrorAction SilentlyContinue) {
@@ -15,12 +16,22 @@ foreach ($file in Get-ChildItem 'apps/web/node_modules/.vite/lock/*.json' -Error
         $page = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 3 -MaximumRedirection 0
         if ($page.StatusCode -eq 200 -and $page.Content.Contains('/@vite/client') -and
             $page.Content.Contains('<title>ARASS &amp; Co</title>')) {
-            Write-Host "ARASS & Co sudah berjalan (PID $($server.Id)). Buka $url"
-            exit 0
+            $webPid = $server.Id
+            break
         }
     } catch {
         continue
     }
+}
+
+# Web tanpa API tidak bisa dipakai masuk, jadi keduanya diperiksa.
+$apiReady = $false
+try {
+    $apiReady = (Invoke-WebRequest -Uri "${url}api/v1/public/katalog" -UseBasicParsing -TimeoutSec 8).StatusCode -eq 200
+} catch { }
+if ($webPid -and $apiReady) {
+    Write-Host "ARASS & Co sudah berjalan (PID $webPid). Buka $url"
+    exit 0
 }
 
 . (Join-Path $PSScriptRoot 'use-local-toolchain.ps1')
@@ -32,5 +43,10 @@ if (!(Test-Path 'apps/web/node_modules/vite')) {
 node scripts/siapkan.mjs
 if ($LASTEXITCODE) { throw 'Database lokal belum siap.' }
 $env:WEB_PORT = "$Port"
+if ($webPid) {
+    Write-Host "Web sudah berjalan (PID $webPid). Menyalakan API untuk $url"
+    pnpm.cmd --filter '@ara/api' dev
+    exit $LASTEXITCODE
+}
 pnpm.cmd exec concurrently --kill-others --names api,web "pnpm --filter @ara/api dev" "pnpm --filter @ara/web dev"
 exit $LASTEXITCODE

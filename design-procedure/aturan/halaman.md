@@ -25,9 +25,11 @@ Lihat [cakupan dan pengecualian](../../.agents/planning/AdminD21/STATUS.md).
 
 Gunakan alur dokumen bersama pada detail, riwayat dan setelah pembayaran. POS tidak menampilkan invoice. Struk boleh dicetak biasa atau thermal. Invoice memakai A4. Tautan membawa pengguna ke pratinjau sesuai dokumen asal. Periksa izin sebelum menampilkan data. Surat pesanan Supplier dan laporan memiliki tindakan terpisah. Lihat [matriks D22](../../.agents/planning/DokumenD22/STATUS.md).
 
-## D25 · Seluruh persona
+## D33 · Seluruh persona
 
-Sapaan dan tanggal menyatu di HP. Grafik transaksi dan performa cabang masuk terpisah. Ringkasan modul mendahului navigasi anak yang tetap stabil. Daftar produk, isi kasir dan direktori bergerak per koleksi. Foto detail produk terpisah dari informasi dan tindakan. Pertahankan posisi navigasi, pencarian tetap, keranjang menempel dan footer utilitas. [Matriks D25](../../.agents/planning/MotionD25/STATUS.md).
+Halaman tanpa baris di sidebar, kepala toko, atau menu bawah HP mendapat tombol Kembali. Halaman menu utama tidak. Halaman panjang menutup dengan tombol Ke atas. Menu aktif yang diklik lagi kembali ke atas. Bagian yang bisa digulir sendiri memakai `overscroll-behavior: contain`.
+
+Mitra yang diklik di Hierarki, Bagan, Daftar, Tim Saya, rincian cabang, dan Kelola akun memakai `useMember` dari `member-panel.tsx`. Desktop menampilkan panel kanan yang isinya berganti saat mitra lain diklik. HP menampilkan lembar dari bawah. Panel tetap terbuka saat kembali dari profil.
 
 ## D29 · Semua role
 

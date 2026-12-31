@@ -1,6 +1,6 @@
 import { DateInput, dateText } from './controls'
 import { Hierarchy } from './hierarchy'
-import { Entrance } from './entrance'
+import { newcomer, useMember } from './member-panel'
 import { permittedPage } from '@ara/core/navigation'
 import { SwitchView } from './admin'
 import { sale, trend } from '@ara/core/finance'
@@ -64,8 +64,32 @@ export function SelectBranches({ initial, on }: { initial: string; on: (ids: str
     </>
   )
 }
+function NewBranch() {
+  const { run } = useScreen()
+  return (
+    <Form
+      submit="Buat cabang"
+      on={(d) =>
+        run(
+          'branch.create',
+          { branch: d.branch!, name: d.name!, phone: d.phone!, email: d.email!, address: d.address! },
+          'Cabang dibuat. Tautan aktivasi dikirim ke email Kepala Cabang.',
+          (id) => 'member/' + id,
+          { raise: true },
+        )
+      }
+    >
+      <Field name="branch" label="Nama cabang" placeholder="Contoh: Solo" autoComplete="off" />
+      <Field name="address" label="Alamat cabang" autoComplete="off" />
+      <Field name="name" label="Nama Kepala Cabang" autoComplete="off" />
+      <Field name="phone" label="Nomor WhatsApp" type="tel" inputMode="tel" autoComplete="off" />
+      <Field name="email" label="Email" type="email" autoComplete="off" />
+    </Form>
+  )
+}
 export function Branches() {
   const { s, p, id, show, run } = useScreen()
+  const member = useMember()
   const branches = branchNames(s)
   const [period, select] = useFilter('periode', day().slice(0, 7))
   const [section, switchPane] = useFilter('pane-' + id, '0')
@@ -113,7 +137,8 @@ export function Branches() {
   const max = Math.max(...points, 1)
   return (
     <>
-      <Entrance as="section" className="branch-head">
+      {member.panel}
+      <section className="branch-head">
         <Face name={branches[id]!} />
         <div>
           <h2>{branches[id]}</h2>
@@ -128,8 +153,8 @@ export function Branches() {
           value={period}
           onChange={(e) => select(e.target.value || day().slice(0, 7))}
         />
-      </Entrance>
-      <Entrance as="section" className="branch-overview">
+      </section>
+      <section className="branch-overview">
         <div>
           <span>Distribusi ke tim</span>
           <strong>{currency(total)}</strong>
@@ -151,7 +176,7 @@ export function Branches() {
               : 'Belum ada pesanan'}
           </small>
         </div>
-      </Entrance>
+      </section>
       <Tabs
         items={['Ringkasan', 'Tim', 'Stok', 'Pengalihan']}
         index={pane}
@@ -160,7 +185,7 @@ export function Branches() {
       {pane === 0 && (
         <>
           <section className="branch-pair">
-            <Entrance as="div">
+            <div>
               <h2>Pesanan per minggu</h2>
               <div className="week-trend">
                 {points.map((n, i) => (
@@ -171,8 +196,8 @@ export function Branches() {
                   </div>
                 ))}
               </div>
-            </Entrance>
-            <Entrance as="div">
+            </div>
+            <div>
               <h2>Aktivitas bulan ini</h2>
               <Row name="Pembelian ke pusat" side={currency(channel(true))} />
               <Row name="Penjualan pribadi" side={currency(channel(false))} />
@@ -186,14 +211,15 @@ export function Branches() {
                   members.filter((x) => x.joined && day(x.joined).startsWith(period) && x.role !== 1).length
                 }
               />
-            </Entrance>
+            </div>
           </section>
           <Card title={k && !k.active ? 'Dalam pengelolaan pusat' : 'Kepala Cabang'}>
             <Row
               name={k?.name ?? noHead}
               sub={k?.address}
               side={k?.phone}
-              to={k ? 'member/' + k.id : undefined}
+              current={k && k.id === member.current}
+              on={k && (() => member.select(k))}
             />
             {k && (
               <button
@@ -250,46 +276,53 @@ export function Branches() {
       )}
       {pane === 1 && (
         <>
-          <Entrance as="dl" className="module-stats">
+          <dl className="module-stats">
             {[1, 2, 3].map((n) => (
               <div key={n}>
                 <dt>{personas[n]}</dt>
                 <dd>{members.filter((x) => x.role === n).length}</dd>
               </div>
             ))}
-          </Entrance>
-          <Entrance as="section" className="branch-team">
+          </dl>
+          <section className="branch-team">
             {members.map((x) => (
-              <Row key={x.id} name={x.name} sub={personas[x.role]} to={'member/' + x.id} />
+              <Row
+                key={x.id}
+                name={x.name}
+                sub={personas[x.role]}
+                current={x.id === member.current}
+                on={() => member.select(x)}
+              />
             ))}
             {!members.length && <Empty>Belum ada mitra di cabang ini.</Empty>}
-          </Entrance>
+          </section>
         </>
       )}
       {pane === 2 &&
         (k ? (
-          <Entrance as="section" className="branch-team">
+          <section className="branch-team">
             <h2>Stok cabang</h2>
             {s.goods.map((g) => (
               <Row key={g.id} img={g.photo} name={g.name} side={stock(s, k.id, g.id) + ' ' + g.unit} />
             ))}
-          </Entrance>
+          </section>
         ) : (
           <Empty>Belum ada kepala cabang.</Empty>
         ))}
       {pane === 3 && (
-        <Entrance as="section" className="branch-team">
+        <section className="branch-team">
           {redirected.map((o) => (
             <Row key={o.id} name={'#' + o.id} sub={fmt(o.time)} side={o.stage} to={'order/' + o.id} />
           ))}
           {!redirected.length && <Empty>Belum ada pengalihan.</Empty>}
-        </Entrance>
+        </section>
       )}
     </>
   )
 }
 export function Directory({ members }: { members: Account[] }) {
   const { a, s, show, run, tab, compact, go } = useScreen()
+  const { current, select: pick, panel } = useMember()
   const legacy = !a.role && tab >= 1 && tab <= 3
   const defaults = ['', '1', '2', 'agents'] as const
   const legacyRole = new URLSearchParams(location.search).get('role') ?? defaults[tab]
@@ -326,8 +359,7 @@ export function Directory({ members }: { members: Account[] }) {
       (n, o) => n + (o.paid && o.stage !== 'Batal' ? o.total - (o.refunded ?? 0n) : 0n),
       0n,
     )
-  const fresh = (x: Account) =>
-    [3, 4].includes(x.role) && !lastPurchase(s, x) && !!x.joined && Date.now() - x.joined < 604800000
+  const fresh = (x: Account) => [3, 4].includes(x.role) && !lastPurchase(s, x) && newcomer(x)
   const filtered = members.filter(
     (x) =>
       [x.name, x.id, a.role === 2 ? '' : x.phone].join(' ').toLowerCase().includes(q.toLowerCase()) &&
@@ -459,25 +491,32 @@ export function Directory({ members }: { members: Account[] }) {
                 ? (a.role ? '' : personas[x.role] + ' · ') + 'Di bawah ' + parent.name
                 : [
                     personas[x.role],
-                    !a.role ? x.branch || 'Pusat' : paid ? fmt(paid) : fresh(x) ? 'Baru bergabung' : '',
+                    !a.role ? x.branch || 'Pusat' : paid ? fmt(paid) : '',
                   ]
                     .filter(Boolean)
                     .join(' · ')
             }
             side={
-              a.role === 1 ? (
-                currency(money(x))
-              ) : (
-                <span className="tag">{x.archived ? 'Arsip' : x.active ? 'Aktif' : 'Ditangguhkan'}</span>
-              )
+              <span className="side-tags">
+                {newcomer(x) && <span className="tag">Baru</span>}
+                {a.role === 1 ? (
+                  currency(money(x))
+                ) : (
+                  <span className={'tag' + (x.active && !x.archived ? '' : ' warn')}>
+                    {x.archived ? 'Arsip' : x.active ? 'Aktif' : 'Ditangguhkan'}
+                  </span>
+                )}
+              </span>
             }
-            to={'member/' + x.id}
+            current={x.id === current}
+            on={() => pick(x)}
           />
         </div>
       )
     })
   return (
     <>
+      {panel}
       <div className="team-search">
         <Filter
           value={q}
@@ -649,7 +688,12 @@ export function Directory({ members }: { members: Account[] }) {
         </button>
       )}
       {mode && !q ? (
-        <Hierarchy members={filtered} chart={mode === 'chart' && !compact} />
+        <Hierarchy
+          members={filtered}
+          chart={mode === 'chart' && !compact}
+          current={current}
+          select={pick}
+        />
       ) : (
         <>
           {recent.length > 0 && page === 0 && (
@@ -732,7 +776,7 @@ export function Trends({ directory = false, report = false }: { directory?: bool
   const [key, choose] = useFilter('metric', '0'),
     [range, pick] = useFilter('period', '0'),
     [selected, select] = useFilter('branches'),
-    { show, s, close, go } = useScreen()
+    { show, s, a, close, go } = useScreen()
   const metric = key === '1' ? 1 : 0,
     period = Number(range)
   const branches = branchNames(s)
@@ -829,15 +873,20 @@ export function Trends({ directory = false, report = false }: { directory?: bool
           </div>
           <div className="spread">
             {selector}
+            {!a.role && (
+              <button className="primary" onClick={() => show('Tambah cabang', <NewBranch />)}>
+                Tambah cabang
+              </button>
+            )}
           </div>
-          <Entrance as="section" className="branch-summary">
+          <section className="branch-summary">
             {['Nilai transaksi', 'Pesanan', 'Mitra aktif', 'Pertumbuhan'].map((name, i) => (
               <div key={i}>
                 {name}
                 <b>{[currency(aggregate(0)), aggregate(1), active, growth(0)][i]}</b>
               </div>
             ))}
-          </Entrance>
+          </section>
         </>
       )}
       {directory && (
@@ -846,7 +895,7 @@ export function Trends({ directory = false, report = false }: { directory?: bool
             <Filter value={query} on={search} placeholder="Cari cabang atau nama" />
             <SwitchView label="cabang" view={view} change={change} />
           </div>
-          <Entrance as="section" aria-label="Daftar cabang" className={'branch-collection ' + view}>
+          <section aria-label="Daftar cabang" className={'branch-collection ' + view}>
             {visible.map(({ name, i }) => {
               const head = leader(i)
               const managed = !s.accounts.some(
@@ -871,8 +920,13 @@ export function Trends({ directory = false, report = false }: { directory?: bool
                 </button>
               )
             })}
-            {!visible.length && <Empty kind="search">Cabang tidak ditemukan.</Empty>}
-          </Entrance>
+            {!visible.length &&
+              (branches.length ? (
+                <Empty kind="search">Cabang tidak ditemukan.</Empty>
+              ) : (
+                <Empty>Belum ada cabang.</Empty>
+              ))}
+          </section>
         </>
       )}
       <div className={report || directory ? '' : 'columns'}>

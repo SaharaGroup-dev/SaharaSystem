@@ -1,91 +1,71 @@
 import { expect, test, buka } from './sesi'
 
-const easing = 'cubic-bezier(0.22, 1, 0.36, 1)'
-
-test('D25 · sapaan, ambang gulir, gerak satu kali dan interupsi', async ({ page }) => {
-  const hp = test.info().project.name === 'hp'
-  await page.setViewportSize({ width: hp ? 390 : 1366, height: 480 })
-  await page.addInitScript(() => {
-    // Rekam animasi asli di browser agar pengujian tidak bergantung pada waktu screenshot.
-    const seen = new WeakSet<Animation>()
-    function record() {
-      for (const animation of document.getAnimations()) {
-        if (seen.has(animation)) continue
-        seen.add(animation)
-        const effect = animation.effect as KeyframeEffect
-        const node = effect.target as HTMLElement
-        const group = node?.closest<HTMLElement>('[data-entrance]')
-        if (!group) continue
-        const frame = effect.getKeyframes()[0]
-        const { duration, delay, easing } = effect.getTiming()
-        if (frame?.transform) {
-          group.dataset.timing = JSON.stringify([duration, delay, easing, frame.transform])
-          node.dataset.runs = String(Number(node.dataset.runs ?? 0) + 1)
-        }
-      }
-      requestAnimationFrame(record)
-    }
-    requestAnimationFrame(record)
-  })
+test('D33 · skeleton saat membuka halaman, isi langsung bisa diklik, tab dan Kembali cukup memudar', async ({ page }) => {
   await buka(page, 0, 'home')
-  const offset = hp ? 'translateY(8px)' : 'translateY(12px)'
-  const hero = page.locator('[data-entrance="hero"]')
-  const first = page.locator('.reflection')
-  await expect(hero).toHaveAttribute('data-timing', JSON.stringify([800, 0, easing, offset]))
-  await expect(first).toHaveAttribute('data-timing', JSON.stringify([1000, 100, easing, offset]))
-  await expect(first).toHaveCSS('opacity', '1')
-  await expect(page.locator('nav, aside, footer').locator('[data-entrance]')).toHaveCount(0)
-  const trend = page.locator('.card:has(.plot)')
-  const position = async (ratio: number) =>
-    trend.evaluate((el, amount) => {
-      const rect = el.getBoundingClientRect()
-      window.scrollBy(0, rect.top - innerHeight + rect.height * amount)
-    }, ratio)
-  await position(0.1)
-  await expect(trend).toHaveAttribute('data-waiting', '')
-  await expect(trend).toHaveCSS('opacity', '0')
-  await position(0.2)
-  await expect(trend).toHaveAttribute('data-timing', JSON.stringify([1000, 100, easing, offset]))
+  await expect(page.locator('main h1')).toContainText('Assalamu')
+  // Catat setiap kerangka yang muncul, supaya uji tidak bergantung pada waktu tangkapan layar.
+  await page.evaluate(() => {
+    const w = window as unknown as { kerangka: number[] }
+    w.kerangka = []
+    new MutationObserver((list) => {
+      for (const x of list)
+        for (const n of x.addedNodes)
+          if (n instanceof HTMLElement && n.className === 'skeleton') w.kerangka.push(n.childElementCount)
+    }).observe(document.body, { childList: true })
+  })
+  const count = () => page.evaluate(() => (window as unknown as { kerangka: number[] }).kerangka)
+  await page.locator('.d20-pins').getByRole('button', { name: 'Produk', exact: true }).or(
+    page.locator('aside').getByRole('button', { name: 'Produk', exact: true }),
+  ).filter({ visible: true }).first().click()
+  await expect.poll(async () => (await count()).length).toBe(1)
+  expect((await count())[0]).toBeGreaterThan(3)
+  // Kerangka tidak menghalangi klik dan pergi sendiri.
+  expect(await page.evaluate(() => {
+    const x = document.querySelector('.skeleton')
+    return !x || getComputedStyle(x).pointerEvents === 'none'
+  })).toBe(true)
+  await expect(page.locator('.skeleton')).toHaveCount(0)
+  await page.goBack()
+  await expect(page.locator('main h1')).toContainText('Assalamu')
+  expect((await count()).length).toBe(1)
+  // Gerakan dikurangi: tanpa kerangka dan tanpa animasi.
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(trend).toHaveCSS('opacity', '1')
-  await expect(page.locator('[data-waiting]')).toHaveCount(0)
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await position(0)
-  await position(1)
-  await expect(trend).toHaveAttribute('data-runs', '1')
-  // Tautan langsung harus dimulai di atas walau Beranda sudah digulir.
-  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
-  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
-  await buka(page, 0, 'detail/0')
-  const photo = page.locator('.product-photo')
-  await expect(photo).toBeInViewport({ ratio: 0.15 })
-  expect(await page.evaluate(() => window.scrollY)).toBe(0)
-  await expect(photo).toHaveAttribute('data-timing', JSON.stringify([1000, 100, easing, 'scale(0.98)']))
-  await expect(photo).toHaveCSS('transform', 'none')
+  await page.goForward()
+  await expect(page.locator('main h1')).toHaveText(/Produk|Daftar produk/)
+  expect((await count()).length).toBe(1)
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
 })
 
-test('D25 · kelompok tinggi, fokus keyboard, cetak dan gerakan dikurangi', async ({ page }) => {
-  await buka(page, 0, 'home')
-  const chart = page.locator('.card:has(.plot)')
-  await chart.getByRole('button', { name: 'Pesanan', exact: true }).focus()
-  await expect(chart).toHaveCSS('opacity', '1')
-  await expect(chart).toHaveCSS('transform', 'none')
-  await page.evaluate(() => dispatchEvent(new Event('beforeprint')))
-  await expect(page.locator('[data-waiting]')).toHaveCount(0)
-  // Katalog berisi tiga produk sejak D32, jadi layarnya dipendekkan supaya daftar tetap lebih tinggi.
-  await page.setViewportSize({ width: 360, height: 240 })
-  await buka(page, 0, 'products?tab=0')
-  const list = page.locator('.product-collection')
-  expect(await list.evaluate((el) => el.clientHeight > innerHeight)).toBe(true)
-  await expect(list).toHaveCSS('opacity', '1')
-  await expect(list.locator('button[data-entrance]')).toHaveCount(0)
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await buka(page, 0, 'home')
-  await expect(page.locator('h1')).toBeVisible()
-  await expect(page.locator('[data-waiting]')).toHaveCount(0)
-  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
-  await page.locator('.reflection').hover()
-  await expect(page.locator('.reflection')).toHaveCSS('scale', 'none')
+test('D33 · halaman panjang menawarkan jalan ke atas dan menu aktif yang diklik lagi juga ke atas', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 480 })
+  await buka(page, 1, 'home')
+  const top = page.getByRole('button', { name: 'Ke atas' })
+  const y = () => page.evaluate(() => scrollY)
+  await top.scrollIntoViewIfNeeded()
+  expect(await y()).toBeGreaterThan(200)
+  await top.click()
+  await expect.poll(y).toBe(0)
+  await page.evaluate(() => scrollTo(0, 300))
+  await page.locator('nav').getByRole('button', { name: 'Beranda' }).click()
+  await expect.poll(y).toBe(0)
+  await expect(page).toHaveURL('/app/home')
+})
+
+test('D33 · tombol Kembali ada di halaman tanpa baris menu, untuk semua peran', async ({ page }) => {
+  const back = page.getByRole('button', { name: 'Kembali', exact: true })
+  for (const [who, path, parent] of [
+    [0, 'member/3', /members/],
+    [0, 'order/1108', /orders/],
+    [1, 'stock/0', /inventory/],
+    [2, 'security', /account/],
+    [3, 'security', /account/],
+    [5, 'bank', /account/],
+    [6, 'addresses', /account/],
+  ] as const) {
+    await buka(page, who, path)
+    await back.click()
+    await expect(page).toHaveURL(parent)
+  }
 })
 
 test('D25 · umpan balik saat ditekan dan saat penunjuk pergi', async ({ page }) => {
@@ -104,7 +84,7 @@ test('D25 · umpan balik saat ditekan dan saat penunjuk pergi', async ({ page })
     await page.mouse.up()
     await expect(reflection).toHaveCSS('scale', 'none')
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Mode HP' }).click()
+    await page.setViewportSize({ width: 390, height: 844 })
   } else {
     await reflection.tap()
     await expect(page.getByRole('dialog')).toBeVisible()
@@ -113,7 +93,6 @@ test('D25 · umpan balik saat ditekan dan saat penunjuk pergi', async ({ page })
   await expect(page.locator('nav')).toBeVisible()
   await expect(page.locator('main h1')).toBeVisible()
   await expect(page.locator('.desktop-latest')).toBeHidden()
-  await expect(page.locator('.desktop-latest [data-waiting]')).toHaveCount(0)
 })
 
 test('D25 · warna peringatan stok tetap terbaca setelah animasi dan ganti tema', async ({ page }) => {

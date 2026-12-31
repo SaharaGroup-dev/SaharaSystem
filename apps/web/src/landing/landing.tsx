@@ -16,26 +16,50 @@ const bottles: Record<Scent, string> = {
   MAJES: 'Botol parfum MAJES berwarna hitam',
   SEVRA: 'Botol parfum SEVRA bening merah muda',
 }
-const moments: [string, Scent][] = [
-  ['Kuliah', 'SEVRA'],
-  ['Kerja', 'SEVRA'],
-  ['Sehari-hari', 'MATARA'],
-  ['Kencan', 'MATARA'],
-  ['Acara formal', 'MAJES'],
-  ['Pesta malam', 'MAJES'],
-]
-const scenes: [Scent, string, string][] = [
-  ['SEVRA', 'Botol SEVRA di atas mawar merah', 'Segar, bersih, dan rapi, dengan musk dan vetiver yang lembut di akhir.'],
-  [
-    'MATARA',
-    'Botol MATARA di atas kayu, dengan ylang ylang dan mawar',
-    'Floral, lembut, dan tidak terlalu berat. Nyaman untuk siang maupun malam.',
-  ],
-  [
-    'MAJES',
-    'Botol MAJES di antara kayu dan kelopak mawar',
-    'Intens, hangat, dan berkarakter, untuk tampil lebih percaya diri.',
-  ],
+/** Setiap momen punya foto dan kalimat sendiri, juga saat parfumnya sama. */
+const moments: { name: string; scent: Scent; photo: string; alt: string; text: string }[] = [
+  {
+    name: 'Kuliah',
+    scent: 'SEVRA',
+    photo: 'sSEVRA',
+    alt: 'Botol SEVRA di atas mawar merah',
+    text: 'Segar dan ringan, dengan bergamot dan green tea di semprotan pertama.',
+  },
+  {
+    name: 'Kerja',
+    scent: 'SEVRA',
+    photo: 'f4',
+    alt: 'Botol SEVRA di balik kain tulle',
+    text: 'Bersih dan rapi, dengan musk dan vetiver yang lembut di akhir.',
+  },
+  {
+    name: 'Sehari-hari',
+    scent: 'MATARA',
+    photo: 'sMATARA',
+    alt: 'Botol MATARA di atas kayu, dengan ylang ylang dan mawar',
+    text: 'Floral, lembut, dan tidak terlalu berat. Nyaman untuk siang maupun malam.',
+  },
+  {
+    name: 'Kencan',
+    scent: 'MATARA',
+    photo: 'f1',
+    alt: 'Botol MATARA dipegang tangan di antara cahaya senja',
+    text: 'Peony dan mawar yang lembut, lalu musk dan sandalwood yang hangat di kulit.',
+  },
+  {
+    name: 'Acara formal',
+    scent: 'MAJES',
+    photo: 'f2',
+    alt: 'Tangan menggenggam botol MAJES',
+    text: 'Oud dan mawar yang berkarakter, untuk tampil lebih percaya diri.',
+  },
+  {
+    name: 'Pesta malam',
+    scent: 'MAJES',
+    photo: 'sMAJES',
+    alt: 'Botol MAJES di antara kayu dan kelopak mawar',
+    text: 'Intens dan hangat. Amber, musk, dan caramel tinggal paling lama.',
+  },
 ]
 const film = [
   'Botol MATARA dipegang tangan di antara cahaya senja',
@@ -69,7 +93,6 @@ export function Landing() {
     stage = useRef<ReturnType<typeof installStage>>(null)
   const [scent, pick] = useState<Scent>('MATARA')
   const [moment, choose] = useState(0)
-  const occasion = moments[moment]![1]
   const find = (name: Scent) => s.goods.find((g) => g.story?.key === name && g.active)
   const navigate = useNavigate(),
     chosen = useRef('')
@@ -157,7 +180,7 @@ export function Landing() {
 
       <section className="ar-mani">
         <img
-          className="ar-scene"
+          className="ar-scene ar-near"
           data-par="46"
           src={image('notes')}
           alt="Botol MATARA di atas kayu, dengan bunga ylang ylang dan mawar merah"
@@ -257,7 +280,7 @@ export function Landing() {
               Tiap momen punya kebutuhan yang beda, begitu juga wanginya. Kamu mau ke mana hari ini?
             </p>
             <div className="ar-moms" role="group" aria-label="Pilih momen">
-              {moments.map(([name], i) => (
+              {moments.map(({ name }, i) => (
                 <button
                   key={name}
                   type="button"
@@ -271,21 +294,21 @@ export function Landing() {
             </div>
           </div>
           <div>
-            <div className="ar-frame">
-              {scenes.map(([name, alt]) => (
+            <div className="ar-frame ar-near-in">
+              {moments.map(({ name, photo, alt }, i) => (
                 <img
                   key={name}
-                  className={name === occasion ? undefined : 'off'}
-                  src={image('s' + name)}
-                  alt={name === occasion ? alt : ''}
+                  className={i === moment ? undefined : 'off'}
+                  src={image(photo)}
+                  alt={i === moment ? alt : ''}
                 />
               ))}
             </div>
             <div className="ar-txt" aria-live="polite">
-              {scenes.map(([name, , text]) => (
-                <div key={name} className={name === occasion ? undefined : 'off'}>
+              {moments.map(({ name, scent, text }, i) => (
+                <div key={name} className={i === moment ? undefined : 'off'}>
                   <p>{text}</p>
-                  <Order g={find(name)} name={name} />
+                  <Order g={find(scent)} name={scent} />
                 </div>
               ))}
             </div>
@@ -295,7 +318,7 @@ export function Landing() {
 
       <section id="cerita" className="ar-test">
         <img
-          className="ar-ph"
+          className="ar-ph ar-near"
           data-par="50"
           src={image('laut')}
           alt="Tangan menyentuh permukaan laut keemasan saat senja"

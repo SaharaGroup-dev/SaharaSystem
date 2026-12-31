@@ -1,9 +1,9 @@
+import { useState } from 'react'
 import { DateInput, dateText } from './controls'
 import { poDue } from '@ara/core/purchasing'
 import { Procurement } from './procurement'
 import { Inventory } from './inventory'
 import { Import } from './product-page'
-import { Entrance } from './entrance'
 import { ModuleLinks } from './admin'
 import { Books, PeriodPicker } from './books'
 import { financials, sale, reportOrders, cashIn } from '@ara/core/finance'
@@ -240,14 +240,14 @@ function Money() {
             <h2>Keuangan</h2>
           </>
         )}
-        <Entrance as="section" className="branch-summary">
+        <section className="branch-summary">
           {summary.map(([t, v]) => (
             <div key={t}>
               {t}
               <b>{currency(v)}</b>
             </div>
           ))}
-        </Entrance>
+        </section>
         {margin ? (
           <Card title="Biaya rata-rata per unit" extra={<Print />}>
             {s.goods.map((g) => (
@@ -507,7 +507,7 @@ function Money() {
             </Link>
           )}
         </div>
-        <Entrance as="section" className="branch-summary finance-summary">
+        <section className="branch-summary finance-summary">
           <div>
             Dana terverifikasi<b>{currency(values.cash)}</b>
           </div>
@@ -517,18 +517,18 @@ function Money() {
           <div>
             Refund tertunda saat ini<b>{currency(amount)}</b>
           </div>
-        </Entrance>
+        </section>
         {compact && <ModuleLinks bankCount={proofs.length} />}
         {((!compact && proofs.length > 0 && permittedPage(a, 'reconcile')) ||
           (refunds.length > 0 && permittedPage(a, 'orders'))) && (
-          <Entrance as="section" className="finance-tasks" aria-label="Perlu perhatian">
+          <section className="finance-tasks" aria-label="Perlu perhatian">
             {!compact && proofs.length > 0 && permittedPage(a, 'reconcile') && (
               <Row name="Periksa mutasi bank" side={proofs.length} to="reconcile" />
             )}
             {refunds.length > 0 && permittedPage(a, 'orders') && (
               <Row name="Refund tertunda" side={refunds.length} to="orders?tab=7&queue=refund" />
             )}
-          </Entrance>
+          </section>
         )}
         {detail}
       </>
@@ -561,6 +561,67 @@ function Money() {
     </>
   )
 }
+/** Yang ditanggung cabang mengikuti aturan voucher: hanya pembelian Leader dan Agen Terafiliasi. */
+function PromoForm() {
+  const { s, run } = useScreen()
+  const [role, choose] = useState(0)
+  return (
+    <div
+      onChange={(e) => {
+        const field = e.target as unknown as HTMLSelectElement
+        if (field.name === 'role') choose(Number(field.value))
+      }}
+    >
+      <Form
+        submit="Simpan promo"
+        on={(d) =>
+          run('promo.create', {
+            code: d.code!,
+            role: Number(d.role),
+            product: d.sku === 'all' ? undefined : Number(d.sku),
+            pct: integer(d.pct),
+            min: rupiah(d.min),
+            cap: rupiah(d.cap),
+            quota: integer(d.quota),
+            start: d.start!,
+            end: d.end!,
+          })
+        }
+      >
+        <Field name="code" label="Kode" />
+        <Field
+          name="role"
+          label="Penerima"
+          options={[1, 2, 3, 4, 6].map((i) => [String(i), personas[i]!])}
+        />
+        {role > 1 && (
+          <p className="promo-note" role="status">
+            {role < 4
+              ? 'Bila membeli dari Kepala Cabang, ' +
+                personas[role] +
+                ' membayar harga promo. Kepala Cabang mendapat voucher senilai potongannya untuk belanja di Pusat, terbit setelah barang diterima.'
+              : personas[role] + ' membeli langsung dari Pusat dengan harga promo. Tidak ada voucher untuk Kepala Cabang.'}
+          </p>
+        )}
+        <Field
+          name="sku"
+          label="Produk"
+          options={[
+            ['all', 'Semua produk'] as [string, string],
+            ...s.goods.map((g) => [String(g.id), g.name] as [string, string]),
+          ]}
+          value="all"
+        />
+        <Field name="pct" type="number" label="Persentase" value={10} />
+        <Field name="min" type="money" label="Minimum" value={0} />
+        <Field name="cap" type="money" label="Batas potongan (0 tanpa batas)" value={0} />
+        <Field name="quota" type="number" label="Kuota" value={100} />
+        <Field name="start" type="date" label="Mulai" value={day()} />
+        <Field name="end" type="date" label="Berakhir" />
+      </Form>
+    </div>
+  )
+}
 function Promos() {
   const { s, p, show, run } = useScreen()
   return (
@@ -572,44 +633,7 @@ function Promos() {
           onClick={() =>
             show(
               'Buat promo',
-              <Form
-                submit="Simpan promo"
-                on={(d) =>
-                  run('promo.create', {
-                    code: d.code!,
-                    role: Number(d.role),
-                    product: d.sku === 'all' ? undefined : Number(d.sku),
-                    pct: integer(d.pct),
-                    min: rupiah(d.min),
-                    cap: rupiah(d.cap),
-                    quota: integer(d.quota),
-                    start: d.start!,
-                    end: d.end!,
-                  })
-                }
-              >
-                <Field name="code" label="Kode" />
-                <Field
-                  name="role"
-                  label="Penerima"
-                  options={[1, 2, 3, 4, 6].map((i) => [String(i), personas[i]!])}
-                />
-                <Field
-                  name="sku"
-                  label="Produk"
-                  options={[
-                    ['all', 'Semua produk'] as [string, string],
-                    ...s.goods.map((g) => [String(g.id), g.name] as [string, string]),
-                  ]}
-                  value="all"
-                />
-                <Field name="pct" type="number" label="Persentase" value={10} />
-                <Field name="min" type="money" label="Minimum" value={0} />
-                <Field name="cap" type="money" label="Batas potongan (0 tanpa batas)" value={0} />
-                <Field name="quota" type="number" label="Kuota" value={100} />
-                <Field name="start" type="date" label="Mulai" value={day()} />
-                <Field name="end" type="date" label="Berakhir" />
-              </Form>,
+              <PromoForm />,
             )
           }
         >

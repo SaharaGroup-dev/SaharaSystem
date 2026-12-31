@@ -1,4 +1,5 @@
 import { log } from '../src/audit.ts'
+import { handover } from '../src/finance.ts'
 import {
   account as blank,
   key,
@@ -9,6 +10,7 @@ import {
   type Product,
   type Stage,
   type Order,
+  type MoveKind,
 } from '../src/domain.ts'
 /** Akun contoh berisi kontak buatan supaya aturan yang membutuhkannya bisa diuji. */
 export const account = (id: number, role: Role, name: string) => ({
@@ -341,8 +343,26 @@ export function initial(): State {
       time: now,
     })
   }
+  record(s)
   log(s, undefined, 'Siapkan data simulasi', 'Sistem')
   return s
+}
+/** Mutasi untuk pesanan contoh yang sudah selesai. Di aplikasi, mutasi ini dicatat saat barang bergerak. */
+function record(s: State) {
+  const add = (owner: number, kind: MoveKind, ref: number, product: number, qty: number, time: number, value: bigint) =>
+    s.moves.push({ owner, product, qty, reason: (kind === 'jual' ? 'Pesanan #' : 'Terima #') + ref, time, kind, ref, value, basis: value })
+  for (const o of s.orders) {
+    const out = handover(o)
+    for (const l of o.lines) {
+      if (out) add(o.seller, 'jual', o.id, l.product, -l.qty, out, -l.cost * BigInt(l.qty))
+      if (o.received && s.accounts[o.buyer]!.role < 5)
+        add(o.buyer, 'beli', o.id, l.product, l.qty, o.received, l.price * BigInt(l.qty) - l.discount)
+    }
+  }
+  for (const p of s.purchases)
+    for (const h of p.history ?? [])
+      add(0, 'po', p.id, s.supply[h.item ?? p.item]!.product, h.qty, h.at, h.unit * BigInt(h.qty))
+  s.moves.sort((a, b) => a.time - b.time)
 }
 export const branches = ['Solo', 'Semarang', 'Yogyakarta', 'Bandung', 'Surabaya', 'Malang']
 export const heads = [

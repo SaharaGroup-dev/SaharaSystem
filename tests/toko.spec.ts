@@ -151,7 +151,6 @@ async function free(page: Page) {
 }
 
 test('D32 · keranjang tidak pindah ke akun mitra, dan web kerja tersambung ke web utama', async ({ page }) => {
-  const mobile = test.info().project.name === 'hp'
   await page.goto('/')
   await page.getByRole('button', { name: 'Pesan MAJES' }).first().click()
   await byName(page, 'Checkout').click()
@@ -160,7 +159,7 @@ test('D32 · keranjang tidak pindah ke akun mitra, dan web kerja tersambung ke w
   await expect(page.getByRole('status')).toContainText('Pesanan web utama memakai akun pelanggan')
   await buka(page, 3, 'basket')
   await expect(page.locator('main')).toContainText('Keranjang masih kosong')
-  if (mobile) await byName(page, 'Menu profil').click()
+  await byName(page, 'Menu profil').click()
   await byName(page, 'Lihat web utama').click()
   await expect(page).toHaveURL('/')
   await expect(byName(page, 'Buka dashboard')).toBeVisible()
@@ -244,70 +243,77 @@ test('D32 · gulir halus hanya di web utama', async ({ page }) => {
   expect(await taken()).toBe(false)
 })
 
-test('D33 · web utama berhenti di setiap bagian', async ({ page, isMobile }) => {
-  const parts = 'main > section'
+test('D33 · gulir web utama halus dan berhenti di bagian', async ({ page, isMobile }) => {
   /** Bagian yang atasnya tepat di atas layar, setelah gulir benar-benar diam. */
   const rest = () =>
-    page.evaluate(async (query) => {
-      for (let y = -1; y !== scrollY; await new Promise((done) => setTimeout(done, 200))) y = scrollY
-      return [...document.querySelectorAll(query)].findIndex((e) => Math.abs(e.getBoundingClientRect().top) < 2)
-    }, parts)
+    page.evaluate(async () => {
+      for (let y = -1; y !== scrollY; await new Promise((done) => setTimeout(done, 300))) y = scrollY
+      return [...document.querySelectorAll('main > section')].findIndex(
+        (e) => Math.abs(e.getBoundingClientRect().top) < 2,
+      )
+    })
   await page.goto('/')
   await expect(page.locator('h1')).toBeVisible()
   if (isMobile) {
-    const cdp = await page.context().newCDPSession(page)
-    const swipe = async (distance: number) => {
-      const y = distance > 0 ? 600 : 200
-      let timestamp = Date.now() / 1000
-      const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: number) =>
-        cdp.send('Input.dispatchTouchEvent', {
-          type,
-          touchPoints: at === undefined ? [] : [{ x: 180, y: at }],
-          timestamp: (timestamp += 0.012),
-        })
-      await send('touchStart', y)
-      for (let i = 1; i <= 8; i++) await send('touchMove', y - (distance * i) / 8)
-      await send('touchEnd')
-      // Beri waktu gerakan lanjutan mulai sebelum ditunggu berhenti.
-      await page.waitForTimeout(150)
-    }
-    await swipe(300)
-    expect(await rest()).toBe(1)
-    await swipe(300)
-    expect(await rest()).toBe(2)
-    // Bagian yang lebih tinggi dari layar berhenti dulu di ujung bawahnya, tempat tombol pesan.
-    await swipe(300)
-    await rest()
-    await expect(page.getByRole('button', { name: 'Pesan MATARA' })).toBeInViewport()
-    await swipe(300)
-    expect(await rest()).toBe(3)
+    // HP memakai gulir bawaan: bebas di tengah bagian, dan hanya merapat bila sudah dekat.
+    const snap = await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)
+    // Browser menyingkat 'y proximity' menjadi 'y'. Yang tidak boleh adalah 'mandatory'.
+    expect(snap).toMatch(/^y( proximity)?$/)
+    await page.goto('/keranjang')
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)).toBe('none')
     return
   }
   await page.mouse.move(600, 400)
+  // Satu putaran mengalir sampai bagian berikutnya, tanpa pernah mundur atau melompat.
+  await page.evaluate(() => {
+    const seen = ((window as unknown as { seen: number[] }).seen = [scrollY])
+    addEventListener('scroll', () => (seen as number[]).push(scrollY))
+  })
   await page.mouse.wheel(0, 100)
   expect(await rest()).toBe(1)
-  // Satu ayunan trackpad panjang dengan sisa dorongan yang mengecil tetap satu bagian.
-  await page.evaluate(async () => {
-    for (let size = 90; size > 1; size *= 0.94) {
-      document
-        .querySelector('main')!
-        .dispatchEvent(new WheelEvent('wheel', { deltaY: size, bubbles: true, cancelable: true }))
-      await new Promise((done) => setTimeout(done, 16))
-    }
-  })
-  expect(await rest()).toBe(2)
+  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen)
+  expect(seen.every((y, i) => !i || y >= seen[i - 1]! - 1)).toBe(true)
+  expect(seen.length).toBeGreaterThan(8)
+  // Roda tidak pernah ditahan: arah baru langsung dituruti walau halaman masih bergerak.
+  await page.mouse.wheel(0, 100)
+  await page.waitForTimeout(250)
   await page.mouse.wheel(0, -100)
   expect(await rest()).toBe(1)
+  // Putaran panjang boleh melewati beberapa bagian, lalu tetap berhenti rapi.
+  for (let i = 0; i < 25; i++) await page.mouse.wheel(0, 100)
+  expect(await rest()).toBeGreaterThan(2)
+  await page.evaluate(() => scrollTo(0, 0))
   await page.keyboard.press('PageDown')
-  expect(await rest()).toBe(2)
-  await page.keyboard.press('ArrowUp')
   expect(await rest()).toBe(1)
-  // Kaki halaman tetap terjangkau dengan roda, lalu gulir berhenti di sana.
-  for (let i = 0; i < 14; i++) {
-    await page.mouse.wheel(0, 100)
-    await rest()
-  }
+  await page.keyboard.press('ArrowUp')
+  expect(await rest()).toBe(0)
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await rest()
   await expect(page.locator('footer').getByRole('button', { name: 'Daftar sebagai mitra' })).toBeInViewport()
+})
+
+test('D33 · setiap momen di jam tayang punya foto dan kalimat sendiri', async ({ page }) => {
+  await page.goto('/')
+  const jam = page.locator('#jam'),
+    photos = new Set<string>(),
+    texts = new Set<string>()
+  for (const [name, scent] of [
+    ['Kuliah', 'SEVRA'],
+    ['Kerja', 'SEVRA'],
+    ['Sehari-hari', 'MATARA'],
+    ['Kencan', 'MATARA'],
+    ['Acara formal', 'MAJES'],
+    ['Pesta malam', 'MAJES'],
+  ] as const) {
+    await jam.getByRole('button', { name, exact: true }).click()
+    const photo = jam.locator('.ar-frame img:not(.off)')
+    await expect(photo).toHaveCount(1)
+    await expect(photo).toHaveAttribute('alt', new RegExp(scent))
+    photos.add((await photo.getAttribute('src'))!)
+    texts.add(await jam.locator('.ar-txt > div:not(.off) p').innerText())
+    await expect(jam.getByRole('button', { name: new RegExp('Pesan ' + scent) })).toBeVisible()
+  }
+  expect([photos.size, texts.size]).toEqual([6, 6])
 })
 
 test('D32 · daftar sebagai mitra dari bawah web utama sampai akun aktif', async ({ context, browser }) => {

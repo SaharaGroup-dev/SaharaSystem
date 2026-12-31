@@ -5,7 +5,6 @@
   overflow-wrap: anywhere;
 }
 .ops[open],
-.org-profile,
 .org-layout {
   display: grid;
   gap: 14px;
@@ -28,8 +27,7 @@
   gap: 24px;
 }
 .org-branches button,
-.org-person,
-.org-profile button {
+.org-person {
   width: 100%;
   min-height: 44px;
   text-align: left;
@@ -350,16 +348,27 @@
   display: none;
 }
 .org-tags {
-  gap: 6px;
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  gap: 4px;
 }
-.org-tags small {
-  font-size: 11px;
-  line-height: 1.5;
-  color: var(--accent);
+.org-tags .tag,
+.side-tags .tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
 }
-.org-tags small + small:before {
-  content: '· ';
-  padding-right: 4px;
+.side-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+/* Kartu kepala cabang sudah berwarna, jadi labelnya memakai latar kertas. */
+.org-head .org-tags .tag:not(.warn),
+.org-person:hover .tag:not(.warn) {
+  background: var(--paper);
 }
 .org-agents > summary {
   display: flex;
@@ -379,9 +388,6 @@
   border-radius: 0;
   border-bottom: 1px solid var(--line);
   padding-block: 10px;
-}
-.org-children .org-name > small {
-  display: none;
 }
 .org-person:hover,
 .org-unit:hover {

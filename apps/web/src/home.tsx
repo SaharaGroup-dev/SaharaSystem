@@ -1,4 +1,3 @@
-import { Entrance } from './entrance'
 import { useEffect, useState } from 'react'
 import { MenuGrid } from './admin'
 import { ask } from './server'
@@ -60,8 +59,7 @@ function Reflection() {
   if (!list.length) return null
   const quote = list[reflectionIndex(now, a.id, list.length, new Set([...religiousDays, ...(s.holidays ?? [])]))]!
   return (
-    <Entrance
-      as="button"
+    <button
       className="reflection"
       onClick={() =>
         show(
@@ -86,7 +84,7 @@ function Reflection() {
       </span>
       <b>“{quote.teks}”</b>
       <small>{quote.rujukan}</small>
-    </Entrance>
+    </button>
   )
 }
 export function Home() {
@@ -147,7 +145,7 @@ export function Home() {
   return (
     <>
       <Reflection />
-      <Entrance as="section" className="attention">
+      <section className="attention">
         <div className="inline">
           <Icon name="ClipboardList" size={17} />
           <strong>Perlu perhatian</strong>
@@ -166,7 +164,7 @@ export function Home() {
               </button>
             ))}
         </div>
-      </Entrance>
+      </section>
       <MenuGrid />
       {!r ? (
         <>

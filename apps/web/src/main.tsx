@@ -1,7 +1,7 @@
 import { PrinterScope } from './local-printer'
 import { Operations } from './cash-desk'
-import { Entrance } from './entrance'
-import { useState, useEffect, useEffectEvent, useRef, type ReactNode } from 'react'
+import { Skeleton, toTop, turnPage } from './turn'
+import { useState, useEffect, useEffectEvent, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, useNavigate, useLocation } from 'react-router'
 import { account, available, personas, type Role } from '@ara/core/domain'
@@ -26,14 +26,13 @@ import {
   Context,
   Icon,
   Modal,
-  Face,
   Tabs,
   Empty,
   useScreen,
   type Panel,
   type Screen,
 } from './ui'
-import { ActionTray, Badge, BottomItem, ProfileMenu, MenuGrid, ModuleHome } from './admin'
+import { ActionTray, Badge, BottomItem, PageEnd, ProfileMenu, MenuGrid, ModuleHome } from './admin'
 import { Home, Latest } from './home'
 import { authPages } from '@ara/core/access'
 import { Login } from './login'
@@ -125,16 +124,14 @@ function App() {
     : parts[0] === 'dokumen'
       ? 'invoice'
       : (parts[1] ?? start)
-  const [small, resize] = useState(() => matchMedia('(max-width:899px)').matches)
+  // Tata letak HP berlaku untuk semua peran. Izin dan isi tetap ditentukan oleh peran.
+  const [compact, resize] = useState(() => matchMedia('(max-width:899px)').matches)
   useEffect(() => {
     const media = matchMedia('(max-width:899px)')
     const update = () => resize(media.matches)
     media.addEventListener('change', update)
     return () => media.removeEventListener('change', update)
   }, [])
-  const [phone, mode] = useState(false)
-  // Tata letak HP berlaku untuk semua peran. Izin dan isi tetap ditentukan oleh peran.
-  const compact = small || phone
   const trayOrigin = useRef<string | null>(null)
   const actionOpen = compact && !outside && loc.hash === '#aksi' && loc.state?.owner === who
   const p =
@@ -175,9 +172,19 @@ function App() {
   const opened = expanded ?? group
   const selected = childOf(a.role, p, tab)
   const hub = compact && hasModuleHome(a.role, p) && rawTab === null
+  /** Tujuan utama yang dibuka dari halaman rincian tetap punya jalan pulang. */
+  const from = loc.state?.from as string | undefined
+  const strayed = !!from && from !== p && !frame.bottom.includes(from)
   const topMobile =
-    loc.state?.from !== 'all' &&
-    (p === 'inventory' ? hub : frame.bottom.includes(p) || (a.role === 1 && p === 'orders'))
+    !strayed && (p === 'inventory' ? hub : frame.bottom.includes(p) || (a.role === 1 && p === 'orders'))
+  // Di layar lebar, halaman yang tidak punya baris di sidebar atau kepala toko mendapat tombol Kembali.
+  const listed = Object.values(groups).flat()
+  const inSidebar =
+    !loc.search.includes('compose=') &&
+    (selected
+      ? listed.some((x) => x.path === selected.path)
+      : (menu(a.role).includes(p) && !['alerts', 'account'].includes(p)) ||
+        listed.some((x) => x.path.split('?')[0] === p))
   const chatDetail = p === 'communication' && new URLSearchParams(loc.search).has('to')
   const contact =
     compact && chatDetail
@@ -222,7 +229,8 @@ function App() {
     ? loc.pathname + loc.hash
     : loc.key === 'default' ? [p, id, rawTab === null ? 'main' : tab].join(':') : loc.key
   const scrollKey = 'scroll:' + who + ':' + scrollEntry
-  function go(path: string, replace = false) {
+  /** `root` untuk menu utama dan tombol Kembali: halaman tujuannya menjadi awal baru. */
+  function go(path: string, replace = false, root = false) {
     expand(null)
     if (compact && !a.role && path === 'alerts') path = 'activity'
     if (!compact && path === 'alerts') {
@@ -234,8 +242,17 @@ function App() {
     const auth = authPages.includes(path.split(/[?#]/)[0]!)
     navigate(auth ? '/' + path : '/app/' + path, {
       replace,
-      state: { owner: who, from: replace && path.split('?')[0] === p ? loc.state?.from : p },
+      state: {
+        // Hasil Kembali menggantikan halaman ini, jadi tidak ada riwayat di belakangnya.
+        owner: replace && root ? undefined : who,
+        from: root ? undefined : replace && path.split('?')[0] === p ? from : p,
+      },
     })
+  }
+  /** Menu yang sedang terbuka diklik lagi: kembali ke atas, tanpa menambah riwayat. */
+  function visit(path: string) {
+    if ('/app/' + path === loc.pathname + loc.search) return toTop()
+    go(path, false, true)
   }
   async function leave(next = '/login') {
     try {
@@ -322,7 +339,7 @@ function App() {
       const value = await command(name, input)
       if (!mode?.keep) close()
       say(text)
-      if (path) go(typeof path === 'string' ? path : path(value))
+      if (path) go(typeof path === 'string' ? path : path(value), false, true)
       return { value }
     } catch (e) {
       if (mode?.raise) throw e
@@ -341,7 +358,7 @@ function App() {
         : p === 'order' && a.role === 1 && s.orders.some((o) => o.id === id && o.seller === who)
           ? 'incoming'
           : parentPath(a.role, p, id, rawTab, compact)
-    go(parent ?? start, true)
+    go(parent ?? start, true, true)
   }
   useEffect(() => {
     if (!notice.text) return
@@ -405,13 +422,26 @@ function App() {
     p,
     scrollKey,
   ])
+  // Langkah kasir memakai layar yang sama, jadi isian tidak hilang saat berpindah langkah.
+  const view = who + ':' + loc.pathname + ':' + loc.search.replace(/[?&]step=\w+/, '')
+  const last = useRef<{ path: string; idx: number }>(undefined)
+  const arriveAt = useEffectEvent(() => {
+    const before = last.current,
+      now = Number((history.state as { idx?: number } | null)?.idx ?? 0)
+    last.current = { path: outside ? '' : loc.pathname, idx: now }
+    if (outside || !before) return
+    // Halaman yang baru saja dilihat tidak perlu kerangka lagi.
+    const returned = now < before.idx || (!!loc.state && loc.state.owner === undefined)
+    turnPage(returned || before.path === loc.pathname ? 'fade' : 'page')
+  })
+  useLayoutEffect(() => arriveAt(), [view, outside])
   const list = menu(a.role).filter((x) => permittedPage(a, x)),
     top = list.filter((x) => !['alerts', 'account'].includes(x))
   function openGroup(page: string) {
     const first = groups[page]?.find((item) => permittedPage(a, item.path))
     if (!first) return
     if (selected?.path === first.path && !(p === 'members' && tab !== 4)) expand(opened === page ? '' : page)
-    else go(first.path)
+    else visit(first.path)
   }
   function nav(x: string) {
     // Kepala Cabang punya dua daftar pesanan, jadi nama lengkap dipakai di sidebar.
@@ -422,7 +452,7 @@ function App() {
     const parent = group === 'incoming' && s.orders.some((o) => o.id === id && o.buyer === who) ? 'orders' : group
     const current = x === p || (parent === x && !menu(a.role).includes(p))
     return (
-      <button key={x} aria-current={current ? 'page' : undefined} onClick={() => go(x)}>
+      <button key={x} aria-current={current ? 'page' : undefined} onClick={() => visit(x)}>
         <Icon name={iconFor(a.role, x)} />
         {label}
       </button>
@@ -441,10 +471,9 @@ function App() {
       {!!news.length && <Badge id="lonceng" count={news.length} unit="belum dibaca" />}
     </button>
   )
-  const role = (
-    <button className="role" onClick={() => void leave()}>
-      <Icon name="LogOut" size={17} />
-      Keluar
+  const shade = (
+    <button className="square" aria-label="Ganti tema" onClick={() => theme(!night)}>
+      <Icon name={night ? 'Day' : 'Night'} />
     </button>
   )
   const isHome = p === 'home'
@@ -468,9 +497,7 @@ function App() {
         ) : paperwork ? (
           <Paperwork page={parts[0] === 'privasi' ? 'privasi' : 'syarat'} />
         ) : inner && phase === 'memuat' ? (
-          <div className="part-state" role="status">
-            Memuat…
-          </div>
+          <Skeleton />
         ) : signedOut && phase === 'putus' ? (
           <div className="part-state" role="alert">
             <p>Tidak ada koneksi internet.</p>
@@ -484,7 +511,6 @@ function App() {
           <div
             className={
               'portal d20' +
-              (phone ? ' handset' : '') +
               (store ? ' store' : '') +
               (!compact && !store && folded ? ' sidebar-hidden' : '')
             }
@@ -493,7 +519,7 @@ function App() {
               Lewati navigasi
             </a>
             {store && (
-              <StoreHead page={group ?? p} leave={() => void leave()} phone={() => mode(true)} />
+              <StoreHead page={group ?? p} visit={visit} />
             )}
             {!compact && !store && (
               <button
@@ -549,45 +575,30 @@ function App() {
                                 ? 'location'
                                 : undefined
                           }
-                          onClick={() => go(item.path)}
+                          onClick={() => visit(item.path)}
                         >
                           {item.label}
                         </button>
                       ))}
                 </div>
               ))}
-              <div className="foot">
-                {role}
-                <button onClick={() => mode(true)}>
-                  <Icon name="Smartphone" />
-                  Mode HP
-                </button>
-                <button onClick={() => navigate('/')}>
-                  <Icon name="Store" />
-                  Lihat web utama
-                </button>
-                <button onClick={() => go('account')}>
-                  <Face name={a.name} />
-                  {a.name}
-                </button>
-              </div>
+              {!compact && (
+                <div className="side-foot">
+                  <ProfileMenu />
+                  {shade}
+                </div>
+              )}
             </aside>}
             <main data-view={p} data-tab={tab} id="main" tabIndex={-1}>
               <div className="page">
                 <header>
                   <div className="identity">
-                    {isHome ? (
-                      compact ? null : (
-                        <button onClick={() => go('account')}>
-                          <Face name={a.name} />
-                        </button>
-                      )
-                    ) : (compact ? topMobile : !a.role || menu(a.role).includes(p)) ? null : (
+                    {isHome || (compact ? topMobile : inSidebar) ? null : (
                       <button className="square" aria-label="Kembali" onClick={back}>
                         <Icon name="ChevronLeft" />
                       </button>
                     )}
-                    <Entrance as="div" key={who + ':' + loc.pathname} effect="hero">
+                    <div key={who + ':' + loc.pathname}>
                       <h1>
                         {isHome
                           ? 'Assalamu’alaikum' +
@@ -608,7 +619,7 @@ function App() {
                           })}
                         </small>
                       )}
-                    </Entrance>
+                    </div>
                   </div>
                   {!a.role &&
                     !compact &&
@@ -625,22 +636,19 @@ function App() {
                     <div className="admin-account">
                       {/* Admin membuka notifikasi dari menu bawah. */}
                       {!!a.role && bell}
-                      <ProfileMenu night={night} toggle={() => theme(!night)} leave={() => void leave()} />
+                      <ProfileMenu night={night} toggle={() => theme(!night)} />
                     </div>
                   )}
                   {!compact && (
                     <div className="tools">
-                      <button className="square" aria-label="Ganti tema" onClick={() => theme(!night)}>
-                        <Icon name={night ? 'Day' : 'Night'} />
-                      </button>
+                      {store && shade}
                       {bell}
                     </div>
                   )}
                 </header>
-                {/* Langkah kasir memakai layar yang sama, jadi isian tidak hilang saat berpindah langkah. */}
-                <Content key={who + ':' + loc.pathname + ':' + loc.search.replace(/[?&]step=\w+/, '')} />
+                <Content key={view} />
                 {p !== 'communication' && (
-                  <footer>ARASS &amp; Co</footer>
+                  <PageEnd />
                 )}
               </div>
             </main>
@@ -675,18 +683,12 @@ function App() {
                       x === 'activity' ? news.length : x === 'basket' ? Object.keys(a.cart).length : 0
                     }
                     active={x === group}
-                    on={() => go(x)}
+                    on={() => visit(x)}
                   />
                 ) : null,
               )}
             </nav>
             {compact && !!frame.quick.length && <ActionTray open={actionOpen} close={() => navigate(-1)} />}
-            {phone && (
-              <button className="desktop-mode btn" onClick={() => mode(false)}>
-                <Icon name="Monitor" />
-                Desktop
-              </button>
-            )}
           </div>
         )}
         {!outside && !panel && popup && (

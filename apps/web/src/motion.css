@@ -109,7 +109,7 @@ button[data-press='down']:not(.primary, .tray, .reflection, .quick-action, .d20-
     transition: none !important;
   }
   /* Panel kecil memudar saat dibuka dan saat ditutup. */
-  :is(.d20-profile, .d20-options [popover], .date-pop, .suggest-list) {
+  :is(.d20-profile, .filter-pop, .d20-options [popover], .date-pop, .suggest-list) {
     opacity: 0;
     translate: 0 -8px;
     transition:
@@ -118,12 +118,12 @@ button[data-press='down']:not(.primary, .tray, .reflection, .quick-action, .d20-
       display 0.2s allow-discrete,
       overlay 0.2s allow-discrete;
   }
-  :is(.d20-profile, .d20-options [popover], .date-pop, .suggest-list):popover-open {
+  :is(.d20-profile, .filter-pop, .d20-options [popover], .date-pop, .suggest-list):popover-open {
     opacity: 1;
     translate: none;
   }
   @starting-style {
-    :is(.d20-profile, .d20-options [popover], .date-pop, .suggest-list):popover-open {
+    :is(.d20-profile, .filter-pop, .d20-options [popover], .date-pop, .suggest-list):popover-open {
       opacity: 0;
       translate: 0 -8px;
     }
@@ -193,7 +193,7 @@ button[data-press='down']:not(.primary, .tray, .reflection, .quick-action, .d20-
   .link:not(:disabled):hover {
     text-decoration-color: currentColor;
   }
-  :is(.btn, .square, .role):not(:disabled):hover {
+  :is(.btn, .square):not(:disabled):hover {
     border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
     box-shadow: var(--shade);
   }
@@ -265,5 +265,65 @@ dialog.leaving {
 @media (max-width: 640px) {
   :root {
     --sheet: 36px;
+  }
+}
+
+/* Skeleton. Bilahnya menempati letak isi yang sebenarnya, lihat turn.tsx. */
+.skeleton {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.skeleton i {
+  position: absolute;
+}
+.skeleton i,
+.skeleton-page i {
+  --bar: color-mix(in srgb, var(--ink) 9%, var(--paper));
+  background: linear-gradient(100deg, var(--bar) 40%, color-mix(in srgb, var(--ink) 4%, var(--paper)) 50%, var(--bar) 60%) 0 0 /
+    300% 100%;
+}
+/* Data yang cepat tiba tidak sempat menampilkan kerangka, jadi layar tidak berkedip. */
+.skeleton-page {
+  display: grid;
+  gap: 17px;
+  width: min(100% - 32px, 900px);
+  margin: 24px auto;
+}
+.skeleton-page .card {
+  display: grid;
+  gap: 16px;
+}
+.skeleton-page i {
+  height: 14px;
+  border-radius: 6px;
+}
+.skeleton-page i:first-child {
+  width: 38%;
+  height: 20px;
+}
+.skeleton-page i:nth-child(3n) {
+  width: 72%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-page {
+    animation: veil 0.2s 0.12s ease-out both;
+  }
+  .skeleton i,
+  .skeleton-page i {
+    animation: sheen 1.3s linear infinite;
+  }
+  .login > .card {
+    animation: rise 0.4s var(--ease);
+  }
+}
+@keyframes sheen {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
   }
 }

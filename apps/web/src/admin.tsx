@@ -1,7 +1,7 @@
-import { Entrance } from './entrance'
+import { toTop } from './turn'
 import { branchNames } from '@ara/core/catalog'
 import { available, stock, key, canMonitor, personas, type Role } from '@ara/core/domain'
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { unreadChats } from '@ara/core/messaging'
 import {
   groupOf,
@@ -320,16 +320,9 @@ export function Badge({ id, count, unit = 'menunggu' }: { id: string; count: num
   )
 }
 
-export function ProfileMenu({
-  night,
-  toggle,
-  leave,
-}: {
-  night: boolean
-  toggle: () => void
-  leave: () => void
-}) {
-  const { a } = useScreen()
+/** Satu pintu untuk akun dan keluar. Tema ikut masuk ke sini hanya di layar HP. */
+export function ProfileMenu({ night, toggle }: { night?: boolean; toggle?: () => void }) {
+  const { a, go, leave } = useScreen()
   const { open } = useSite()
   const popup = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -345,9 +338,14 @@ export function ProfileMenu({
         className="d20-profile"
         onBeforeToggle={(e) => {
           if (e.newState === 'open') {
-            const box = trigger.current!.getBoundingClientRect()
-            e.currentTarget.style.top = box.bottom + 6 + 'px'
-            e.currentTarget.style.right = Math.max(12, innerWidth - box.right) + 'px'
+            const box = trigger.current!.getBoundingClientRect(),
+              { style } = e.currentTarget
+            // Di kaki sidebar menunya membuka ke atas, di kepala halaman ke bawah.
+            const low = box.top > innerHeight / 2
+            style.top = low ? 'auto' : box.bottom + 6 + 'px'
+            style.bottom = low ? innerHeight - box.top + 6 + 'px' : 'auto'
+            style.left = low ? Math.max(12, box.left) + 'px' : 'auto'
+            style.right = low ? 'auto' : Math.max(12, innerWidth - box.right) + 'px'
           }
         }}
       >
@@ -355,7 +353,16 @@ export function ProfileMenu({
           {a.name}
           {!!a.role && <small>{personas[a.role]}</small>}
         </strong>
-        <button aria-label="Ganti tema" role="switch" aria-checked={night} onClick={toggle}>
+        <button
+          onClick={() => {
+            popup.current?.hidePopover()
+            go('account')
+          }}
+        >
+          <Icon name="UserRound" />
+          Akun
+        </button>
+        {toggle && <button aria-label="Ganti tema" role="switch" aria-checked={night} onClick={toggle}>
           <svg
             aria-hidden="true"
             width="19"
@@ -369,7 +376,7 @@ export function ProfileMenu({
           </svg>
           Tema gelap
           <span className="d20-switch" />
-        </button>
+        </button>}
         <button
           onClick={() => {
             popup.current?.hidePopover()
@@ -382,7 +389,7 @@ export function ProfileMenu({
         <button
           onClick={() => {
             popup.current?.hidePopover()
-            leave()
+            void leave()
           }}
         >
           <Icon name="LogOut" />
@@ -521,6 +528,39 @@ export function ActionTray({ open, close }: { open: boolean; close: () => void }
   )
 }
 
+/** Ujung halaman. Halaman panjang menawarkan jalan kembali ke atas. */
+export function PageEnd() {
+  const end = useRef<HTMLElement>(null)
+  const [long, set] = useState(false)
+  useEffect(() => {
+    const page = end.current!.parentElement!
+    const measure = () => set(page.offsetHeight > innerHeight * 1.8)
+    const observer = new ResizeObserver(measure)
+    observer.observe(page)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [])
+  return (
+    <footer ref={end}>
+      {long && (
+        <button
+          className="btn to-top"
+          onClick={() => {
+            toTop()
+            document.getElementById('main')?.focus({ preventScroll: true })
+          }}
+        >
+          <Icon name="ChevronDown" size={16} />
+          Ke atas
+        </button>
+      )}
+      ARASS &amp; Co
+    </footer>
+  )
+}
 export function BottomItem({
   path,
   count,
@@ -634,14 +674,14 @@ export function ModuleHome() {
             ]
   return (
     <>
-      <Entrance as="dl" className="module-stats">
+      <dl className="module-stats">
         {summary.map(([label, value]) => (
           <div key={label}>
             <dt>{label}</dt>
             <dd>{value}</dd>
           </div>
         ))}
-      </Entrance>
+      </dl>
       <ModuleLinks />
       {p === 'members' && permittedPage(a, 'newInvite') && (
         <button className="primary module-action" onClick={() => go('newInvite')}>
@@ -654,7 +694,7 @@ export function ModuleHome() {
         </button>
       )}
       {p === 'inventory' && (
-        <Entrance as="section" className="module-alerts">
+        <section className="module-alerts">
           <h2>Stok menipis</h2>
           {low.length ? (
             low.map((g) => (
@@ -670,7 +710,7 @@ export function ModuleHome() {
           ) : (
             <p>Semua produk memenuhi batas stok.</p>
           )}
-        </Entrance>
+        </section>
       )}
     </>
   )

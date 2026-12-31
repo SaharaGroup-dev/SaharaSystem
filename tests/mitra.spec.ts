@@ -1,4 +1,4 @@
-import { test, expect, buka } from './sesi'
+import { test, expect, buka, buatSandi, orangLain, surat } from './sesi'
 
 test('D23 · urutan Mitra dan pencarian berdasarkan tugas', async ({ page }) => {
   await buka(page, 0, 'all')
@@ -84,6 +84,7 @@ test('D23 · temukan agen yang tertutup filter setelah muat ulang', async ({ pag
   else await page.getByRole('button', { name: 'Hierarki' }).click()
   await expect(result).toContainText('Di bawah')
   await result.click()
+  await page.getByRole('button', { name: 'Buka profil', exact: true }).click()
   await expect(page.locator('main h1')).toHaveText('Profil mitra')
   await page.goBack()
   await expect(q).toHaveValue('Dimas Putra')
@@ -109,4 +110,37 @@ test('D23 · pengajuan, tinjauan dan riwayat', async ({ page }) => {
   await page.getByRole('button', { name: 'Selesai', exact: true }).click()
   await page.reload()
   await expect(page.getByRole('button', { name: /Calon Uji.*Ditolak/ })).toBeVisible()
+})
+
+test('D33 · Admin menambah cabang sampai Kepala Cabang bisa masuk', async ({ page, browser }) => {
+  await buka(page, 0, 'members?tab=0')
+  await page.getByRole('button', { name: 'Tambah cabang' }).click()
+  const form = page.getByRole('dialog')
+  await form.getByLabel('Nama cabang').fill('Denpasar')
+  await form.getByLabel('Alamat cabang').fill('Jl. Teuku Umar 10, Denpasar')
+  await form.getByLabel('Nama Kepala Cabang').fill('Kepala Denpasar')
+  await form.getByLabel('Nomor WhatsApp').fill('0812000')
+  await form.getByLabel('Email').fill('denpasar@example.test')
+  await form.getByRole('button', { name: 'Buat cabang' }).click()
+  await expect(form.getByText('Periksa nomor HP. Contoh: 0812 3456 7890.').first()).toBeVisible()
+  // Isian yang sudah benar tidak hilang saat ditolak.
+  await expect(form.getByLabel('Nama cabang')).toHaveValue('Denpasar')
+  await form.getByLabel('Nomor WhatsApp').fill('081277778888')
+  await form.getByRole('button', { name: 'Buat cabang' }).click()
+  await expect(page).toHaveURL(/\/app\/member\/\d+/)
+  await expect(page.locator('main')).toContainText('Kepala Denpasar')
+
+  await buka(page, 0, 'members?tab=0')
+  await expect(page.getByRole('region', { name: 'Daftar cabang' })).toContainText('Denpasar')
+
+  let link: string | undefined
+  await expect.poll(async () => (link = (await surat('denpasar@example.test'))?.action?.path)).toBeTruthy()
+  const kepala = await orangLain(browser)
+  await kepala.goto(link!)
+  await buatSandi(kepala, 'sandi-kepala-baru')
+  await expect(kepala).toHaveURL('/app/home')
+  await expect(kepala.locator('h1')).toContainText('Kepala')
+  // Selain Admin tidak mendapat tombolnya.
+  await buka(page, 1, 'members')
+  await expect(page.getByRole('button', { name: 'Tambah cabang' })).toHaveCount(0)
 })

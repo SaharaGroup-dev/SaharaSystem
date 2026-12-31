@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import './chat.css'
 import { currency, ensure, fmt, personas, type Account, type Message } from '@ara/core/domain'
-import { Entrance } from './entrance'
 import { run as command } from './server'
 import {
   awaiting,
@@ -568,7 +567,7 @@ export function Communication() {
               </select>
             </label>
           </details>
-          <Entrance as="div" className="chat-list">
+          <div className="chat-list">
             {list.map((x) => {
               const last = recent.get(x.id),
                 fresh = unreadChat(s, a, x.id)
@@ -601,9 +600,9 @@ export function Communication() {
               )
             })}
             {!list.length && <Empty kind={reply === 'belum' ? 'none' : 'search'}>{reply === 'belum' ? 'Semua pesan sudah dibalas.' : 'Tidak ada mitra yang cocok.'}</Empty>}
-          </Entrance>
+          </div>
         </div>
-        <Entrance as="section" className="conversation">
+        <section className="conversation">
           {target || compose || tab ? (
             <>
               <div className="chat-title">
@@ -643,7 +642,7 @@ export function Communication() {
               <p>Buka kontak mitra atau buat siaran untuk beberapa penerima.</p>
             </div>
           )}
-        </Entrance>
+        </section>
       </div>
     </>
   )

@@ -1,3 +1,5 @@
+import { Skeleton } from './turn'
+import { settled } from './member-panel'
 import { Accounts, ImportMembers } from './accounts-page'
 import { dateText } from './controls'
 import { auditChange, searchTrail } from '@ara/core/audit'
@@ -5,7 +7,6 @@ import { Packs } from './packs'
 import { VerifyLink } from './verifier'
 import { QrisSettings } from './payments'
 import { BankForm } from './readiness'
-import { Entrance } from './entrance'
 import { inviters } from '@ara/core/access'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Broadcast, Communication, PartnerChat } from './communication'
@@ -46,7 +47,7 @@ function Password() {
     // Cukup sekali saat halaman dibuka.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [a.id])
-  if (!now) return <p role="status">Memuat…</p>
+  if (!now) return <Skeleton cards={[3]} />
   return (
     <>
       <Form
@@ -76,7 +77,7 @@ function Password() {
   )
 }
 function Profile() {
-  const { s, a, p, run, go, show, leave } = useScreen()
+  const { s, a, p, run, go, show, compact, leave } = useScreen()
   if (p === 'account')
     return (
       <>
@@ -100,9 +101,12 @@ function Profile() {
           {[2, 3].includes(a.role) && <Row name="Ajukan perpindahan" to="move" />}
           <Row name="Notifikasi" to="alerts" />
         </Card>
-        <button className="btn" onClick={() => void leave()}>
-          Keluar
-        </button>
+        {compact && (
+          <button className="btn sign-out" onClick={() => void leave()}>
+            <Icon name="LogOut" size={18} />
+            Keluar
+          </button>
+        )}
       </>
     )
   if (p === 'access')
@@ -117,10 +121,7 @@ function Profile() {
             />
             <Row name="Nama" side={s.company} />
           </Card>
-          <Card title="Akses petugas">
-            <Row name="Admin Pusat" />
-            <Row name="Akses" side="Pengelola utama" />
-            <Row name="Pemulihan akun" side="Tautan sekali pakai melalui email" />
+          <Card title="Perusahaan">
             <button className="btn" onClick={() => go('settings')}>
               Pengaturan perusahaan
             </button>
@@ -558,7 +559,7 @@ function Team() {
   if (p === 'member' || p === 'user') {
     if (!target || !allowed(target)) return <Empty kind="denied">Akses ditolak.</Empty>
     const history = monitored(s, a, target)
-    const transactions = history.filter((o) => o.paid && o.stage !== 'Batal' && !(o.refund && !o.shipped))
+    const transactions = settled(s, a, target)
     const last = Math.max(0, ...transactions.map((o) => o.paid!))
     const children = s.accounts.filter(
       (x) =>
@@ -594,7 +595,7 @@ function Team() {
                 </button>
               </div>
             </Card>
-            <Entrance as="section" className="branch-summary">
+            <section className="branch-summary">
               {[
                 [
                   'Pembelian lunas',
@@ -609,7 +610,7 @@ function Team() {
                   <b>{value}</b>
                 </div>
               ))}
-            </Entrance>
+            </section>
           </>
         )}
         <Card title={a.role ? target.name : 'Akses & jaringan'}>

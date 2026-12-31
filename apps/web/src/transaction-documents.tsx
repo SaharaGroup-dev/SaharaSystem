@@ -275,8 +275,7 @@ function Preview({
       ref={dialog}
       className={
         'doc-sheet ' +
-        (data.receipt ? 'receipt-sheet' : 'invoice-sheet') +
-        (document.querySelector('.portal.handset') ? ' doc-mobile' : '')
+        (data.receipt ? 'receipt-sheet' : 'invoice-sheet')
       }
       aria-labelledby="document-title"
       onCancel={(e) => {

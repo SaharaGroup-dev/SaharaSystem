@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { FileInput } from './controls'
 import { personas, type Account } from '@ara/core/domain'
 import {
@@ -8,8 +8,9 @@ import {
   standing,
   type Standing,
 } from '@ara/core/accounts'
+import { useMember } from './member-panel'
 import { memberTemplate, readRows, saveFile } from './spreadsheet'
-import { Card, Chips, Download, Empty, Face, Field, Filter, Form, Icon, Link, Row, useFilter, useScreen } from './ui'
+import { Card, Download, Empty, Face, Field, Filter, Form, Icon, Link, Row, useFilter, useScreen } from './ui'
 
 const groups: Record<string, (x: Account) => boolean> = {
   Semua: () => true,
@@ -71,6 +72,7 @@ function Toggle({ id }: { id: number }) {
 
 export function Accounts() {
   const { s, a, go, show, compact } = useScreen()
+  const { current, select: pickMember, panel } = useMember()
   const [q, find] = useFilter('q'),
     [group, pick] = useFilter('role', 'Semua'),
     [state, narrow] = useFilter('state'),
@@ -85,13 +87,70 @@ export function Accounts() {
     .filter(groups[group] ?? groups.Semua!)
     .sort((x, y) => x.role - y.role || x.name.localeCompare(y.name, 'id'))
   const search = <Filter value={q} on={find} placeholder={compact ? 'Cari nama, HP, atau email' : 'Nama, username, HP, atau email'} />
-  const status = (
-    <select aria-label="Status akun" value={state} onChange={(e) => narrow(e.target.value)}>
-      <option value="">Semua status</option>
-      {states.map((x) => (
-        <option key={x}>{x}</option>
-      ))}
-    </select>
+  const trigger = useRef<HTMLButtonElement>(null)
+  const choice = (label: string, on: boolean, use: () => void, count?: number) => (
+    <button
+      key={label}
+      className="btn"
+      aria-pressed={on}
+      onClick={() => {
+        more(30)
+        use()
+      }}
+    >
+      {label}
+      {count !== undefined && ' · ' + count}
+    </button>
+  )
+  const used = [group !== 'Semua' && group, state].filter(Boolean)
+  const filter = (
+    <>
+      <button
+        ref={trigger}
+        className="square"
+        aria-label={used.length ? 'Filter aktif' : 'Filter'}
+        title="Filter"
+        data-on={!!used.length || undefined}
+        popoverTarget="account-filter"
+      >
+        <Icon name="ListFilter" size={19} />
+      </button>
+      <div
+        id="account-filter"
+        popover="auto"
+        className="filter-pop"
+        onBeforeToggle={(e) => {
+          if (e.newState !== 'open') return
+          const box = trigger.current!.getBoundingClientRect()
+          e.currentTarget.style.top = box.bottom + 6 + 'px'
+          e.currentTarget.style.right = Math.max(12, Math.min(innerWidth - box.right, innerWidth - 372)) + 'px'
+        }}
+      >
+        <h3>Peran</h3>
+        <div role="group" aria-label="Peran akun">
+          {Object.entries(groups).map(([name, test]) =>
+            choice(name, name === group, () => pick(name), matches.filter(test).length),
+          )}
+        </div>
+        <h3>Status</h3>
+        <div role="group" aria-label="Status akun">
+          {choice('Semua status', !state, () => narrow(''))}
+          {states.map((x) => choice(x, x === state, () => narrow(x)))}
+        </div>
+        {!!used.length && (
+          <button
+            className="link"
+            onClick={() => {
+              more(30)
+              pick('Semua')
+              narrow('')
+            }}
+          >
+            Hapus filter
+          </button>
+        )}
+      </div>
+    </>
   )
   const exported = (
     <Download
@@ -119,32 +178,28 @@ export function Accounts() {
   )
   return (
     <>
+      {panel}
       <div className="list-head accounts-head">
         <div className="head-row">
           {search}
-          {!compact && status}
+          {filter}
           {add}
         </div>
-        <Chips
-          label="Peran akun"
-          items={Object.entries(groups).map(([name, test]) => ({ name, count: matches.filter(test).length }))}
-          value={group}
-          on={(name) => {
-            more(30)
-            pick(name)
-          }}
-        />
       </div>
       <Card
-        title={list.length + ' akun'}
-        extra={compact ? status : exported}
+        title={[list.length + ' akun', ...used].join(' · ')}
+        extra={!compact && exported}
       >
         {list.slice(0, shown).map((x) => {
           const lock = lockedStatus(s, x),
             now = standing(x)
           return (
             <div className="account-line" key={x.id}>
-              <button className="account-open" onClick={() => go(x.role ? 'member/' + x.id : 'account')}>
+              <button
+                className="account-open"
+                aria-current={x.id === current || undefined}
+                onClick={() => (x.role ? pickMember(x) : go('account'))}
+              >
                 <Face name={x.name} />
                 <span className="grow">
                   <strong>{x.name}</strong>

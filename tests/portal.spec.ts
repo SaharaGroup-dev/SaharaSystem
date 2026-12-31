@@ -9,12 +9,11 @@ async function adminBack(page: Page) {
   else await page.goBack()
 }
 async function changeTheme(page: Page) {
-  const profile = button(page, 'Menu profil')
-  if (await profile.isVisible()) {
-    await profile.click()
-    await page.getByRole('switch', { name: 'Ganti tema' }).click()
-    await page.keyboard.press('Escape')
-  } else await button(page, 'Ganti tema').click()
+  const direct = button(page, 'Ganti tema')
+  if (await direct.isVisible()) return void (await direct.click())
+  await button(page, 'Menu profil').click()
+  await page.getByRole('switch', { name: 'Ganti tema' }).click()
+  await page.keyboard.press('Escape')
 }
 const people = ['Admin Pusat', 'Kepala Cabang', 'Leader', 'Agen Terafiliasi', 'Agen Independen', 'Supplier', 'Pelanggan']
 /** Masuk sebagai akun contoh lain, mulai dari halaman pertamanya. */
@@ -246,7 +245,7 @@ test('U31 U41 · navigasi kembali dan filter per akun', async ({ page }) => {
   await expect(page.getByRole('searchbox')).toHaveValue('')
 })
 test('U54 · mode sempit dan kembali', async ({ page }) => {
-  if ((page.viewportSize()?.width ?? 0) > 899) await button(page, 'Mode HP').click()
+  if ((page.viewportSize()?.width ?? 0) > 899) await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: 'Semua Menu', exact: true }).first().click()
   await expect(page.locator('nav')).toHaveAttribute('inert', '')
   await button(page, 'Kembali').click()
@@ -599,7 +598,7 @@ for (const [id, [name, paths]] of pagesByRole.entries()) {
       }
     }
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    if ((page.viewportSize()?.width ?? 0) > 899) await button(page, 'Mode HP').click()
+    if ((page.viewportSize()?.width ?? 0) > 899) await page.setViewportSize({ width: 390, height: 844 })
     else await changeTheme(page)
     for (const path of routes) {
       await test.step(path, async () => {
@@ -818,6 +817,8 @@ test('U31 U35 U42 · direktori memisahkan agen baru dan mempertahankan filter pe
   await expect(page.getByText('5 agen', { exact: true })).toBeVisible()
   await expect(button(page, 'Berikutnya')).toHaveCount(0)
   await page.getByRole('button', { name: /Dimas Putra Agen/ }).click()
+  await page.getByRole('button', { name: 'Buka profil', exact: true }).click()
+  await expect(page.locator('main h1')).toHaveText('Profil mitra')
   await adminBack(page)
   if (test.info().project.name === 'hp') {
     await expect(page.locator('.active-criteria')).toContainText('Solo')
@@ -1004,7 +1005,7 @@ test('U14 U15 U16 U46 U58 · voucher setelah penerimaan, promo nonaktif, alokasi
 })
 test('U26 U27 U31 U41 · drawer, renungan, notifikasi pemasok dan bantuan pelanggan', async ({ page }) => {
   const dialog = page.getByRole('dialog')
-  if (test.info().project.name === 'desktop') await button(page, 'Mode HP').click()
+  if (test.info().project.name === 'desktop') await page.setViewportSize({ width: 390, height: 844 })
   await expect(button(page, 'Buka menu')).toHaveCount(0)
   await button(page, 'Semua Menu').click()
   await page.getByRole('searchbox').fill('Promo')
@@ -1137,7 +1138,7 @@ test('URL katalog pelanggan tetap privat saat menyegarkan keranjang', async ({ p
 })
 
 test('U54 · Kembali dari Semua Menu memulihkan posisi pintasan', async ({ page }) => {
-  if ((page.viewportSize()?.width ?? 0) > 899) await button(page, 'Mode HP').click()
+  if ((page.viewportSize()?.width ?? 0) > 899) await page.setViewportSize({ width: 390, height: 844 })
   const all = button(page, 'Semua Menu')
   await all.scrollIntoViewIfNeeded()
   await page.evaluate(() => window.scrollBy(0, -50))
@@ -1173,7 +1174,7 @@ test('Komunikasi pribadi memisahkan mitra, kirim langsung dan bukti baca', async
 })
 
 async function adminPhone(page: Page) {
-  if (test.info().project.name === 'desktop') await button(page, 'Mode HP').click()
+  if (test.info().project.name === 'desktop') await page.setViewportSize({ width: 390, height: 844 })
   await expect(button(page, 'Cepat')).toBeVisible()
 }
 test('D20 · beranda, profil ringkas dan pencarian menu tetap terlihat ketika digulir', async ({ page }) => {
@@ -1203,8 +1204,8 @@ test('D20 · beranda, profil ringkas dan pencarian menu tetap terlihat ketika di
   expect(order.every((y, i) => y >= 0 && (!i || y > order[i - 1]!))).toBeTruthy()
   await button(page, 'Menu profil').click()
   const profile = page.locator('#profile-short')
-  await expect(profile.locator('button')).toHaveText(['Tema gelap', 'Lihat web utama', 'Keluar'])
-  expect((await profile.boundingBox())!.height).toBeLessThan(250)
+  await expect(profile.locator('button')).toHaveText(['Akun', 'Tema gelap', 'Lihat web utama', 'Keluar'])
+  expect((await profile.boundingBox())!.height).toBeLessThan(300)
   await profile.getByRole('switch').click()
   await expect(page.locator('body')).toHaveClass(/night/)
   await page.keyboard.press('Escape')
@@ -1317,7 +1318,7 @@ test('D20 · notifikasi dan aktivitas, kategori pesanan, pencarian SKU dan tampi
   await category.selectOption('0')
   await expect(page).toHaveURL(/orders$/)
   await buka(page, 0, 'inventory')
-  if (test.info().project.name === 'hp') await button(page, 'Persediaan').click()
+  await button(page, 'Persediaan').click()
   const stock = page.locator('.stock-item')
   const search = page.getByPlaceholder('Cari SKU')
   await expect(button(page, 'Daftar')).toHaveAttribute('aria-pressed', 'true')

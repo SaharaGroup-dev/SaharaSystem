@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { intentKey } from '@ara/core/cart'
 import { ensure } from '@ara/core/domain'
-import { Entrance } from './entrance'
 import { preload } from './modules'
 import { Refused, ask, entered, tell } from './server'
 import { Brand, useSite } from './site'
@@ -25,7 +24,7 @@ export function Login() {
   const ordering = count > 0 && sessionStorage.getItem(intentKey) === '1'
   return (
     <main className="login">
-      <Entrance as="section" key={p} effect="hero" className="card">
+      <section key={p} className="card">
         <Brand />
         <h1>{title}</h1>
         {ordering && ['login', 'signup'].includes(p) && (
@@ -34,7 +33,7 @@ export function Login() {
           </p>
         )}
         <Body />
-      </Entrance>
+      </section>
       <button className="link login-home" onClick={() => open('')}>
         Kembali ke web utama
       </button>

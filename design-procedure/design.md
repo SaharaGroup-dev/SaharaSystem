@@ -22,11 +22,9 @@ Ikuti [D23](riwayat/keputusan.md) untuk urutan menu dan label pengajuan. Gunakan
 
 Ikuti [D24](riwayat/keputusan.md) untuk Admin Pusat. Hilangkan navigasi induk D23 dari halaman anak di HP. Gunakan pilihan setempat untuk status satu daftar, seperti Menunggu dan Selesai. Gunakan pemilih tampilan tunggal untuk Daftar atau Hierarki di HP. Pertahankan pencarian di Semua Menu dan nama induk sebagai konteks hasil.
 
-## D25 · Gerak
+## D33 · Gerak halaman
 
-Gunakan satu kelompok untuk judul, keterangan dan tindakan terkait. Pertahankan gerak pada sumbu Y sebesar 12 px atau 8 px di HP. Media mandiri memakai skala 0,98 ke 1. Gunakan opasitas 0 ke 1 dan cubic-bezier(0.22, 1, 0.36, 1). Judul utama masuk selama 0,8 detik saat halaman terbuka. Konten masuk selama 1 detik dengan jeda 0,1 detik sejak 15% terlihat, atau sejak menyentuh area pandang untuk kelompok yang lebih tinggi dari layar.
-
-Jangan menumpuk efek pada induk dan anak. Tampilkan satu koleksi sekaligus. Hanya 2–4 kartu atau visual yang menunjukkan urutan langkah boleh berselang 0,1 detik di desktop. HP mempertahankan jeda dasar saja. Lewati gerak saat preferensi pengurangan gerak aktif. Ikuti [D25](riwayat/keputusan.md).
+Pindah halaman memakai `turnPage` di `apps/web/src/turn.tsx`. Judul dan navigasi diam, kartu langsung di tempatnya, isinya berupa bilah skeleton 0,2 detik lalu memudar menjadi isi asli. Isi sudah bisa diklik sejak awal. Kembali dan pindah tab hanya memudar 0,15 detik. Data yang benar-benar masih dimuat memakai komponen `Skeleton`. Jangan menambah animasi masuk per kartu atau saat menggulir. Lewati semuanya saat preferensi pengurangan gerak aktif. Menggantikan [D25](riwayat/keputusan.md).
 
 ## D31 · Umpan balik tombol dan kendali
 

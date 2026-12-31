@@ -77,27 +77,6 @@ function stockLegs(m: Movement, account: 'persediaan' | 'karantina'): Leg[] {
     ['selisihStok', basis - value],
   ]
 }
-/** Transaksi contoh yang stok awalnya sudah termasuk, sehingga tidak punya mutasi sendiri. */
-function earlier(s: State, owner: number): Movement[] {
-  const has = (kind: MoveKind, ref: number) => s.moves.some((m) => m.owner === owner && m.kind === kind && m.ref === ref)
-  const list: Movement[] = []
-  const add = (kind: MoveKind, ref: number, product: number, qty: number, time: number, value: bigint) =>
-    list.push({ owner, product, qty, reason: '', time, kind, ref, value, basis: value })
-  for (const o of s.orders) {
-    const out = handover(o)
-    if (o.seller === owner && out && !has('jual', o.id))
-      for (const l of o.lines) add('jual', o.id, l.product, -l.qty, out, -l.cost * BigInt(l.qty))
-    if (o.buyer === owner && o.received && !has('beli', o.id))
-      for (const l of o.lines)
-        add('beli', o.id, l.product, l.qty, o.received, l.price * BigInt(l.qty) - l.discount)
-  }
-  if (!owner)
-    for (const p of s.purchases)
-      for (const h of p.history ?? [])
-        if (!p.events.includes(h.event))
-          add('po', p.id, s.supply[h.item ?? p.item]!.product, h.qty, h.at, h.unit * BigInt(h.qty))
-  return list
-}
 const titles: Record<MoveKind, string> = {
   jual: 'Biaya barang terjual',
   kembali: 'Barang kembali',
@@ -271,7 +250,7 @@ export function ledger(s: State, owner: number): Entry[] {
     ensure(rows.reduce((n, [, value]) => n + value, 0n) === 0n, 'Jurnal tidak seimbang: ' + title)
     list.push({ at, title, to, legs: rows.sort((a, b) => Number(b[1] > 0n) - Number(a[1] > 0n)) })
   }
-  const mine = [...earlier(s, owner), ...s.moves.filter((m) => m.owner === owner)],
+  const mine = s.moves.filter((m) => m.owner === owner),
     held = (s.holds ?? []).filter((m) => m.owner === owner)
   // Satu ayat per dokumen dan waktu, supaya nota dengan banyak barang tidak terpecah.
   const groups = new Map<string, { m: Movement; legs: Leg[] }>()

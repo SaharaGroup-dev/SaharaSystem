@@ -122,6 +122,24 @@ Keputusan teknis selama pengerjaan:
 - Berkas disimpan di database, bukan Vercel Blob, supaya satu cadangan memuat semuanya.
 - Segel struk ditandatangani server. Sertifikat per perangkat dihapus.
 - Sepuluh tabel login lama dihapus setelah isinya dicadangkan (D16).
-- Web utama berhenti di setiap bagian. Bagian yang lebih tinggi dari layar juga berhenti di ujung bawahnya. Pilihan mengurangi gerakan memakai gulir biasa.
+- Web utama bergulir halus dan melambat di dekat awal bagian, tanpa hentakan pindah. Ini menggantikan henti per bagian yang dinilai pemilik terlalu kaku. Pilihan mengurangi gerakan memakai gulir biasa.
+
+Keputusan pemilik setelah mencoba, 31 Desember 2026:
+
+- Keluar ada di menu foto profil. Di HP, tombol yang sama juga ada di paling bawah halaman Akun.
+- Di desktop, foto profil dan tombol tema berada di kaki sidebar yang selalu terlihat. Kanan atas hanya memuat lonceng.
+- Tombol pindah Mode HP dan Desktop dihapus. Tampilan mengikuti lebar layar.
+- Setiap orang di daftar dan bagan mitra menampilkan nama lalu jabatan. Tanda Baru berbentuk pil di pojok kanan.
+- Filter di Kelola akun memakai satu tombol ikon.
+- Berlaku untuk semua peran kecuali pemilik menyebut Admin Pusat saja.
+- Pindah halaman memakai skeleton singkat di letak isi yang sebenarnya. Kembali dan pindah tab hanya memudar. Efek kartu muncul satu per satu (D25) dicabut.
+- Tombol Kembali tampil di setiap halaman yang tidak punya baris menu, di desktop dan HP. Halaman menu utama tetap tanpa tombol itu.
+- Halaman panjang menawarkan Ke atas di ujungnya. Menu aktif yang diklik lagi juga kembali ke atas. Sidebar dan lembar yang mentok tidak menggerakkan halaman di belakangnya.
+- Minus pada jumlah satu menghapus barang, di POS dan di keranjang belanja.
+- Kartu produk di kasir HP memuat tombol kurangi, jadi jumlah bisa diturunkan tanpa membuka keranjang.
+- Mitra yang diklik menampilkan ringkasan: panel kanan di desktop, lembar dari bawah di HP. Isinya data orang itu saja, dengan Buka profil di paling bawah. Berlaku untuk Admin, Kepala Cabang, dan Leader. Leader tetap tidak melihat nominal dan nomor HP.
+- Harga per role menjadi kartu sendiri di rincian produk.
+- Formulir promo (Admin) menampilkan catatan voucher sesuai penerima. Voucher cabang hanya terbit untuk pembelian Leader dan Agen Terafiliasi, karena Agen Independen dan Pelanggan membeli langsung dari Pusat.
+- Momen parfum yang memakai parfum sama tetap berganti foto dan kalimat. Zoom pelan hanya pada tiga foto.
 
 [Status D33](../../planning/BackendD33/STATUS.md).

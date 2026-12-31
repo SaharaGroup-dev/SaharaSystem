@@ -30,9 +30,9 @@ Periksa tiga tujuan di kedua ukuran, pencarian sinonim, pintasan lama, dua jenis
 
 Verifikasi 12 ikon dan pintasan Beranda. Cari 49 nama lama, periksa tujuan dan pemulihan kata kunci. Uji Kembali dari ikon induk, sidebar, Cepat serta dari hasil pencarian. Uji peran dan afiliasi, status PO, mutasi stok, biaya saat periode lama dipilih, ekspor, dan tampilan di kedua sisi breakpoint 899/900. Lihat [hasil D24](../../.agents/planning/MenuIndukAdmin/D24.md).
 
-## D25 · Gerak halaman
+## D33 · Gerak halaman
 
-Jalankan tests/motion.spec.ts. Periksa waktu dan keyframe di browser, ambang visibilitas, gerak satu kali, ganti preferensi di tengah animasi, fokus keyboard, cetak, klik cepat, perpindahan Mode HP dan tautan produk setelah menggulir. Bandingkan kondisi diam dengan sampel sebelum perubahan. [Bukti D25](../../.agents/planning/MotionD25/STATUS.md).
+Jalankan tests/motion.spec.ts. Periksa skeleton saat membuka halaman, klik yang tidak terhalang, Kembali tanpa skeleton, preferensi pengurangan gerak, tombol Ke atas, dan tombol Kembali di setiap peran.
 
 ## D31 · Tekan, kendali, dan akun
 

@@ -46,7 +46,7 @@ Semua Menu menampilkan 12 tujuan. Cari tugas untuk membuka halaman spesifik, ter
 
 ## D25 · 31 Desember 2026 · Gerak halaman
 
-DISETUJUI. Persetujuan penggunaan Motion for React melanjutkan spesifikasi gerak pemilik di aplikasi mandiri. Menggantikan efek masuk serentak 0,26 detik pada kartu. Judul dan sapaan masuk saat halaman dibuka. Kelompok konten menunggu area pandang masing-masing. Efek interaksi D20–D24 tetap terpisah dari animasi masuk. [Cakupan, hasil dan pemulihan](../../.agents/planning/MotionD25/STATUS.md).
+DIGANTIKAN oleh D33 (skeleton) atas permintaan pemilik. Persetujuan penggunaan Motion for React melanjutkan spesifikasi gerak pemilik di aplikasi mandiri. Menggantikan efek masuk serentak 0,26 detik pada kartu. Judul dan sapaan masuk saat halaman dibuka. Kelompok konten menunggu area pandang masing-masing. Efek interaksi D20–D24 tetap terpisah dari animasi masuk. [Cakupan, hasil dan pemulihan](../../.agents/planning/MotionD25/STATUS.md).
 
 ## D27 · Kasir dan Mitra
 

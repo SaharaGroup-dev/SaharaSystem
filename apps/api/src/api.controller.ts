@@ -5,7 +5,6 @@ import { decode, encode } from '@ara/core/codec'
 import { ensure } from '@ara/core/domain'
 import { storefront } from '@ara/core/view'
 import * as access from './server/access'
-import { environment } from './server/config'
 import * as data from './server/data'
 import { query, type Row } from './server/db'
 import * as files from './server/files'
@@ -52,7 +51,7 @@ export class ApiController {
   }
   @Get('public/pengaturan')
   options() {
-    return { google: google.googleReady(), uji: environment() === 'uji' }
+    return { google: google.googleReady() }
   }
   @Post('public/mitra')
   @HttpCode(200)

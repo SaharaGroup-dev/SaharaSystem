@@ -1,7 +1,6 @@
 import { PrinterChip } from './local-printer'
 import { CashDesk, useOnline, useShiftSheet } from './cash-desk'
-import { Entrance } from './entrance'
-import { run as command, sellOffline, Unreachable } from './server'
+import { current, run as command, sellOffline, Unreachable } from './server'
 import type { CommandInput } from '@ara/core/commands'
 import { useState } from 'react'
 import {
@@ -85,6 +84,9 @@ export function Register() {
     }
   }
   const quantity = (id: number, qty: number) => void save(() => command('pos.till', { id, qty }), '', panel)
+  /** Hitung dari jumlah terbaru, bukan dari gambar terakhir, supaya ketukan cepat tidak ada yang hilang. */
+  const tap = (id: number, by: 1 | -1) =>
+    quantity(id, Math.max(0, (current().s.accounts[a.id]?.till[id]?.qty ?? 0) + by))
   async function resume(id: number, mode: CommandInput<'pos.take'>['mode']) {
     const done = await save(
       () => command('pos.take', { id, mode }),
@@ -168,8 +170,8 @@ export function Register() {
                 <div className="pos-step">
                   <button
                     aria-label={'Kurangi ' + g?.name}
-                    disabled={x.qty <= 1 || a.tillInvalid?.[+k] !== undefined}
-                    onClick={() => quantity(+k, x.qty - 1)}
+                    disabled={a.tillInvalid?.[+k] !== undefined}
+                    onClick={() => tap(+k, -1)}
                   >
                     −
                   </button>
@@ -199,7 +201,7 @@ export function Register() {
                   <button
                     aria-label={'Tambah satu ' + g?.name}
                     disabled={x.qty >= left || a.tillInvalid?.[+k] !== undefined}
-                    onClick={() => quantity(+k, x.qty + 1)}
+                    onClick={() => tap(+k, 1)}
                   >
                     +
                   </button>
@@ -497,7 +499,7 @@ export function Register() {
   return (
     <>
       {!compact && (
-        <Entrance as="div" className="spread pos-head">
+        <div className="spread pos-head">
           <h2>{p === 'pos' ? 'Kasir' : 'POS'}</h2>
           <div className="inline">
             <button className="btn" onClick={() => change('held')}>
@@ -506,7 +508,7 @@ export function Register() {
             {verify}
             <Link to="history">Riwayat</Link>
           </div>
-        </Entrance>
+        </div>
       )}
       {!panel && error && step === 'pilih' && <p role="alert">{error}</p>}
       <div className="desk-tools">
@@ -546,34 +548,47 @@ export function Register() {
             value={category}
             on={select}
           />
-          <Entrance as="div" className="pos-grid">
+          <div className="pos-grid">
             {filtered.map((g) => {
               const left = available(s, a.id, g.id)
               const empty = left <= 0 && !!a.role
+              const chosen = a.till[g.id]?.qty
               return (
-                <button
-                  key={g.id}
-                  className="card"
-                  data-empty={empty || undefined}
-                  aria-label={(empty ? 'Belanja stok ' : 'Tambah ') + g.name}
-                  disabled={(left <= 0 && !empty) || !price(g, 0) || a.tillInvalid?.[g.id] !== undefined}
-                  onClick={() => (empty ? restock(g.id) : quantity(g.id, (a.till[g.id]?.qty ?? 0) + 1))}
-                >
-                  <img src={g.photo} alt="" />
-                  <strong>{g.name}</strong>
-                  <b>{currency(price(g, 0))}</b>
-                  <small>
-                    {left > 0 ? left + ' tersedia' : empty ? 'Stok habis · Belanja stok' : 'Stok habis'}
-                  </small>
-                  {!!a.till[g.id] && (
-                    <span key={a.till[g.id]!.qty} className="pos-in-cart" aria-hidden="true">
-                      {a.till[g.id]!.qty}
-                    </span>
+                <div className="pos-tile" key={g.id}>
+                  <button
+                    className="card"
+                    data-empty={empty || undefined}
+                    aria-label={(empty ? 'Belanja stok ' : 'Tambah ') + g.name}
+                    disabled={(left <= 0 && !empty) || !price(g, 0) || a.tillInvalid?.[g.id] !== undefined}
+                    onClick={() => (empty ? restock(g.id) : tap(g.id, 1))}
+                  >
+                    <img src={g.photo} alt="" />
+                    <strong>{g.name}</strong>
+                    <b>{currency(price(g, 0))}</b>
+                    <small>
+                      {left > 0 ? left + ' tersedia' : empty ? 'Stok habis · Belanja stok' : 'Stok habis'}
+                    </small>
+                    {!!chosen && (
+                      <span key={chosen} className="pos-in-cart" aria-hidden="true">
+                        {chosen}
+                      </span>
+                    )}
+                  </button>
+                  {/* Di layar lebar tombol ini sudah ada di keranjang sebelahnya. */}
+                  {compact && !!chosen && (
+                    <button
+                      className="pos-less"
+                      aria-label={'Kurangi ' + g.name}
+                      disabled={a.tillInvalid?.[g.id] !== undefined}
+                      onClick={() => tap(g.id, -1)}
+                    >
+                      −
+                    </button>
                   )}
-                </button>
+                </div>
               )
             })}
-          </Entrance>
+          </div>
           {!filtered.length && <Empty kind="search">Produk tidak ditemukan.</Empty>}
         </section>
         <section className="card pos-side">

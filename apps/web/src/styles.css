@@ -80,11 +80,6 @@ button {
   border: 0;
   text-align: left;
 }
-@media (prefers-reduced-motion: no-preference) {
-  [data-waiting] {
-    opacity: 0;
-  }
-}
 button:disabled {
   opacity: 0.55;
   cursor: default;
@@ -199,9 +194,7 @@ aside > small {
   margin: -12px 10px 8px;
 }
 .navline,
-.foot,
 .navline > button,
-.foot > button,
 .inline,
 .spread,
 .identity,
@@ -218,8 +211,7 @@ header,
   font-size: 13px;
   min-height: 42px;
 }
-.navline > button,
-.foot > button {
+.navline > button {
   justify-content: flex-start;
   padding: 8px 12px;
   gap: 11px;
@@ -230,8 +222,7 @@ header,
 .navline > button:first-child {
   flex: 1;
 }
-.navline svg,
-.foot svg {
+.navline svg {
   color: var(--muted);
 }
 .navline:has([aria-current]),
@@ -248,7 +239,6 @@ nav button[aria-current] {
 .navline:not(:has([aria-current])):hover,
 .sub:hover,
 .row:is(button):hover,
-.foot button:hover,
 .tabs button:hover,
 .btn:hover,
 .square:hover {
@@ -267,35 +257,6 @@ nav button[aria-current] {
   border-top: 1px solid var(--line);
   padding-top: 10px;
   margin-top: 6px;
-}
-.foot {
-  margin-top: auto;
-  flex-direction: column;
-  align-items: stretch;
-  padding-top: 12px;
-  gap: 4px;
-}
-button.role {
-  background: var(--tint);
-  color: var(--accent);
-  border-radius: 6px;
-  min-height: 43px;
-  gap: 8px;
-  justify-content: center;
-  font-weight: 650;
-  padding: 8px 13px;
-}
-.role svg {
-  color: inherit;
-}
-.role:hover {
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-.foot button:last-child {
-  border-top: 1px solid var(--line);
-  padding: 16px 8px 0;
-  margin-top: 10px;
-  gap: 6px;
 }
 .face {
   width: 36px;
@@ -800,16 +761,6 @@ dialog::backdrop {
   margin: 12px auto;
   border-radius: 10px;
 }
-.handset {
-  max-width: 390px;
-  margin: auto;
-  box-shadow: 0 0 0 1px var(--line);
-}
-.desktop-mode {
-  position: fixed;
-  right: 16px;
-  top: 20px;
-}
 @keyframes enter {
   from {
     opacity: 0;
@@ -856,9 +807,6 @@ dialog::backdrop {
   }
   .identity {
     gap: 6px;
-  }
-  .identity button:has(.face) {
-    display: none;
   }
   .identity small {
     font-size: 11px;
@@ -965,9 +913,6 @@ dialog::backdrop {
   .lower {
     transform: translateY(110%);
   }
-  .handset nav {
-    max-width: 390px;
-  }
 }
 @container portal (max-width:365px) {
   .page {
@@ -994,11 +939,6 @@ dialog::backdrop {
   }
   .columns select {
     max-width: 145px;
-  }
-}
-@media (max-width: 899px) {
-  .desktop-mode {
-    display: none;
   }
 }
 @media (max-width: 640px) {
@@ -1661,9 +1601,6 @@ main[data-view='finance'] .card:has(.thumb) {
 .mobile-origin {
   display: none;
 }
-.handset .mobile-origin {
-  display: inline;
-}
 @media (max-width: 899px) {
   .mobile-origin {
     display: inline;
@@ -1752,6 +1689,29 @@ main[data-view='finance'] .card:has(.thumb) {
   padding: 12px;
   text-align: left;
   margin: 0;
+}
+.pos-tile {
+  position: relative;
+  display: grid;
+}
+.pos-tile .pos-less {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--accent);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 22px;
+  line-height: 1;
+}
+.pos-tile:has(.pos-less) .card small {
+  padding-inline-end: 48px;
 }
 .pos-grid img {
   width: 100%;

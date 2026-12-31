@@ -145,7 +145,7 @@ body.night.public {
   border-radius: 6px;
   font-weight: 560;
 }
-.store-head > div > button:not(.role):hover {
+.store-head > div > button:hover {
   background: var(--tint);
 }
 .store-head [aria-current] {
@@ -177,12 +177,12 @@ body.night.public {
 }
 /* Foto dan keterangan berdampingan, jadi harga dan tombol beli langsung terlihat. */
 @media (min-width: 900px) {
-  .portal:not(.handset) .detail-product {
+  .portal .detail-product {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     gap: 32px;
     align-items: start;
   }
-  .portal:not(.handset) .detail-product .product-photo {
+  .portal .detail-product .product-photo {
     width: 100%;
     margin: 0;
     object-fit: cover;

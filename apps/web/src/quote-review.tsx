@@ -1,3 +1,4 @@
+import { Skeleton } from './turn'
 import { useEffect, useState } from 'react'
 import { ask, tell } from './server'
 import { useScreen } from './ui'
@@ -28,7 +29,7 @@ export function QuoteReview() {
     // Cukup sekali saat lembar dibuka.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  if (!list) return <p role="status">Memuat…</p>
+  if (!list) return <Skeleton cards={[3]} />
   async function mark(item: Item) {
     try {
       await tell('renungan/semua', { id: item.id, tampil: !item.tampil })

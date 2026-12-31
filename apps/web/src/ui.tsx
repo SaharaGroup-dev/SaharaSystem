@@ -1,5 +1,4 @@
 import './catalog.css'
-import { Entrance } from './entrance'
 import {
   createContext,
   createElement,
@@ -92,6 +91,7 @@ export function Row({
   img,
   to,
   on,
+  current,
 }: {
   avatar?: string
   name: ReactNode
@@ -101,6 +101,7 @@ export function Row({
   img?: string
   to?: string
   on?: () => void
+  current?: boolean
 }) {
   const { go } = useScreen()
   const inner = (
@@ -117,7 +118,7 @@ export function Row({
     </>
   )
   return on || to ? (
-    <button className="row" onClick={on ?? (() => go(to!))}>
+    <button className="row" aria-current={current || undefined} onClick={on ?? (() => go(to!))}>
       {inner}
     </button>
   ) : (
@@ -128,15 +129,13 @@ export function Card({
   title,
   children,
   extra,
-  navigation,
 }: {
-  navigation?: boolean
   title?: ReactNode
   children: ReactNode
   extra?: ReactNode
 }) {
   return (
-    <Entrance as="section" className="card" data-navigation={navigation || undefined}>
+    <section className="card">
       {(title || extra) && (
         <div className="spread">
           <h2>{title}</h2>
@@ -144,7 +143,7 @@ export function Card({
         </div>
       )}
       {children}
-    </Entrance>
+    </section>
   )
 }
 export function Link({
@@ -240,10 +239,10 @@ export function Empty({
   children?: ReactNode
 }) {
   return (
-    <Entrance as="div" className="empty" data-kind={kind}>
+    <div className="empty" data-kind={kind}>
       <Icon name={emptyIcons[kind]} size={24} />
       {children}
-    </Entrance>
+    </div>
   )
 }
 export function Modal({ panel, close }: { panel: Panel; close: () => void }) {

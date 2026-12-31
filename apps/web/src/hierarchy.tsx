@@ -1,92 +1,22 @@
 import { useState } from 'react'
 import { branchNames } from '@ara/core/catalog'
 import { canMonitor, personas, type Account } from '@ara/core/domain'
-import { choices, group, parent } from '@ara/core/placement'
-import { Face, Field, Form, Icon, useScreen, useFilter } from './ui'
+import { group, parent } from '@ara/core/placement'
+import { Marks, marks } from './member-panel'
+import { Face, Icon, useScreen, useFilter } from './ui'
 
-function Profile({ member }: { member: Account }) {
-  const { a, s, run, go } = useScreen()
-  const [path, set] = useState([member.id]),
-    [edit, toggle] = useState(false),
-    [index, choose] = useState(0)
-  const x = s.accounts[path.at(-1)!]!
-  if (!canMonitor(a, x)) return null
-  const previous = s.accounts[path.at(-2) ?? -1]
-  const options = a.role === 0 ? choices(s, x) : []
-  const current = options[index]
-  if (edit && current)
-    return (
-      <Form
-        submit="Simpan perubahan"
-        on={(d) =>
-          run(
-            'account.placement',
-            { id: x.id, epoch: x.epoch, role: x.role, title: current.title, impact: current.impact, reason: d.reason! },
-            'Penempatan diperbarui.',
-          )
-        }
-      >
-        <button type="button" className="link" onClick={() => toggle(false)}>
-          Kembali ke profil
-        </button>
-        <label>
-          Penugasan {x.name}
-          <select value={index} onChange={(e) => choose(Number(e.target.value))}>
-            {options.map((o, i) => (
-              <option key={i} value={i}>
-                {o.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p>{current.impact}</p>
-        <Field name="reason" label="Alasan perubahan" />
-      </Form>
-    )
-  const linked = s.accounts.filter(
-    (m) =>
-      m.id !== x.id &&
-      canMonitor(a, m) &&
-      !m.archived &&
-      (m.id === parent(x) || parent(m) === x.id || (x.role === 1 && m.role === 2 && m.branch === x.branch)) &&
-      m.role > 0 &&
-      m.role <= 4,
-  )
-  return (
-    <div className="org-profile">
-      {previous && (
-        <button className="link" onClick={() => set(path.slice(0, -1))}>
-          Kembali ke {previous.name}
-        </button>
-      )}
-      <h3>{x.name}</h3>
-      <p>
-        {personas[x.role]} · {group(x)}
-      </p>
-      {!!options.length && (
-        <button
-          className="primary"
-          onClick={() => {
-            choose(0)
-            toggle(true)
-          }}
-        >
-          Ubah jabatan / pindah
-        </button>
-      )}
-      {linked.map((m) => (
-        <button className="row" key={m.id} onClick={() => set([...path, m.id])}>
-          {m.name} · {personas[m.role]}
-        </button>
-      ))}
-      <button className="link" onClick={() => go('member/' + x.id)}>
-        Profil lengkap
-      </button>
-    </div>
-  )
-}
-export function Hierarchy({ members, chart }: { members: Account[]; chart: boolean }) {
-  const { s, a, show, go, compact: preview } = useScreen()
+export function Hierarchy({
+  members,
+  chart,
+  current,
+  select,
+}: {
+  members: Account[]
+  chart: boolean
+  current?: number
+  select: (x: Account) => void
+}) {
+  const { s, a, go, compact: preview } = useScreen()
   const compact = preview || window.matchMedia('(max-width:899px)').matches
   const [selected, pick] = useFilter(chart ? 'chart-scope' : 'network-scope')
   const [expanded, expand] = useState(!compact)
@@ -104,38 +34,27 @@ export function Hierarchy({ members, chart }: { members: Account[]; chart: boole
   const rows = scope.filter((x) => group(x) === active)
   function node(x: Account) {
     const promoted = x.role === 2 && x.inviter !== undefined && s.accounts[x.inviter]?.role === 2
-    const tags = [
-      x.archived ? 'Arsip' : x.active ? 'Aktif' : x.role === 1 ? 'Dikelola pusat' : 'Ditangguhkan',
-      x.verified === false && 'Belum buat sandi',
-      x.joined && Date.now() - x.joined < 604800000 && 'Baru',
+    const tags = marks(x).filter((tag) => tag !== 'Aktif')
+    const team = scope.filter((m) => m.role === 3 && m.branch === x.branch && parent(m) === x.id).length
+    const about = [
+      personas[x.role],
+      x.role === 2 && a.role !== 2 && team + ' agen',
       promoted && (a.role === 2 ? 'Sudah jadi Leader' : 'Binaan ' + s.accounts[x.inviter!]!.name),
-      x.restrictions?.some(
-        (r) =>
-          !r.revoked &&
-          r.from <= new Date().toISOString().slice(0, 10) &&
-          r.until >= new Date().toISOString().slice(0, 10),
-      ) && 'Sanksi aktif',
     ].filter(Boolean)
     return (
-      <button key={x.id} className="org-person" onClick={() => show('Profil mitra', <Profile member={x} />)}>
+      <button
+        key={x.id}
+        className="org-person"
+        aria-current={x.id === current || undefined}
+        onClick={() => select(x)}
+      >
         <Face name={x.name} />
         <span className="org-name">
-          <small>
-            {personas[x.role]}
-            {x.role === 2 && a.role !== 2
-              ? ' · ' +
-                scope.filter((m) => m.role === 3 && m.branch === x.branch && parent(m) === x.id).length +
-                ' agen'
-              : ''}
-          </small>
           <strong>{x.name}</strong>
-          <span className="org-tags">
-            {tags
-              .filter((tag) => tag !== 'Aktif')
-              .map((tag) => (
-                <small key={String(tag)}>{tag}</small>
-              ))}
-          </span>
+          <small>{about.join(' · ')}</small>
+        </span>
+        <span className="org-tags">
+          <Marks list={tags} />
         </span>
         <Icon name="ChevronRight" size={16} />
       </button>

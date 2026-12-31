@@ -435,8 +435,11 @@ export function PaymentTools({ o }: { o: Order }) {
       </section>
     )
   }
+  // Nota offline baru bisa diubah setelah server menerimanya.
+  const local = o.queue === 'pending' || o.queue === 'conflict'
   const canReturn =
     own &&
+    !local &&
     o.pos &&
     o.stage === 'Selesai' &&
     fresh &&
@@ -447,7 +450,7 @@ export function PaymentTools({ o }: { o: Order }) {
     </button>
   )
   if (own && o.pos && o.stage === 'Selesai' && (o.returnLog?.length || o.refunded)) return returning || null
-  if (own && o.pos && o.stage === 'Selesai')
+  if (own && o.pos && o.stage === 'Selesai' && !local)
     return (
       <div className="inline">
         {returning}

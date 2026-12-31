@@ -1,69 +1,83 @@
 /**
- * Gulir web utama yang berhenti di setiap bagian.
- * Satu ayunan roda atau trackpad dan satu tekan tombol berarti satu bagian.
- * Layar sentuh memakai titik henti bawaan browser lewat kelas `ar-stops` (landing.css).
+ * Gulir halus web utama. Halaman selalu mengikuti roda, trackpad, dan tombol tanpa ditahan.
+ * Setelah tangan berhenti, gerakannya melambat lembut ke bagian terdekat.
+ * Layar sentuh memakai gulir bawaan browser dengan henti yang ringan (landing.css).
  */
 export function installGlide(root: HTMLElement, media: MediaQueryList, visit: (hash: string) => void) {
   const listeners = new AbortController(),
     options = { signal: listeners.signal },
     page = document.documentElement,
     touch = matchMedia('(hover: none) and (pointer: coarse)'),
-    parts = [...root.querySelectorAll<HTMLElement>(':scope > section')]
-  let from = 0,
-    goal = 0,
+    parts = [...root.querySelectorAll<HTMLElement>(':scope > section')],
+    follow = 13,
+    rest = 5.5
+  let goal = 0,
     place = 0,
-    start = 0,
-    span = 0,
+    speed = 0,
+    pull = follow,
+    last = 0,
     loop = 0,
-    // Ayunan roda: waktu dan besar putaran terakhir, serta jumlah yang belum dipakai.
-    beat = 0,
-    force = 0,
-    sum = 0
+    way = 0,
+    settling = false,
+    idle = 0
   const stop = () => {
     cancelAnimationFrame(loop)
-    loop = 0
+    window.clearTimeout(idle)
+    loop = speed = 0
+    settling = false
   }
   const clamp = (to: number) => Math.round(Math.max(0, Math.min(to, page.scrollHeight - window.innerHeight)))
 
-  const isTall = (height: number) => height > window.innerHeight * 1.08
-
-  /** Atas setiap bagian. Bagian yang lebih tinggi dari layar mendapat henti tambahan sampai ujung bawahnya. */
-  function stops() {
-    const view = window.innerHeight,
-      list: number[] = []
-    for (const part of parts) {
+  /** Rentang diam setiap bagian. Bagian yang lebih tinggi dari layar boleh berhenti di mana saja di dalamnya. */
+  const ranges = () =>
+    parts.map((part) => {
       const box = part.getBoundingClientRect(),
-        top = window.scrollY + box.top,
-        rest = box.height - view
-      list.push(clamp(top))
-      if (!isTall(box.height)) continue
-      const steps = Math.ceil(rest / (view * 0.8))
-      for (let i = 1; i <= steps; i++) list.push(clamp(top + (rest * i) / steps))
-    }
-    return list
+        top = window.scrollY + box.top
+      return [clamp(top), clamp(top + Math.max(0, box.height - window.innerHeight))] as const
+    })
+  /** Tempat berhenti yang wajar untuk posisi `at`, searah dengan gerakan terakhir. */
+  function resting(at: number) {
+    const list = ranges()
+    if (list.some(([top, end]) => at >= top && at <= end)) return at
+    const before = list.filter(([, end]) => end < at).pop()?.[1] ?? 0,
+      after = list.find(([top]) => top > at)?.[0] ?? at,
+      enough = Math.min(50, (after - before) * 0.1)
+    if (way > 0) return at - before > enough ? after : before
+    return after - at > enough ? before : after
   }
-  function move(way: number) {
-    const list = stops(),
-      next = way > 0 ? list.find((y) => y > window.scrollY + 4) : list.filter((y) => y < window.scrollY - 4).pop()
-    if (next !== undefined) glide(next)
+  function settle() {
+    const to = resting(goal)
+    if (to !== goal || !settling) glide(to, rest)
+    settling = true
   }
+  // Pegas teredam: kecepatan selalu bersambung, jadi pergantian tujuan tidak pernah terasa menyentak.
   function step(now: number) {
     // Posisi berubah bukan karena kita, misalnya bilah gulir ditarik.
     if (Math.abs(window.scrollY - place) > 2) return stop()
-    // Waktu bingkai pertama bisa sedikit lebih awal daripada waktu klik.
-    const t = Math.min(Math.max(now - start, 0) / span, 1)
-    place = from + (goal - from) * (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)
+    const t = Math.min(Math.max(now - last, 0), 200) / 1000,
+      away = place - goal
+    last = now
+    // Tarikan dinaikkan bila perlu supaya tidak melewati tujuan lalu mundur.
+    const force = away && speed / -away > pull ? Math.min(speed / -away, 40) : pull,
+      drive = (speed + force * away) * t,
+      fade = Math.exp(-force * t)
+    speed = (speed - force * drive) * fade
+    place = goal + (away + drive) * fade
+    if (Math.abs(place - goal) < 0.4 && Math.abs(speed) < 8) {
+      place = goal
+      speed = 0
+    }
     window.scrollTo(0, place)
-    loop = t === 1 ? 0 : requestAnimationFrame(step)
+    loop = place === goal ? 0 : requestAnimationFrame(step)
   }
-  function glide(to: number) {
-    stop()
+  function glide(to: number, strength: number) {
     goal = clamp(to)
+    pull = strength
     if (media.matches) return window.scrollTo(0, goal)
-    from = place = window.scrollY
-    // Jarak jauh sedikit lebih lama, tetapi tidak pernah menunggu lama.
-    span = Math.min(700 + Math.abs(goal - from) * 0.18, 1300)
-    start = performance.now()
+    if (loop) return
+    place = window.scrollY
+    speed = 0
+    last = performance.now()
     loop = requestAnimationFrame(step)
   }
 
@@ -72,23 +86,18 @@ export function installGlide(root: HTMLElement, media: MediaQueryList, visit: (h
     (e) => {
       if (media.matches || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
       e.preventDefault()
-      const delta = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1),
-        size = Math.abs(delta),
-        pause = e.timeStamp - beat > 160
-      // Sisa dorongan trackpad selalu mengecil, jadi hanya jeda, putaran tetap, atau dorongan baru yang dihitung.
-      const fresh = pause || (size >= 80 && size === force) || (size >= 30 && size > force * 1.3)
-      if (pause || Math.sign(sum) !== Math.sign(delta)) sum = 0
-      beat = e.timeStamp
-      force = size
-      if (loop) {
-        sum = 0
-        return
-      }
-      if (!fresh && !sum) return
-      sum += delta
-      if (Math.abs(sum) < 30) return
-      sum = 0
-      move(delta)
+      const delta = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1)
+      if (!delta) return
+      const now = loop ? place : window.scrollY,
+        same = Math.sign(delta) === way
+      way = Math.sign(delta)
+      window.clearTimeout(idle)
+      idle = window.setTimeout(settle, 110)
+      // Sedang melambat ke bagian berikutnya: putaran searah melanjutkan, putaran balik langsung dituruti.
+      if (loop && settling && same && (goal - now - delta) * way > 0) return
+      const base = loop && !settling && same ? goal : now
+      settling = false
+      glide(base + delta, follow)
     },
     { ...options, passive: false },
   )
@@ -96,9 +105,9 @@ export function installGlide(root: HTMLElement, media: MediaQueryList, visit: (h
     'keydown',
     (e) => {
       const target = e.target as Element,
-        way = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key]
+        turn = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key]
       if (
-        !way ||
+        !turn ||
         media.matches ||
         e.defaultPrevented ||
         e.ctrlKey ||
@@ -109,7 +118,21 @@ export function installGlide(root: HTMLElement, media: MediaQueryList, visit: (h
       )
         return stop()
       e.preventDefault()
-      if (!loop) move(way)
+      if (loop && e.repeat) return
+      window.clearTimeout(idle)
+      way = turn
+      settling = true
+      const from = loop ? goal : window.scrollY,
+        list = ranges(),
+        read = window.innerHeight * 0.85,
+        inside = list.find(([top, end]) => from >= top - 2 && from <= end + 2),
+        edge = inside?.[turn > 0 ? 1 : 0]
+      // Di dalam bagian yang tinggi, baca dulu sampai ujungnya.
+      if (edge !== undefined && (edge - from) * turn > 2) glide(from + turn * Math.min(read, (edge - from) * turn), rest)
+      else {
+        const next = turn > 0 ? list.find(([top]) => top > from + 2)?.[0] : list.filter(([, end]) => end < from - 2).pop()?.[1]
+        if (next !== undefined) glide(next, rest)
+      }
     },
     options,
   )
@@ -125,23 +148,18 @@ export function installGlide(root: HTMLElement, media: MediaQueryList, visit: (h
       // Papan ketik melanjutkan dari bagian yang dituju, sama seperti tautan biasa.
       target.tabIndex = -1
       target.focus({ preventScroll: true })
-      // Titik henti bawaan akan melawan gerakan buatan, jadi layar sentuh memakai gerakan bawaan juga.
+      window.clearTimeout(idle)
+      settling = true
+      // Layar sentuh memakai gerakan bawaan supaya tidak berebut dengan henti bawaannya.
       if (touch.matches && !media.matches) target.scrollIntoView({ behavior: 'smooth' })
-      else glide(window.scrollY + target.getBoundingClientRect().top)
+      else glide(window.scrollY + target.getBoundingClientRect().top, rest)
     },
     options,
   )
   for (const kind of ['pointerdown', 'touchstart'] as const)
     window.addEventListener(kind, stop, { ...options, passive: true })
-  const mark = () => {
-      for (const part of parts) part.toggleAttribute('data-tall', isTall(part.offsetHeight))
-    },
-    sizes = new ResizeObserver(mark)
-  for (const part of parts) sizes.observe(part)
-  window.addEventListener('resize', mark, options)
   page.classList.add('ar-stops')
   return () => {
-    sizes.disconnect()
     page.classList.remove('ar-stops')
     listeners.abort()
     stop()

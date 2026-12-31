@@ -281,24 +281,9 @@
     gap: 8px;
   }
 }
-dialog.doc-sheet.doc-mobile {
-  width: min(390px, 100%);
-  margin: auto auto 0;
-  border-radius: 10px 10px 0 0;
-}
-.doc-mobile .paper {
-  padding: 18px;
-  font-size: 13px;
-}
-.doc-mobile .doc-preview {
-  padding: 12px;
-}
 @media (prefers-reduced-motion: no-preference) {
   .doc-options {
     animation: docSlide 0.2s ease-out;
-  }
-  dialog.doc-sheet.doc-mobile[open] {
-    animation: docSlide 0.25s ease-out;
   }
   @media (max-width: 899px) {
     dialog.doc-sheet[open] {

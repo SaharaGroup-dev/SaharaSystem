@@ -4,7 +4,6 @@ import { Notice } from './readiness'
 import { ProductPage } from './product-page'
 import { OrderPage } from './order-page'
 import { nextStep } from '@ara/core/orders'
-import { Entrance } from './entrance'
 import { SwitchView } from './admin'
 import { Register } from './pos'
 import { SharedDocument } from './transaction-documents'
@@ -107,13 +106,14 @@ function Catalog() {
       return (
         <section className="card">
           <div className="detail-product">
-            <Entrance as="img" effect="media" className="product-photo" src={g.photo} alt={g.name} />
-            <Entrance as="div" className="product-info">
+            <img className="product-photo" src={g.photo} alt={g.name} />
+            <div className="product-info">
               <h2>{g.name}</h2>
               <small>
                 {g.category} · {g.sku}
               </small>
               <Row name="Harga" side={<strong>{currency(price(g, a.role))}</strong>} />
+              {a.role < 5 && <Row name="Harga standar" side={<strong>{currency(g.prices[0]!)}</strong>} />}
               {g.story && (
                 <div className="story">
                   <p>{g.story.text}</p>
@@ -127,7 +127,6 @@ function Catalog() {
                   </dl>
                 </div>
               )}
-              {a.role < 5 && <Row name="Harga standar" side={<strong>{currency(g.prices[0]!)}</strong>} />}
               <Row
                 name="Ketersediaan"
                 side={<strong>{a.role === 6 ? (qty ? 'Tersedia' : 'Habis') : qty}</strong>}
@@ -141,31 +140,34 @@ function Catalog() {
                   Lihat keranjang
                 </Link>
               )}
-            </Entrance>
+            </div>
           </div>
         </section>
       )
     return (
+      <>
       <section className="card">
-        <Entrance as="div" className="spread">
+        <div className="spread">
           <h2>{g.name}</h2>
           <button className="btn" onClick={() => go('product?edit=' + g.id)}>
             Edit produk
           </button>
-        </Entrance>
-        <Entrance as="img" effect="media" className="product-photo" src={g.photo} alt={g.name} />
-        <Entrance as="div">
+        </div>
+        <img className="product-photo" src={g.photo} alt={g.name} />
+        <div>
           <Row name="SKU" side={g.sku} />
           <Row name="Kategori" side={g.category} />
           <Row name="Satuan" side={g.unit} />
           <Row name="Visibilitas" side={g.active ? 'Ditayangkan' : 'Draf'} />
           <Row name="Ambang cabang" side={g.limit + ' unit'} />
-          {tiers.map((t, i) => (
-            <Row key={t} name={t} side={currency(g.prices[i]!)} />
-          ))}
-          <Link to="products?tab=1">Riwayat harga</Link>
-        </Entrance>
+        </div>
       </section>
+      <Card title="Harga per role" extra={<Link to="products?tab=1">Riwayat harga</Link>}>
+        {tiers.map((t, i) => (
+          <Row key={t} name={t} side={<strong>{currency(g.prices[i]!)}</strong>} />
+        ))}
+      </Card>
+      </>
     )
   }
   const categories = ['Semua', ...new Set(s.goods.map((g) => g.category))]
@@ -189,7 +191,7 @@ function Catalog() {
             Tambah produk
           </button>
         </div>
-        <Entrance as="section" aria-label="Daftar produk" className={'product-collection ' + view}>
+        <section aria-label="Daftar produk" className={'product-collection ' + view}>
           {goods.map((g) => (
             <button className="product-entry" key={g.id} onClick={() => go('detail/' + g.id)}>
               <img alt="" src={g.photo} />
@@ -204,7 +206,7 @@ function Catalog() {
             </button>
           ))}
           {!goods.length && <Empty kind="search">Produk tidak ditemukan.</Empty>}
-        </Entrance>
+        </section>
       </>
     )
   const internal = a.role === 0
@@ -239,7 +241,7 @@ function Catalog() {
           )}
         </>
       )}
-      <Entrance as="div" className={'catalog' + (internal ? ' wholesale' : '')}>
+      <div className={'catalog' + (internal ? ' wholesale' : '')}>
         {goods.map((g) => {
           const n = available(s, owner, g.id)
           return (
@@ -266,7 +268,7 @@ function Catalog() {
           )
         })}
         {!goods.length && <Empty kind="search">Produk tidak ditemukan.</Empty>}
-      </Entrance>
+      </div>
       {count > 0 && (
         <button className="tray" onClick={() => go('basket')}>
           <span>Keranjang · {count}</span>
@@ -318,7 +320,7 @@ function Basket() {
               )}
             </span>
             <b>{currency(x.price * BigInt(x.qty))}</b>
-            {x.g.active && <Stepper name={x.g.name} value={x.qty} min={1} on={(n) => put([x.id], n)} />}
+            {x.g.active && <Stepper name={x.g.name} value={x.qty} on={(n) => put([x.id], n)} />}
             <button className="link" aria-label={'Hapus ' + x.g.name} onClick={() => put([x.id], 0)}>
               Hapus
             </button>

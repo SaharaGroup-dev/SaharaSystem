@@ -943,3 +943,9 @@ Rancangan penyimpanan dan perintah dicocokkan dengan kode serta skema
 Web utama berhenti per bagian (apps/web/src/landing), tabel login lama dihapus, vercel.json dan api/index.js, scripts/cadangan.mjs, uji beban tests/beban.mjs, panduan BackendD33/PASANG.md
 
 Uji toko 18 lulus di desktop dan HP, struk dan akun 21 lulus, core 147, API 24, uji beban p95 baca 254 ms dan simpan 981 ms, pemulihan cadangan 25 trigger
+
+## 2026-12-31T10:16:51.621Z · selesai
+
+Revisi halaman kerja semua peran: skeleton, Kembali, Ke atas, ringkasan mitra di panel kanan atau lembar HP, minus di kasir, harga per role terpisah, catatan voucher, tambah cabang, tinjauan keamanan
+
+147 aturan, 24 API, 132 desktop dan 131 HP lulus. Dua uji yang gagal dibetulkan dan diulang lulus

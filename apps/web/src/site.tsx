@@ -1,7 +1,9 @@
+import { Skeleton } from './turn'
 import { createContext, Fragment, useContext } from 'react'
 import { iconFor } from '@ara/core/navigation'
 import { countCart, guestLines, type GuestCart } from '@ara/core/cart'
 import { currency, personas, type Account } from '@ara/core/domain'
+import { ProfileMenu } from './admin'
 import { Icon, Stepper, useScreen } from './ui'
 
 /** Hubungan web utama dengan web kerja: siapa yang masuk, keranjangnya, dan pintu masuknya. */
@@ -63,8 +65,8 @@ const aisles = [
   ['account', 'Akun'],
 ] as const
 /** Kepala toko untuk pelanggan di layar lebar, pengganti sidebar kerja. */
-export function StoreHead({ page, leave, phone }: { page: string; leave: () => void; phone: () => void }) {
-  const { a, go } = useScreen()
+export function StoreHead({ page, visit }: { page: string; visit: (path: string) => void }) {
+  const { a } = useScreen()
   const { open } = useSite()
   const kinds = Object.keys(a.cart).length
   return (
@@ -79,7 +81,7 @@ export function StoreHead({ page, leave, phone }: { page: string; leave: () => v
             aria-label={label}
             aria-current={page === path ? 'page' : undefined}
             aria-describedby={path === 'basket' && kinds ? 'isi-keranjang' : undefined}
-            onClick={() => go(path)}
+            onClick={() => visit(path)}
           >
             <Icon name={iconFor(6, path)} size={18} />
             {label}
@@ -94,16 +96,7 @@ export function StoreHead({ page, leave, phone }: { page: string; leave: () => v
           </button>
         ))}
       </div>
-      <div>
-        <button onClick={phone}>
-          <Icon name="Smartphone" size={18} />
-          Mode HP
-        </button>
-        <button className="role" onClick={leave}>
-          <Icon name="LogOut" size={17} />
-          Keluar
-        </button>
-      </div>
+      <ProfileMenu />
     </header>
   )
 }
@@ -121,7 +114,7 @@ export function GuestBasket() {
       <main className="site-page" id="main" tabIndex={-1}>
         <h1>Keranjang</h1>
         {waiting ? (
-          <p role="status">Memuat…</p>
+          <Skeleton cards={[3]} />
         ) : !lines.length ? (
           <section className="card">
             <p>Keranjangmu masih kosong. Pilih dulu aroma yang paling cocok.</p>
@@ -142,7 +135,7 @@ export function GuestBasket() {
                   )}
                 </span>
                 <b>{currency(price * BigInt(qty))}</b>
-                <Stepper name={g.name} value={qty} min={1} max={999} on={(n) => put(g.id, n)} />
+                <Stepper name={g.name} value={qty} max={999} on={(n) => put(g.id, n)} />
                 <button className="link" aria-label={'Hapus ' + g.name} onClick={() => put(g.id, 0)}>
                   Hapus
                 </button>

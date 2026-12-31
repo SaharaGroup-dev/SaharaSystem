@@ -1,4 +1,5 @@
 import { useEffect, useState, type ComponentType } from 'react'
+import { Skeleton } from './turn'
 
 /** Modul besar dimuat terpisah. Kerangka dan halaman yang diminta tampil lebih dulu. */
 const sources = {
@@ -55,9 +56,7 @@ function part<K extends Name, P extends object>(
         </button>
       </div>
     ) : (
-      <div className="part-state" role="status">
-        Memuat…
-      </div>
+      <Skeleton />
     )
   }
 }

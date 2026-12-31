@@ -11,8 +11,12 @@
 | 4 · POS | Selesai |
 | 5 · Pembelian dan keuangan | Selesai. Belum disalin ke tabel 3.2 |
 | 6 · Mitra, pesan, kutipan | Selesai. Kutipan di produksi menunggu persetujuan |
-| 7 · Keamanan | Perlindungan terpasang. Tinjauan keamanan menyeluruh belum dilakukan |
+| 7 · Keamanan | Perlindungan terpasang. Tinjauan kode 31 Desember tidak menemukan celah tinggi atau sedang. Situs online belum diuji |
 | 8 · Rilis | Demo dibersihkan, cadangan, pemulihan, dan uji beban lulus di lokal |
+
+## Uji otomatis
+
+31 Desember 2026, versi terakhir. Aturan bisnis 147 lulus, API 24 lulus. Uji browser penuh: desktop 132 dan HP 131 lulus. Tiga kegagalan (dua uji) berasal dari pemeriksaannya sendiri, sudah dibetulkan, lalu lulus saat diulang. Enam dilewati karena khusus untuk ukuran layar lain.
 
 ## Uji beban
 

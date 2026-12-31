@@ -98,7 +98,7 @@ test('D26 · pemindahan agen, tampilan HP dan bagan gelap', async ({ page }) => 
   await page.getByLabel('Lingkup cabang').selectOption('Independen')
   await expect(agent).toBeVisible()
   if (test.info().project.name === 'desktop') {
-    await page.getByText('Mode HP', { exact: true }).click()
+    await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.getByLabel('Tampilan mitra')).toBeVisible()
   }
 })
@@ -172,4 +172,118 @@ test('D27 · koneksi Bluetooth lokal bertahan sampai kasir mencetak atau memutus
   })
   await expect(page.getByText('Cetak ke RPP02N Simulasi')).toHaveCount(0)
   await expect(page.getByText('Printer terputus.')).toBeVisible()
+})
+
+test('D33 · klik produk yang sama di kasir menambah jumlahnya', async ({ page }) => {
+  await buka(page, 1, 'pos')
+  const item = page.getByRole('button', { name: 'Tambah MATARA' })
+  await expect(item).toBeVisible()
+  // Lima ketukan tanpa jeda. Tidak satu pun boleh hilang.
+  await item.evaluate((el: HTMLElement) => {
+    for (let i = 0; i < 5; i++) el.click()
+  })
+  await expect(item.locator('.pos-in-cart')).toHaveText('5')
+  await item.click()
+  await expect(item.locator('.pos-in-cart')).toHaveText('6')
+  // Stoknya enam. Ketukan ketujuh ditolak dan jumlahnya tetap.
+  await item.click()
+  await expect(page.getByRole('alert').filter({ hasText: 'tersisa 6' })).toBeVisible()
+  // Angka yang sama tersimpan di server, bukan hanya di layar.
+  await page.waitForTimeout(500)
+  await page.reload()
+  await expect(item.locator('.pos-in-cart')).toHaveText('6')
+})
+
+test('D33 · minus di jumlah satu menghapus barang, di kasir dan di keranjang belanja', async ({ page }) => {
+  const minus = page.getByRole('button', { name: 'Kurangi MATARA' })
+  await buka(page, 1, 'pos')
+  const item = page.getByRole('button', { name: 'Tambah MATARA' })
+  await item.click()
+  await item.click()
+  await expect(item.locator('.pos-in-cart')).toHaveText('2')
+  if (test.info().project.name === 'hp') await page.getByRole('button', { name: 'Lihat Keranjang' }).click()
+  await minus.click()
+  await expect(page.getByLabel('Jumlah MATARA')).toHaveValue('1')
+  await minus.click()
+  await expect(minus).toHaveCount(0)
+  await expect(item.locator('.pos-in-cart')).toHaveCount(0)
+
+  await buka(page, 6, 'detail/0')
+  await page.getByRole('button', { name: 'Tambah ke keranjang' }).click()
+  await buka(page, 6, 'basket')
+  await minus.click()
+  await expect(page.locator('main')).toContainText('Keranjang masih kosong.')
+})
+
+test('D33 · mitra yang diklik tampil sebagai panel kanan atau lembar bawah', async ({ page }) => {
+  const phone = test.info().project.name === 'hp'
+  // Admin, Kepala Cabang, dan Leader memakai ringkasan yang sama.
+  for (const [who, path] of [[0, 'members?tab=3'], [1, 'team'], [2, 'team']] as const) {
+    await buka(page, who, path)
+    const row = page.locator('.member-select .row')
+    const name = (await row.first().locator('strong').textContent())!
+    const address = page.url()
+    await row.first().click()
+    const brief = page.locator('.member-brief')
+    await expect(brief.locator('h3')).toHaveText(name)
+    await expect(brief).toContainText('Transaksi')
+    // Leader tidak melihat nominal maupun nomor HP anggota.
+    await expect(brief.getByText('Total transaksi')).toHaveCount(who === 2 ? 0 : 1)
+    await expect(brief.locator('button').last()).toHaveText('Buka profil')
+    expect(page.url()).toBe(address)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    if (phone) {
+      // Setelah selesai naik, lembarnya menempel di tepi bawah layar.
+      await expect
+        .poll(async () => {
+          const box = (await page.locator('dialog[open]').boundingBox())!
+          return Math.round(box.y + box.height)
+        })
+        .toBe(page.viewportSize()!.height)
+    } else {
+      const side = page.locator('.member-side')
+      await expect(row.first()).toHaveAttribute('aria-current', 'true')
+      if ((await row.count()) > 1) {
+        // Mitra lain langsung menggantikan isi panel, tanpa menutupnya dulu.
+        const other = (await row.nth(1).locator('strong').textContent())!
+        await row.nth(1).click()
+        await expect(brief.locator('h3')).toHaveText(other)
+        await row.first().click()
+      }
+      await expect(brief.locator('h3')).toHaveText(name)
+      await page.keyboard.press('Escape')
+      await expect(side).toHaveCount(0)
+      await row.first().click()
+    }
+    await page.getByRole('button', { name: 'Buka profil', exact: true }).click()
+    await expect(page).toHaveURL(/\/app\/member\/\d+$/)
+    await expect(page.locator('main')).toContainText(name)
+    await page.goBack()
+    if (!phone) await expect(brief.locator('h3')).toHaveText(name)
+  }
+})
+
+test('D33 · kasir HP mengurangi jumlah dari kartu produk', async ({ page }) => {
+  test.skip(test.info().project.name !== 'hp', 'Di layar lebar keranjangnya selalu terlihat.')
+  await buka(page, 1, 'pos')
+  const add = page.getByRole('button', { name: 'Tambah MATARA' }),
+    less = page.getByRole('button', { name: 'Kurangi MATARA' })
+  await expect(add).toBeVisible()
+  await expect(less).toHaveCount(0)
+  await add.click()
+  await add.click()
+  await less.click()
+  await expect(add.locator('.pos-in-cart')).toHaveText('1')
+  await less.click()
+  await expect(add.locator('.pos-in-cart')).toHaveCount(0)
+  await expect(less).toHaveCount(0)
+})
+
+test('D33 · tombol keluar di menu profil, dan di HP juga paling bawah halaman Akun', async ({ page }) => {
+  await buka(page, 3, 'account')
+  const out = page.locator('main .sign-out')
+  await expect(page.locator('main .card').first()).toBeVisible()
+  if (test.info().project.name !== 'hp') return void (await expect(out).toHaveCount(0))
+  await out.click()
+  await expect(page).toHaveURL(/login/)
 })

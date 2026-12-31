@@ -172,6 +172,15 @@ test('D31 · kalender, galat isian, dan kotak unggah memakai tampilan portal', a
   await expect(sheet.getByText('Wajib diisi.')).toBeVisible()
   await expect(sheet.getByLabel('Kode')).toBeFocused()
   await sheet.getByLabel('Kode').fill('UJI31')
+  // Catatan mengikuti penerimanya. Pelanggan dan Agen Independen tidak pernah membeli dari cabang.
+  const role = sheet.getByLabel('Penerima'),
+    note = sheet.locator('.promo-note')
+  await role.selectOption({ label: 'Leader' })
+  await expect(note).toContainText('Kepala Cabang mendapat voucher')
+  await role.selectOption({ label: 'Pelanggan' })
+  await expect(note).toContainText('Tidak ada voucher')
+  await role.selectOption({ label: 'Kepala Cabang' })
+  await expect(note).toHaveCount(0)
   await expect(sheet.getByText('Wajib diisi.')).toHaveCount(0)
   // Papan ketik saja: buka, pindah tujuh hari, pilih.
   const end = sheet.getByLabel('Berakhir')

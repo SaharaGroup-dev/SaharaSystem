@@ -23,7 +23,9 @@ export function installStage(root: HTMLElement, photos: Record<Scent, string>, n
     chosen = false,
     loop = 0,
     scrolling = 0,
-    turn = 0
+    turn = 0,
+    moved = -1000,
+    skip = 0
   const tone = structuredClone(tones.MATARA)
   const start = performance.now()
   let mouse: [number, number] = [0, 0],
@@ -85,7 +87,8 @@ export function installStage(root: HTMLElement, photos: Record<Scent, string>, n
   }
   function frame(now: number) {
     const t = still ? 6 : (now - start) / 1000 + 6
-    if (seen) drawSea(t)
+    // Laut digambar lebih jarang selama halaman bergerak, supaya gulirnya tetap lancar.
+    if (seen && (now - moved > 160 || ++skip % 3 === 0)) drawSea(t)
     if (veilSeen) drawVeil(t)
     if (!still && (seen || veilSeen)) loop = requestAnimationFrame(frame)
   }
@@ -186,6 +189,7 @@ export function installStage(root: HTMLElement, photos: Record<Scent, string>, n
   window.addEventListener(
     'scroll',
     () => {
+      moved = performance.now()
       scrolling ||= requestAnimationFrame(() => {
         scrolling = 0
         parallax()

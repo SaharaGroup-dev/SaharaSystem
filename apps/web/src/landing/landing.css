@@ -1118,6 +1118,20 @@
   }
 }
 
+/* Zoom pelan, hanya di tiga foto. Memakai `scale` supaya tidak berebut dengan parallax dan peralihan foto. */
+.ar .ar-near,
+.ar .ar-near-in img {
+  animation: ar-near 20s ease-in-out infinite alternate;
+}
+@keyframes ar-near {
+  from {
+    scale: 1;
+  }
+  to {
+    scale: 1.08;
+  }
+}
+
 /* Satu bagian mengisi satu layar, supaya gulir berhenti tepat per bagian. */
 @media (min-width: 861px) {
   .ar .ar-hero {
@@ -1172,22 +1186,9 @@
 }
 @media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
   html.ar-stops {
-    scroll-snap-type: y mandatory;
+    scroll-snap-type: y proximity;
   }
   .ar > section {
     scroll-snap-align: start;
-    scroll-snap-stop: always;
-  }
-  /* Bagian yang lebih tinggi dari layar juga berhenti di ujung bawahnya (tanda dari glide.ts). */
-  .ar > section[data-tall] {
-    overflow: clip;
-  }
-  .ar > section[data-tall]::before {
-    content: '';
-    position: absolute;
-    inset: auto 0 0;
-    height: 1px;
-    scroll-snap-align: end;
-    scroll-snap-stop: always;
   }
 }
