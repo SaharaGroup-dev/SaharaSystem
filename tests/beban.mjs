@@ -14,7 +14,7 @@ const { change } = w.load('server/store.js'),
   { startSession } = w.load('server/access.js'),
   { execute } = await import('../packages/core/dist/commands.js'),
   { shippingRate } = await import('../packages/core/dist/domain.js')
-let failed = 1
+let failed
 try {
   const cookies = []
   let first = 0
