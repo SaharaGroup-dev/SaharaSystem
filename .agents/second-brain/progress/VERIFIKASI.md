@@ -937,3 +937,9 @@ Rencana disetujui pemilik, D32 selesai, lint dan tipe bersih, 140 uji unit lulus
 Rencana D33 diperbarui dengan 11 bagian dari sinkronisasi web utama, disetujui pemilik
 
 Rancangan penyimpanan dan perintah dicocokkan dengan kode serta skema
+
+## 2026-12-31T08:58:33.299Z · lanjut
+
+Web utama berhenti per bagian (apps/web/src/landing), tabel login lama dihapus, vercel.json dan api/index.js, scripts/cadangan.mjs, uji beban tests/beban.mjs, panduan BackendD33/PASANG.md
+
+Uji toko 18 lulus di desktop dan HP, struk dan akun 21 lulus, core 147, API 24, uji beban p95 baca 254 ms dan simpan 981 ms, pemulihan cadangan 25 trigger

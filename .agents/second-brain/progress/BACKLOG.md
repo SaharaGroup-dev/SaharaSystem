@@ -1,6 +1,6 @@
 # Urutan kerja
 
-- [ ] [Backend D33](../../planning/BackendD33/STATUS.md) · server, database, dan semua layar tersambung. Tersisa pemasangan di Vercel dan Railway, uji beban, tinjauan keamanan, dan data asli dari pemilik.
+- [ ] [Backend D33](../../planning/BackendD33/STATUS.md) · server, database, dan semua layar tersambung. Tersisa pemasangan di Vercel dan Railway, tinjauan keamanan, dan data asli dari pemilik.
 
 - [ ] [Web utama dan web kerja D32](../../planning/IntegrasiD32/STATUS.md) · kode selesai di web simulasi. Tersisa konfirmasi harga mitra dan uji HP fisik.
 

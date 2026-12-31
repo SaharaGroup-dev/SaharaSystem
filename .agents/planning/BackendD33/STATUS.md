@@ -12,7 +12,18 @@
 | 5 · Pembelian dan keuangan | Selesai. Belum disalin ke tabel 3.2 |
 | 6 · Mitra, pesan, kutipan | Selesai. Kutipan di produksi menunggu persetujuan |
 | 7 · Keamanan | Perlindungan terpasang. Tinjauan keamanan menyeluruh belum dilakukan |
-| 8 · Rilis | Demo dibersihkan, cadangan dan pemulihan teruji di lokal. Uji beban belum dilakukan |
+| 8 · Rilis | Demo dibersihkan, cadangan, pemulihan, dan uji beban lulus di lokal |
+
+## Uji beban
+
+`node tests/beban.mjs`, 20 pembeli bersamaan dengan 1.000 pesanan lama, di komputer lokal:
+
+| | p95 | Target PRD |
+|---|---|---|
+| Baca | 254 ms | 1 detik |
+| Simpan | 981 ms | 2 detik |
+
+357 permintaan berhasil semua dan tidak ada nomor pesanan ganda. Perubahan dijalankan bergiliran, jadi angka ini perlu diukur lagi setelah database berada di Railway.
 
 ## Dari pemilik
 
