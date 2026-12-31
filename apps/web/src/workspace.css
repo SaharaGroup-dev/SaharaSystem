@@ -1,0 +1,1481 @@
+/* Admin Pusat. Satu tujuan per kelompok dan satu bilah navigasi per layar. */
+.d20 .sidebar-toggle {
+  position: fixed;
+  top: 16px;
+  left: 12px;
+  z-index: 8;
+  width: 42px;
+  height: 42px;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--accent);
+}
+.d20 .sidebar-toggle:hover {
+  background: var(--tint);
+}
+/* Menempel, supaya isi menu yang digulir tidak lewat di bawah tombol sembunyikan. */
+.d20 aside .brand {
+  position: sticky;
+  top: -18px;
+  z-index: 2;
+  flex: none;
+  margin: -18px -13px 8px;
+  padding: 20px 13px 16px 60px;
+  background: var(--paper);
+  font-size: 19px;
+}
+.d20 aside .brand b {
+  display: none;
+}
+.d20.sidebar-hidden aside {
+  display: none;
+}
+.d20.sidebar-hidden main {
+  padding-inline-start: 48px;
+}
+.d20 .nav-group svg:last-child {
+  margin-left: auto;
+}
+.d20 .nav-group[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.d20 .nav-group[data-selected='true'] {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 680;
+}
+.d20 .nav-group[data-selected='true'] svg {
+  color: inherit;
+}
+.d20 aside button.sub {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding-left: 43px;
+  font-size: 13px;
+}
+.d20 .page > header .identity:has(h1) {
+  min-width: 0;
+}
+.d20 header .tools {
+  margin-left: auto;
+}
+.d20 .page > header > .invite-action {
+  margin-left: auto;
+}
+.d20 .page > header > .invite-action + .tools {
+  margin-left: 0;
+}
+.d20 .d20-orders {
+  justify-content: start;
+}
+.d20 .d20-orders select {
+  max-width: 100%;
+  width: auto;
+  min-width: 190px;
+}
+.d20 .d20-find {
+  padding: 10px 0;
+}
+.d20 .d20-find label {
+  max-width: 100%;
+}
+.d20 .d20-find input {
+  max-width: none;
+}
+.d20 .module-stats,
+.d20 .branch-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 24px;
+  background: var(--panel);
+  color: #fff;
+  border-radius: 10px;
+}
+.d20 .module-stats dt,
+.d20 .branch-overview span {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #f6e2cd;
+}
+.d20 .module-stats dd,
+.d20 .branch-overview strong {
+  display: block;
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  margin: 6px 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.d20 .module-home {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 23px;
+  column-gap: 12px;
+  padding: 12px 0 22px;
+}
+.d20 .module-home button {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  line-height: 1.45;
+  min-height: 72px;
+  text-align: center;
+  font-weight: 550;
+}
+.d20 .module-home img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+.d20 .module-alerts {
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+}
+.d20 .module-alerts p {
+  font-size: 14px;
+  color: var(--muted);
+}
+.d20 .module-alerts button {
+  display: flex;
+  width: 100%;
+  gap: 14px;
+  padding-block: 15px;
+  align-items: center;
+}
+.d20 .module-alerts img {
+  border-radius: 6px;
+}
+.d20 .module-alerts small {
+  display: block;
+}
+.d20 .module-alerts strong {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--accent);
+}
+.d20 .collection-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.d20 .collection-tools input {
+  flex: 1;
+  min-width: 0;
+  max-width: 520px;
+}
+.d20 .collection-tools .primary {
+  margin-left: auto;
+}
+.d20 .view-pick,
+.d20 .d20-inventory-tools .view-pick {
+  display: flex;
+  gap: 3px;
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.d20 .view-pick button {
+  height: 44px;
+  width: 44px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+.d20 .view-pick button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.d20 .product-collection,
+.d20 .branch-collection {
+  display: grid;
+  gap: 0;
+  grid-template-columns: 1fr;
+}
+.d20 :is(.product-entry, .branch-entry) {
+  display: grid;
+  grid-template-columns: 54px 1fr auto;
+  align-items: center;
+  gap: 18px;
+  text-align: left;
+  padding: 16px 6px;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+  font-size: 14px;
+}
+.d20 .product-entry img {
+  width: 54px;
+  height: 54px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.d20 :is(.product-entry, .branch-entry) span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.d20 :is(.product-entry, .branch-entry) small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 5px;
+}
+.d20 :is(.product-entry, .branch-entry) b {
+  color: var(--accent);
+  font-weight: 650;
+}
+.d20 .product-collection.grid,
+.d20 .branch-collection.grid {
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 28px 20px;
+}
+.d20 .grid .product-entry,
+.d20 .grid .branch-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 11px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+}
+.d20 .grid .product-entry img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.35;
+}
+.d20 .grid .product-entry b {
+  margin-top: auto;
+}
+.d20 .branch-entry .face,
+.d20 .branch-head .face {
+  width: 44px;
+  height: 44px;
+  color: var(--accent);
+  background: var(--tint);
+  font-size: 14px;
+}
+.d20 .branch-entry {
+  grid-template-columns: 44px 1fr minmax(110px, 18%) minmax(90px, 22%);
+}
+.d20 .branch-entry progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--accent);
+}
+.d20 .grid .branch-entry {
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 10px 0 22px;
+}
+.d20 .branch-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.d20 .branch-head input {
+  margin-left: auto;
+  width: auto;
+}
+.d20 .branch-head h2 {
+  font-size: 21px;
+  margin-bottom: 4px;
+}
+.d20 .branch-overview small {
+  color: #f6e2cd;
+}
+.d20 .branch-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+}
+.d20 .week-trend {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 24px 0 12px;
+}
+.d20 .week-trend div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+.d20 .week-trend i {
+  width: min(44%, 36px);
+  border-radius: 7px 7px 1px 1px;
+  background: linear-gradient(color-mix(in srgb, var(--accent) 45%, var(--tint)), var(--accent));
+}
+.d20 .branch-team {
+  padding-block: 4px;
+}
+.d20 .branch-collection + .columns {
+  margin-top: 12px;
+}
+.d20 .page > .card .card {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 12px 0;
+  border-radius: 0;
+}
+.d20 .page > :is(.finance-details, details) > .card {
+  border: 0;
+  border-radius: 0;
+  padding: 18px 0;
+  background: transparent;
+}
+.d20 .page .directory-filter details > summary {
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 13px;
+}
+.d20
+  main:is([data-view='inventory'], [data-view='members'], [data-view='branch'], [data-view='suppliers'])
+  .page
+  > .card:not(button) {
+  padding: 8px 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+.d20 .d20-inventory-tools {
+  margin: 12px 0 20px;
+}
+.d20 .stock-item {
+  padding-block: 20px;
+}
+.d20 .grid-view .stock-item {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: none;
+  gap: 12px;
+}
+.d20 .grid-view .stock-item img {
+  height: auto;
+  aspect-ratio: 1.4;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.d20 .d20-stock.grid-view {
+  gap: 32px 20px;
+}
+.d20 .stock-balance small {
+  font-size: 12px;
+}
+.d20 .stock-item .tag {
+  background: none;
+  color: var(--accent);
+  padding: 0;
+  font-size: 13px;
+}
+.d20 .stock-item .tag.warn {
+  color: #a34c13;
+}
+.night .d20 .stock-item .tag.warn {
+  color: #ffb888;
+}
+@media (hover: hover) {
+  .d20 :is(.branch-entry, .product-entry, .stock-item):hover strong,
+  .d20 .module-home button:hover {
+    color: var(--accent);
+  }
+  .d20 .view-pick button:hover {
+    background: var(--tint);
+  }
+}
+@container portal (max-width:899px) {
+  .d20 .page {
+    gap: 22px;
+  }
+  .d20 .identity > .square + div {
+    border: 0;
+    padding-left: 0;
+  }
+  .d20 .identity > .square {
+    flex: none;
+    border: 0;
+    background: transparent;
+    width: 36px;
+    padding: 0;
+    min-height: 44px;
+    justify-content: center;
+    margin-left: -6px;
+  }
+  .d20 .module-stats {
+    padding: 20px 18px 16px;
+    gap: 10px;
+  }
+  .d20 .module-stats dt {
+    font-size: 12px;
+  }
+  .d20 .module-stats dd {
+    font-size: 23px;
+  }
+  .d20 .branch-overview {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 16px;
+    padding: 20px;
+  }
+  .d20 .branch-overview div:first-child {
+    grid-column: 1/-1;
+  }
+  .d20 .branch-overview div:first-child strong {
+    font-size: 25px;
+  }
+  .d20 .branch-overview strong {
+    font-size: 20px;
+  }
+  .d20 .branch-overview span,
+  .d20 .branch-overview small {
+    font-size: 12px;
+  }
+  .d20 .branch-pair {
+    grid-template-columns: 1fr;
+  }
+  .d20 .branch-head {
+    flex-wrap: wrap;
+  }
+  .d20 .branch-head input {
+    margin: 0;
+    max-width: 100%;
+  }
+  .d20 .branch-entry {
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .d20 .branch-entry .face {
+    width: 38px;
+    height: 38px;
+  }
+  .d20 .branch-entry progress {
+    grid-column: 2/-1;
+  }
+  .d20 .branch-collection.list .branch-entry > span:last-of-type {
+    text-align: right;
+  }
+  .d20 .branch-collection.grid,
+  .d20 .product-collection.grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 18px;
+  }
+  .d20 .product-entry {
+    gap: 12px;
+    font-size: 13px;
+  }
+  .d20 .collection-tools:has(.primary) input {
+    flex-basis: 100%;
+  }
+  .d20 .list-view .stock-item {
+    gap: 13px;
+    grid-template-columns: 46px 1fr auto;
+    padding-inline: 0;
+    border-radius: 0;
+  }
+  .d20 .list-view .stock-balance {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+  }
+  .d20 .d20-stock.grid-view {
+    gap: 28px 18px;
+  }
+  .d20 .stock-item .tag {
+    font-size: 12px;
+  }
+  .d20 .stock-balance small {
+    line-height: 1.55;
+  }
+  .d20 .grid-view .stock-balance {
+    gap: 5px;
+  }
+  .d20 .d20-orders select {
+    width: 100%;
+  }
+}
+@container portal (max-width:359px) {
+  .d20 .list-view .stock-item {
+    grid-template-columns: 40px 1fr;
+  }
+  .d20 .list-view .stock-item .tag {
+    grid-column: 2;
+    grid-row: auto;
+    justify-self: start;
+  }
+  .d20 .branch-entry,
+  .d20 .product-entry {
+    font-size: 12px;
+  }
+  .d20 .module-stats {
+    padding-inline: 12px;
+    gap: 6px;
+  }
+  .d20 .module-stats dt {
+    font-size: 11px;
+  }
+}
+/* Komunikasi: daftar dan percakapan berada di dua panel sejajar. */
+.d20 .messenger {
+  display: grid;
+  grid-template-columns: minmax(320px, 33%) minmax(0, 1fr);
+  height: calc(100dvh - 126px);
+  min-height: 420px;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+.d20 .messenger :is(.contacts, .conversation) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: none;
+  min-width: 0;
+  padding: 0;
+  background: var(--paper);
+}
+.d20 .messenger .contacts {
+  overflow: auto;
+  border-right: 1px solid var(--line);
+}
+.d20 .chat-toolbar,
+.d20 .chat-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  min-height: 66px;
+}
+.d20 .chat-toolbar h2,
+.d20 .chat-title h2 {
+  margin: 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.d20 .chat-toolbar h2,
+.d20 .chat-title > div {
+  margin-right: auto;
+}
+.d20 .chat-toolbar .link {
+  font-size: 12px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  min-height: 44px;
+}
+.d20 .contact-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(112px, 35%);
+  gap: 8px;
+  margin: 0 14px;
+}
+.d20 .contacts .contact-filter :is(input[type='search'], select) {
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+  font-size: 13px;
+  border: none;
+  padding-inline: 12px;
+  background-color: var(--bg);
+  border-radius: 6px;
+}
+.d20 .contacts details {
+  margin: 0 16px;
+}
+.d20 .contacts details[open] {
+  padding-bottom: 16px;
+}
+.d20 .contacts summary {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+}
+.d20 .contacts summary::after {
+  content: '';
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: var(--chevron) center / contain no-repeat;
+}
+.d20 .contacts details[open] > summary::after {
+  rotate: 180deg;
+}
+.contacts [hidden] {
+  display: none !important;
+}
+.d20 .chat-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 150px;
+  flex: auto;
+}
+.d20 .chat-list .row {
+  padding: 14px 16px;
+  gap: 12px;
+  border: 0;
+  border-radius: 0;
+  min-height: 70px;
+}
+.d20 .chat-list .face,
+.d20 .chat-title .face {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 14px;
+}
+.d20 .chat-list .row strong {
+  font-size: 14px;
+}
+.d20 .chat-list .row small,
+.d20 .chat-title small {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.d20 .chat-list .row time {
+  font-size: 11px;
+  color: var(--muted);
+  align-self: flex-start;
+}
+.d20 .chat-list .grow {
+  min-width: 0;
+}
+.d20 .chat-welcome {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  margin: auto;
+  max-width: 320px;
+  gap: 12px;
+  padding: 20px;
+  color: var(--muted);
+}
+.d20 .chat-welcome h2,
+.d20 .chat-welcome p {
+  margin: 0;
+}
+.d20 .chat-welcome h2 {
+  color: var(--ink);
+}
+.d20 .messenger .conversation {
+  background: var(--bg);
+  overflow: hidden;
+}
+.d20 .chat-title {
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.d20 .transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.d20 .transcript .bubble {
+  align-self: flex-end;
+  width: fit-content;
+  max-width: min(86%, 480px);
+  border: 0;
+  box-shadow: none;
+  padding: 10px 14px;
+  border-radius: 10px 4px 10px 10px;
+  color: var(--ink);
+  background: var(--tint);
+  overflow-wrap: anywhere;
+}
+.d20 .transcript .bubble p {
+  margin: 3px 0;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.d20 .transcript .bubble small {
+  display: inline;
+  font-size: 11px;
+}
+.d20 .transcript .bubble .link {
+  font-size: 11px;
+  padding: 0 0 0 9px;
+  min-height: 32px;
+}
+.d20 .messenger form {
+  border: 0;
+  border-radius: 0;
+  padding: 16px;
+  box-shadow: none;
+  gap: 12px;
+  min-width: 0;
+}
+.d20 .messenger.composing .conversation {
+  overflow-y: auto;
+  background: var(--paper);
+}
+.d20 .messenger.composing form {
+  max-width: 660px;
+  width: 100%;
+  margin-inline: auto;
+}
+.d20 .messenger.direct form {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  gap: 0 8px;
+  align-items: center;
+  padding: 9px 14px 13px;
+  border-top: 1px solid var(--line);
+}
+/* Galat dan lampiran tumbuh ke atas, jadi tombol di baris bawah tidak bergeser. */
+.d20 .messenger.direct textarea {
+  grid-row: 3;
+  grid-column: 2;
+  width: 100%;
+  resize: vertical;
+  min-height: 44px;
+  max-height: 125px;
+  line-height: 1.5;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 0;
+}
+.d20 .messenger.direct form .primary {
+  grid-column: 3;
+  grid-row: 3;
+  width: auto;
+  min-height: 44px;
+  font-size: 12px;
+  padding: 0 13px;
+  border-radius: 10px;
+}
+.d20 .messenger.direct form p[role='alert'] {
+  grid-column: 1/-1;
+  grid-row: 1;
+  margin: 0 0 6px;
+}
+.d20 .messenger.direct .message-options {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: end;
+  position: static;
+}
+.d20 .messenger.direct .message-options summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tint);
+  color: var(--accent);
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+.d20 .messenger.direct .message-options[open] {
+  grid-row: 2;
+  grid-column: 1/-1;
+  max-height: 32dvh;
+  overflow: auto;
+  padding-bottom: 8px;
+}
+.d20 .messenger.direct .message-options[open] summary {
+  position: absolute;
+  bottom: 13px;
+  left: 14px;
+}
+.d20 .messenger.direct .message-options[open] summary svg {
+  transform: rotate(45deg);
+}
+.d20 .messenger.direct .message-options[open] label {
+  margin: 10px 0;
+}
+@container portal (max-width:899px) {
+  .d20 main[data-view='communication'] .page {
+    padding: 0;
+    gap: 0;
+  }
+  .d20 main[data-view='communication'] header {
+    padding: 14px 16px;
+  }
+  .d20 .messenger {
+    grid-template-columns: 1fr;
+    height: calc(100dvh - 143px - env(safe-area-inset-bottom));
+    min-height: 0;
+    border-bottom: 0;
+  }
+  .d20 .messenger .contacts {
+    border: 0;
+  }
+  .d20 .messenger.viewing .contacts,
+  .d20 .messenger:not(.viewing) .conversation,
+  .d20 .messenger .desktop-return,
+  .d20 .messenger .chat-title {
+    display: none;
+  }
+  .d20 .messenger .chat-toolbar {
+    padding: 4px 16px;
+    min-height: 55px;
+  }
+
+  .d20 .messenger.direct form {
+    padding-inline: 10px;
+  }
+  .d20 .messenger.direct .message-options[open] summary {
+    left: 10px;
+  }
+  .d20 .transcript {
+    padding: 16px;
+  }
+  .d20 .messenger .chat-list .row {
+    padding: 12px 16px;
+  }
+  .d20 .messenger.composing form {
+    padding-bottom: 28px;
+  }
+  .d20 .messenger.composing .conversation {
+    display: block;
+  }
+  .d20 .messenger .contacts details[open] {
+    min-height: 235px;
+    overflow: auto;
+  }
+}
+
+.d20 .chat-empty {
+  text-align: center;
+  color: var(--muted);
+  margin: auto;
+  font-size: 13px;
+}
+.d20 .messenger.direct form .message-options {
+  margin: 0;
+}
+
+.d20 .directory-filter summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.d20 .directory-filter details[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.d20 .directory-filter details[open] .inline {
+  margin-top: 12px;
+  gap: 16px;
+}
+.d20 .directory-filter details[open] .link {
+  min-height: 44px;
+}
+.d20 .team-search + .directory-filter {
+  margin-top: -8px;
+}
+.d20 .branch-head + small {
+  margin-top: -8px;
+}
+@container portal (max-width:359px) {
+  .d20 .directory-filter > select {
+    max-width: 43%;
+    font-size: 12px;
+  }
+  .d20 .directory-filter {
+    gap: 5px;
+  }
+  .d20 .page .directory-filter details > summary {
+    padding-inline: 7px;
+  }
+}
+
+/* D23 · Direktori dan antrean Admin Pusat */
+@container portal (max-width: 899px) {
+  /* Di Semua Menu, sembunyikan juga bagian Cepat yang menonjol di atas bilah. */
+  .d20 nav.lower {
+    transform: translateY(calc(100% + 32px));
+  }
+}
+.d20 .member-choices,
+.d20 .active-criteria,
+.d20 .directory-total,
+.d20 .application-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.d20 .member-choices {
+  gap: 3px;
+}
+.d20 .member-choices button,
+.d20 .active-criteria button {
+  min-height: 44px;
+  padding-inline: 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.d20 .member-choices button[aria-pressed='true'],
+.d20 .active-criteria button:not(.link) {
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 650;
+}
+.d20 .member-choices button:hover,
+.d20 .active-criteria .link {
+  color: var(--accent);
+}
+.d20 .directory-roles,
+.d20 .directory-filter,
+.d20 .directory-total {
+  margin-top: -10px;
+}
+.d20 .directory-total {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-block: 4px 10px;
+  margin-bottom: -20px;
+}
+.d20 .directory-total h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.d20 .directory-total .member-choices button {
+  padding-inline: 10px;
+}
+.d20 .directory-filter details[open] .inline {
+  flex-wrap: wrap;
+  gap: 10px 18px;
+}
+.d20 .directory-filter details[open] :is(input, select),
+.d20 .request-kind {
+  width: auto;
+  max-width: 100%;
+  justify-self: start;
+  align-self: flex-start;
+}
+.d20 .directory-empty {
+  text-align: center;
+  padding: 32px 8px;
+  color: var(--muted);
+}
+.d20 .directory-empty button {
+  display: block;
+  margin: 6px auto;
+  min-height: 44px;
+}
+.d20 .team-search button {
+  white-space: nowrap;
+  min-height: 44px;
+}
+@container portal (max-width: 520px) {
+  .d20 .directory-roles .member-choices {
+    display: grid;
+    grid-template-columns: auto auto auto auto;
+  }
+  .d20 .directory-roles button {
+    padding-inline: 4px;
+  }
+  .d20 .application-tools .member-choices button {
+    padding-inline: 8px;
+  }
+  .d20 .directory-filter:has([aria-label='Afiliasi agen']) > select {
+    width: calc(50% - 4px);
+    max-width: none;
+  }
+}
+@container portal (max-width: 365px) {
+  .d20 .member-choices button {
+    font-size: 12px;
+  }
+  .d20 .directory-roles button {
+    padding-inline: 2px;
+  }
+  .d20 .page .directory-filter details > summary {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+  .d20 .directory-total .member-choices button {
+    padding-inline: 6px;
+  }
+}
+
+.d20 .directory-filter details > summary.btn {
+  margin: 0;
+}
+.d20 .directory-filter > details {
+  margin: 0;
+}
+.d20 .directory-filter > details:not([open]) {
+  display: flex;
+  align-items: center;
+}
+.d20 .directory-filter details:not([open]) {
+  align-self: center;
+}
+
+.d20 .agent-subset {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  margin-bottom: -16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.d20 .agent-subset h3 {
+  font-size: 14px;
+  margin: 0;
+}
+@container portal (max-width:365px) {
+  .d20 .directory-filter > select {
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+}
+
+/* D24 · Menu induk Admin Pusat */
+.d20 .d20-all .d20-group {
+  background: transparent;
+  border: 0;
+  padding: 12px 0;
+}
+.d20 .d20-all .d20-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 780px;
+  row-gap: 26px;
+}
+.d20 .d20-all .d20-grid:not(.menu-results) button {
+  gap: 10px;
+}
+.d20 .d20-all .menu-results {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+}
+.d20 .menu-results button {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  align-items: center;
+  text-align: left;
+  padding: 12px 4px;
+  gap: 3px 12px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  font-size: 14px;
+}
+.d20 .menu-results button > :first-child {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+.d20 .menu-results button > span:not(.d20-chat):last-child {
+  grid-row: 1 / span 2;
+}
+.d20 .menu-results button small {
+  grid-column: 2;
+  font-size: 12px;
+  color: var(--muted);
+}
+.d20 .module-home:has(> :nth-child(4)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.d20 .module-home {
+  padding: 8px 0;
+  gap: 20px 8px;
+}
+.d20 .module-home button {
+  min-width: 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.d20 .module-home button img {
+  width: 38px;
+  height: 38px;
+}
+.d20 .module-action {
+  align-self: flex-start;
+  justify-self: start;
+}
+.d20 .finance-controls,
+.d20 .purchasing-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.d20 .finance-period {
+  max-width: 100%;
+  align-self: start;
+}
+.d20 .finance-period summary.btn {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+.d20 .finance-period summary::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.d20 .finance-period[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.d20 .finance-period .inline {
+  margin-top: 10px;
+}
+.d20 .finance-period input {
+  width: auto;
+  max-width: 100%;
+}
+.d20 .module-home .bank-count {
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.d20 .finance-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.d20 .finance-summary b {
+  overflow-wrap: anywhere;
+}
+.d20 .finance-tasks .row {
+  padding-inline: 0;
+}
+.d20 .directory-total .member-view {
+  width: auto;
+  min-width: 108px;
+}
+.d20 .purchasing-tools .tabs {
+  flex: 1;
+  min-width: 160px;
+}
+@container portal (max-width: 670px) {
+  .d20 .d20-all .menu-results {
+    grid-template-columns: 1fr;
+  }
+  .d20 .finance-summary {
+    grid-template-columns: 1fr;
+    padding: 16px 18px;
+    gap: 14px;
+  }
+  .d20 .finance-summary div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .d20 .finance-summary b {
+    margin: 0;
+    text-align: right;
+    font-size: 16px;
+  }
+  .d20 .module-home button {
+    font-size: 12px;
+  }
+  .d20 .finance-period[open] {
+    width: 100%;
+  }
+}
+@container portal (max-width: 359px) {
+  .d20 .d20-all .d20-grid:not(.menu-results) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .d20 .module-home:has(> :nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Kepala daftar di HP: pencarian, saringan, lalu kelompok. Paling banyak dua baris. */
+.list-head {
+  display: grid;
+  gap: 8px;
+}
+.list-head > * {
+  margin: 0;
+  min-width: 0;
+}
+.head-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.head-row > :is(input, select, .tabs) {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  margin: 0;
+}
+.head-row > .tabs {
+  gap: 0;
+}
+.head-row > .tabs button {
+  padding-inline: 11px;
+}
+:is(.head-row, .desk-icons, .team-search) .square {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--accent);
+}
+:is(.head-row, .team-search) .square[data-on]::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d9822b;
+}
+.desk-icons {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.desk-icons i {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 6px;
+  color: var(--on-fill);
+  background: var(--fill);
+  font: 650 11px/18px Inter, sans-serif;
+  text-align: center;
+}
+.review-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  margin-bottom: 4px;
+  padding: 0 12px;
+  border-radius: 6px;
+  color: var(--accent);
+  background: var(--tint);
+  font-size: 13px;
+  font-weight: 620;
+  text-align: left;
+}
+.row.order-card {
+  align-items: flex-start;
+}
+.order-card .thumb {
+  width: 44px;
+  height: 44px;
+}
+.order-card > .grow {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.order-card > .grow > span:not(.order-hint) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.order-card :is(strong, small):first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.order-card strong:last-child,
+.order-card .tag {
+  flex: none;
+}
+.order-card .order-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+.square[aria-expanded='true'] {
+  background: var(--tint);
+}
+.directory-panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.directory-panel > * {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.directory-filter:empty {
+  display: none;
+}
+@container portal (max-width: 899px) {
+  .desk-tools .ready-chip svg {
+    display: none;
+  }
+  .desk-tools .ready-chip {
+    padding: 0 10px;
+  }
+  .chat-state button:not(.square) {
+    padding: 0 12px;
+  }
+  .d20 .messenger .contact-filter {
+    margin-top: 12px;
+  }
+  .report-actions {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr 1fr;
+    gap: 8px;
+  }
+  .report-actions button {
+    width: 100%;
+    margin: 0;
+    padding-inline: 6px;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .report-actions:not(:has(:nth-child(3))) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* D31 · Kelola akun */
+.accounts-head select {
+  flex: 0 1 170px;
+  width: auto;
+}
+.accounts-head .primary {
+  margin: 0;
+  flex: none;
+  min-height: 44px;
+}
+.account-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+}
+.account-line + .account-line {
+  border-top: 1px solid var(--line);
+}
+.account-line .tag,
+.account-line > small {
+  flex: none;
+}
+.account-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  justify-content: flex-start;
+  gap: 12px;
+  text-align: left;
+  border-radius: 6px;
+}
+.account-open .face {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.account-open .grow {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.account-open :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.account-switch {
+  flex: none;
+  width: 56px;
+  height: 48px;
+  border-radius: 14px;
+}
+.account-switch .d20-switch {
+  margin: 0;
+  width: 42px;
+  height: 25px;
+  border-radius: 14px;
+}
+.account-switch .d20-switch:after {
+  width: 19px;
+  height: 19px;
+}
+.account-switch[aria-checked='true'] .d20-switch:after {
+  transform: translateX(17px);
+}
+.account-switch:disabled {
+  opacity: 0.45;
+}
+.status-sheet {
+  display: grid;
+  gap: 10px;
+}
+.status-sheet :is(p, h3) {
+  margin: 0;
+}
+.status-sheet h3 {
+  margin-top: 6px;
+  font-size: 14px;
+}
+.status-note {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: var(--tint);
+}
+.status-reasons {
+  display: grid;
+  gap: 8px;
+}
+.status-reasons button {
+  min-height: 48px;
+  justify-content: flex-start;
+}
+.account-line .tag.warn,
+.d20 .row .tag.warn {
+  background: #fff1d6;
+  color: #7a4a00;
+}
+.night .account-line .tag.warn,
+.night .d20 .row .tag.warn {
+  background: #46340f;
+  color: #ffd58a;
+}
+.import-guide {
+  margin-bottom: 12px;
+}
+.account-line ~ .btn {
+  margin-top: 12px;
+}
+.file-box + p {
+  margin-top: 12px;
+}

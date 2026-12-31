@@ -1,6 +1,6 @@
+import { log } from './audit.ts'
 import {
   account,
-  day,
   key,
   price,
   seller,
@@ -11,7 +11,8 @@ import {
   type Order,
 } from './domain.ts'
 export const names = [
-  'Nadia Putri',
+  // Akun pusat dipakai bersama, jadi tidak memakai nama orang.
+  'Admin',
   'Nina Marlina',
   'Amelia Rani',
   'Dimas Putra',
@@ -20,6 +21,35 @@ export const names = [
   'Nisa Amalia',
 ]
 export const tiers = ['Standar', 'Kepala Cabang', 'Leader', 'Agen Terafiliasi', 'Agen Independen']
+const scents: ['MATARA' | 'MAJES' | 'SEVRA', string, string, string, ...string[]][] = [
+  [
+    'MATARA',
+    'Floral',
+    'A soft floral embrace',
+    'Ylang ylang di semprotan pertama, lalu peony, mawar, dan muguet yang lembut. Musk dan sandalwood menutupnya dengan hangat di kulit.',
+    'Ylang ylang',
+    'Peony, cyclamen, rose, muguet',
+    'Musk, sandalwood',
+  ],
+  [
+    'MAJES',
+    'Woody',
+    'Bold. Warm. Luxurious.',
+    'Saffron dan bergamot membuka, oud dan mawar mengambil alih, lalu amber, musk, dan caramel tinggal paling lama. Untuk malam ketika kamu ingin diingat.',
+    'Saffron, fir, berries, bergamot, nagarmotha',
+    'Oud, white floral, tageta, rose',
+    'Amber, musk, mossy, caramel, cedarwood',
+  ],
+  [
+    'SEVRA',
+    'Fresh',
+    'Fresh. Floral. Refined.',
+    'Bergamot dan green tea yang bersih, mawar dan melati yang anggun, lalu musk dan vetiver yang tenang. Ringan dipakai dari pagi sampai malam.',
+    'Bergamot, green tea, thyme',
+    'Rose, jasmine, clary sage, nutmeg',
+    'Musk, vetiver',
+  ],
+]
 export const pricing = (standard: bigint) => [100n, 70n, 80n, 85n, 90n].map((p) => (standard * p) / 100n)
 export function initial(): State {
   const now = Date.now()
@@ -73,31 +103,26 @@ export function initial(): State {
     }
   }
   accounts[6]!.email = 'pelanggan@example.com'
-  const goods: Product[] = [
-    'Paket Daily Care',
-    'Herbal Cleanser',
-    'Body Wash Natural',
-    'Teh Herbal',
-    'Wellness Kit',
-    'Olive Oil Soap',
-  ].map((name, id) => ({
+  const goods: Product[] = scents.map(([name, category, tagline, text, ...notes], id) => ({
     id,
-    sku: 'ARA-00' + (id + 1),
+    sku: 'ARASS-00' + (id + 1),
     name,
-    unit: 'pcs',
-    category: [3, 4].includes(id) ? 'Kesehatan' : 'Perawatan',
-    photo: '/aset/p' + id + '.webp',
+    unit: 'botol',
+    category,
+    photo: '/aset/landing/s' + name + '.webp',
     active: true,
-    prices: pricing([200000n, 85000n, 125000n, 55000n, 180000n, 40000n][id]!),
+    // Harga mitra memakai persentase contoh. Admin bisa menggantinya di halaman produk.
+    prices: pricing(399000n),
     history: [],
     limit: 20,
+    story: { key: name, tagline, text, notes: notes.map((x, i) => [['Top', 'Heart', 'Base'][i]!, x]) },
   }))
   const s: State = {
     accounts,
     goods,
     seq: 1200,
-    company: 'ARA Innovation',
-    contact: 'CS SaharaSystem',
+    company: 'ARASS & Co',
+    contact: 'CS ARASS & Co',
     rate: 15000n,
     stock: {},
     bad: {},
@@ -152,55 +177,55 @@ export function initial(): State {
         by: 1,
         to: 3,
         title: 'Paket perkenalan',
-        cart: { 1: { qty: 2, price: 72250n }, 3: { qty: 1, price: 46750n } },
+        cart: { 1: { qty: 2, price: 339150n }, 2: { qty: 1, price: 339150n } },
         expires: now + 604800000,
         status: 'Baru',
       },
     ],
     supply: [
-      { id: 0, supplier: 5, sku: 'BB-01', name: 'Olive Oil Soap', product: 5, unit: 'buah', price: 20000n },
+      { id: 0, supplier: 5, sku: 'BB-01', name: 'SEVRA', product: 2, unit: 'botol', price: 185000n },
       {
         id: 1,
         supplier: 5,
         sku: 'BB-02',
-        name: 'Herbal Cleanser',
+        name: 'MAJES',
         product: 1,
         unit: 'botol',
-        price: 42000n,
+        price: 190000n,
       },
       {
         id: 2,
         supplier: second.id,
         sku: 'BB-01',
-        name: 'Olive Oil Soap',
-        product: 5,
-        unit: 'buah',
-        price: 21500n,
+        name: 'SEVRA',
+        product: 2,
+        unit: 'botol',
+        price: 192000n,
       },
     ],
-    offers: [{ id: 1, item: 0, qty: 20, price: 20000n, status: 'Menunggu', note: 'Stok siap' }],
+    offers: [{ id: 1, item: 0, qty: 20, price: 185000n, status: 'Menunggu', note: 'Stok siap' }],
     purchases: [
       {
         anchor: now,
-        history: [{ event: 'awal', at: now, unit: 42000n, qty: 12, freight: 0n }],
+        history: [{ event: 'awal', at: now, unit: 190000n, qty: 12, freight: 0n }],
         id: 1,
         item: 1,
         qty: 40,
-        cost: 42000n,
+        cost: 190000n,
         got: 12,
-        paid: 1680000n,
+        paid: 7600000n,
         refund: 0n,
         closed: false,
         supplier: 5,
-        versions: ['Versi 1 · 40 pcs'],
-        events: ['Penerimaan awal 12 pcs'],
+        versions: ['Versi 1 · 40 botol'],
+        events: ['Penerimaan awal 12 botol'],
       },
     ],
   }
   for (const a of accounts.filter((x) => x.role < 5))
     for (const g of goods) {
       const k = key(a.id, g.id)
-      s.stock[k] = (a.id ? [10, 15, 3, 22, 4, 9] : [48, 73, 36, 84, 27, 12])[g.id]!
+      s.stock[k] = (a.id ? [10, 15, 3] : [48, 73, 36])[g.id]!
       s.costs[k] = (price(g, 0) * (a.role === 0 ? 50n : 70n)) / 100n
     }
   const add = (id: number, buyer: number, stage: Stage, p: number, qty = 1) => {
@@ -269,21 +294,21 @@ export function initial(): State {
     })
   }
   add(1101, 1, 'Selesai', 0, 2)
-  add(1102, 6, 'Selesai', 4)
+  add(1102, 6, 'Selesai', 1)
   add(1103, 6, 'Tinjau pesanan', 2)
-  add(1104, 6, 'Tinjau pesanan', 3)
-  add(1105, 4, 'Tinjau pesanan', 4)
+  add(1104, 6, 'Tinjau pesanan', 0)
+  add(1105, 4, 'Tinjau pesanan', 1)
   add(1106, 1, 'Tinjau pesanan', 1)
   add(1107, 6, 'Verifikasi', 0)
   add(1108, 6, 'Verifikasi', 1, 2)
-  add(1109, 7, 'Lunas', 3, 2)
+  add(1109, 7, 'Lunas', 0, 2)
   add(1110, 8, 'Persetujuan cabang', 2, 5)
-  add(1111, 6, 'Dikirim', 4)
-  add(1112, 4, 'Menunggu pembayaran', 5, 2)
+  add(1111, 6, 'Dikirim', 1)
+  add(1112, 4, 'Menunggu pembayaran', 2, 2)
   add(1113, 1, 'Menunggu pembayaran', 1, 2)
   add(1114, 2, 'Verifikasi', 0, 2)
-  add(1115, 3, 'Tinjau pesanan', 3, 2)
-  add(1116, 4, 'Menunggu pembayaran', 4, 2)
+  add(1115, 3, 'Tinjau pesanan', 0, 2)
+  add(1116, 4, 'Menunggu pembayaran', 1, 2)
   add(1117, 6, 'Menunggu pembayaran', 0, 2)
   for (const po of s.purchases) {
     s.messages.push({
@@ -306,7 +331,7 @@ export function initial(): State {
       time: now,
     })
   }
-  s.audit.push(day() + ' · Data simulasi disiapkan')
+  log(s, undefined, 'Siapkan data simulasi', 'Sistem')
   return s
 }
 export const branches = ['Solo', 'Semarang', 'Yogyakarta', 'Bandung', 'Surabaya', 'Malang']

@@ -3,7 +3,45 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      name: 'sahara-offline',
+      apply: 'build',
+      generateBundle(_, bundle) {
+        const files = Object.keys(bundle)
+          .filter((p) => p.startsWith('assets/'))
+          .map((p) => '/' + p)
+        const version =
+          files.find(
+            (p) => p.endsWith('.js') && bundle[p.slice(1)]?.type === 'chunk' && p.includes('/index-'),
+          ) ?? Date.now()
+        this.emitFile({
+          type: 'asset',
+          fileName: 'offline.js',
+          source: `
+ const cacheName='sahara-web-'+${JSON.stringify(version)}
+ const files=${JSON.stringify(files)}
+ self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(['/index.html',...files]))))
+ self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ for(const key of await caches.keys())if(key.startsWith('sahara-web-')&&key!==cacheName)await caches.delete(key)
+ await self.clients.claim()
+ })()))
+ self.addEventListener('fetch',event=>{
+ const url=new URL(event.request.url)
+ if(url.origin!==location.origin||event.request.method!=='GET')return
+ if(event.request.mode==='navigate'&&(url.pathname.startsWith('/demo/')||['/','/keranjang','/login','/signup','/forgot','/daftar-mitra'].includes(url.pathname))){
+ event.respondWith(fetch(event.request).catch(async()=> (await caches.open(cacheName)).match('/index.html')))
+ }else if(files.includes(url.pathname)){
+ event.respondWith(caches.open(cacheName).then(async cache=>(await cache.match(url.pathname))||fetch(event.request)))
+ }
+ })
+ `,
+        })
+      },
+    },
+  ],
   server: {
     host: '127.0.0.1',
     port: Number(process.env.WEB_PORT ?? 5173),

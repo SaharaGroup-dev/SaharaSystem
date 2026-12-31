@@ -1,182 +1,86 @@
+import { Entrance } from './entrance'
+import { MenuGrid } from './admin'
 import { financials, sale } from './finance'
 import { Trends } from './directory'
-import { useState } from 'react'
 import {
   canMonitor,
+  reflectionIndex,
   available,
   centralReview,
   centralProof,
   currency,
   fmt,
-  personas,
   potential,
   sellerLabel,
   voucherBalance,
 } from './domain'
-import { permittedPage, messagesFor, sections, menu, title } from './navigation'
-import { Card, Icon, Row, Filter, Link, Empty, useScreen } from './ui'
-const shortcutIcons = [3, 0, 4, 2, 13, 14, 1, 7]
-const pictures: Record<string, number> = {
-  catalog: 3,
-  basket: 15,
-  orders: 1,
-  incoming: 11,
-  team: 2,
-  invite: 2,
-  packs: 10,
-  pos: 7,
-  inventory: 4,
-  finance: 5,
-  mail: 11,
-  supply: 3,
-  offers: 10,
-  po: 1,
-  all: 8,
-  aff: 2,
-}
-export function MenuGrid({ full = false }: { full?: boolean }) {
-  const { a, go } = useScreen(),
-    [q, search] = useState('')
-  if (full) {
-    const groups = sections(a.role)
-      .map((group) => ({
-        ...group,
-        entries: group.entries.filter(
-          (e) => permittedPage(a, e.path) && e.label.toLowerCase().includes(q.trim().toLowerCase()),
-        ),
-      }))
-      .filter((g) => g.entries.length)
-    return (
-      <>
-        <div className={a.role ? 'menu-search' : 'inline'}>
-          <button
-            className={a.role ? 'btn' : 'link return-home'}
-            onClick={() => go(a.role === 6 ? 'catalog' : 'home')}
-          >
-            {a.role === 6 ? 'Kembali ke Katalog' : 'Kembali ke Beranda'}
-          </button>
-          {!!a.role && <Filter value={q} on={search} placeholder="Cari menu" />}
-        </div>
-        {groups.map((group) => (
-          <Card key={group.heading} title={group.heading}>
-            {group.entries
-              .filter((x) => !a.role || q.trim() || menu(a.role).includes(x.path))
-              .map((x) => (
-                <Row key={x.path} name={x.label} icon={x.icon} to={x.path} />
-              ))}
-            {!!a.role && !q.trim() && (
-              <details className="more-tools">
-                <summary>Tindakan lainnya</summary>
-                {group.entries
-                  .filter((x) => !menu(a.role).includes(x.path))
-                  .map((x) => (
-                    <Row key={x.path} name={x.label} icon={x.icon} to={x.path} />
-                  ))}
-              </details>
-            )}
-          </Card>
-        ))}
-        {!groups.length && <Empty>Menu tidak ditemukan.</Empty>}
-      </>
-    )
-  }
-  const items =
-    a.role === 5
-      ? ['supply', 'offers', 'po', 'finance']
-      : a.role
-        ? [
-            ...menu(a.role)
-              .filter((x) => !['home', 'alerts', 'account'].includes(x))
-              .slice(0, 7),
-            'all',
-          ]
-        : ['products', 'finance', 'suppliers', 'promo', 'communication', 'reports', 'ledger', 'all']
-  return (
-    <div className={a.role ? 'partner-menu' : 'short-only'}>
-      <Card title="Menu">
-        <div className="shortcuts">
-          {items
-            .filter((x) => permittedPage(a, x))
-            .map((x, i) => (
-              <button key={x} onClick={() => go(x)}>
-                <img
-                  alt=""
-                  src={'/aset/icon' + ((a.role ? pictures[x] : shortcutIcons[i]) ?? i % 18) + '.webp'}
-                />
-                {x === 'ledger' ? 'Riwayat' : title(a.role, x)}
-              </button>
-            ))}
-        </div>
-      </Card>
-    </div>
-  )
-}
+import { permittedPage, messagesFor } from './navigation'
+import { Card, Icon, Row, Link, Empty, useScreen } from './ui'
+type Stat = [path: string, value: number, label: string]
 export function Home() {
-  const { s, a, apply, go, show } = useScreen(),
+  const { s, a, go, show } = useScreen(),
     r = a.role
-  const my = s.orders.filter((o) => permittedPage(a, 'orders') && o.buyer === a.id)
+  const orders = s.orders.filter(
+    (o) => permittedPage(a, 'orders') && (r === 1 ? o.seller === a.id && !o.pos : o.buyer === a.id),
+  )
+  const unpaid = s.orders.filter((o) => o.buyer === a.id && o.stage === 'Menunggu pembayaran').length
+  const low = s.goods.filter((g) => available(s, a.id, g.id) < g.limit).length
   const todo = s.orders
   const pending = s.requests.filter((x) => x.kind === 'Pengajuan mitra' && x.status === 'Menunggu')
-  const stats: [string, string | number, string][] = !r
+  const stats: Stat[] = !r
     ? [
-        ['orders?tab=1&queue=review', todo.filter(centralReview).length, 'Pesanan Perlu Ditinjau'],
-        ['newInvite', pending.length, 'Pengajuan Mitra'],
-        ['orders?tab=5&queue=proof', todo.filter(centralProof).length, 'Bukti Bayar Perlu Diverifikasi'],
+        ['orders?tab=1&queue=review', todo.filter(centralReview).length, 'Tinjau pesanan'],
+        ['members?tab=5&kind=Pengajuan+mitra', pending.length, 'Pengajuan mitra'],
+        ['orders?tab=5&queue=proof', todo.filter(centralProof).length, 'Cek pembayaran'],
       ]
     : r === 5
       ? [
-          ['po', s.purchases.filter((x) => x.supplier === a.id && !x.closed).length, 'PO aktif'],
+          ['po', s.purchases.filter((x) => x.supplier === a.id && !x.closed).length, 'Perlu dikirim'],
           ['offers', s.offers.filter((x) => s.supply[x.item]?.supplier === a.id).length, 'Penawaran'],
           ['supply', s.supply.filter((g) => g.supplier === a.id).length, 'Produk'],
         ]
       : [
-          ['potential', a.hide ? '••••' : currency(potential(s, a.id)), 'Potensi bulan ini'],
-          r === 1
-            ? [
-                'incoming',
-                s.orders.filter(
-                  (o) =>
-                    o.seller === a.id &&
-                    !o.pos &&
-                    !o.shipped &&
-                    !['Batal', 'Refund selesai'].includes(o.stage),
-                ).length,
-                'Pesanan masuk',
-              ]
-            : [
-                'orders',
-                my.filter((o) => !o.received && !['Batal', 'Refund selesai'].includes(o.stage)).length,
-                'Pesanan aktif',
-              ],
-          r === 1
-            ? [
-                'inventory',
-                s.goods.filter((g) => available(s, a.id, g.id) < g.limit).length,
-                'Stok menipis',
-              ]
-            : r === 2
-              ? ['team', s.accounts.filter((x) => canMonitor(a, x)).length, 'Anggota langsung']
-              : [
+          ...(r === 1
+            ? ([
+                [
+                  'incoming',
+                  orders.filter((o) => !o.shipped && !['Batal', 'Refund selesai'].includes(o.stage)).length,
+                  'Pesanan Masuk',
+                ],
+              ] satisfies Stat[])
+            : []),
+          ['orders?status=Menunggu+pembayaran', unpaid, 'Perlu dibayar'],
+          ...(r === 2
+            ? ([
+                [
+                  'orders?status=Dikirim',
+                  orders.filter((o) => o.stage === 'Dikirim').length,
+                  'Perlu diterima',
+                ],
+              ] satisfies Stat[])
+            : []),
+          ['inventory', low, 'Stok menipis'],
+          ...(r > 2
+            ? ([
+                [
                   'packs',
                   s.packs.filter(
                     (x) => x.to === a.id && x.status === 'Baru' && !x.viewed && x.expires > Date.now(),
                   ).length,
                   'Paket baru',
                 ],
+              ] satisfies Stat[])
+            : []),
         ]
-  const messages = messagesFor(s, a)
   const reflections = [
     ['Sesungguhnya beserta kesulitan ada kemudahan.', 'QS. Al-Insyirah · 6'],
     ['Sesungguhnya Allah beserta orang-orang yang sabar.', 'QS. Al-Baqarah · 153, penggalan'],
     ['Dan bahwa manusia hanya memperoleh apa yang telah diusahakannya.', 'QS. An-Najm · 39'],
   ]
-  const wib = new Date(Date.now() + 25200000)
-  const slot = Math.floor(wib.getTime() / 18000000)
-  const [text, source] = reflections[(slot + (wib.getUTCDay() === 5 ? 0 : r)) % 3]!
-  const sales = s.orders.filter((o) => o.seller === a.id && o.shipped && !o.pos)
+  const [text, source] = reflections[reflectionIndex(Date.now(), a.id, reflections.length)]!
   return (
     <>
-      <button
+      <Entrance as="button"
         className="reflection"
         onClick={() =>
           show(
@@ -194,22 +98,11 @@ export function Home() {
         </span>
         <b>“{text}”</b>
         <small>{source}</small>
-      </button>
-      <section className={'attention' + (r ? ' partner' : '') + (r === 5 ? ' supply-summary' : '')}>
+      </Entrance>
+      <Entrance as="section" className="attention">
         <div className="inline">
           <Icon name="ClipboardList" size={17} />
-          <strong>{r ? personas[r] : 'Perlu perhatian'}</strong>
-          {r > 0 && r < 5 && (
-            <button
-              onClick={() =>
-                apply((_, x) => {
-                  x.hide = !x.hide
-                }, 'Tampilan potensi diperbarui.')
-              }
-            >
-              {a.hide ? 'Tampilkan' : 'Sembunyikan'}
-            </button>
-          )}
+          <strong>Perlu perhatian</strong>
         </div>
         <img src="/aset/tray.webp" alt="" />
         <div className="counters">
@@ -225,11 +118,14 @@ export function Home() {
               </button>
             ))}
         </div>
-      </section>
+      </Entrance>
+      <MenuGrid />
       {!r ? (
         <>
           <Trends />
-          <Latest />
+          <div className="desktop-latest">
+            <Latest />
+          </div>
         </>
       ) : r === 5 ? (
         <Card
@@ -250,85 +146,135 @@ export function Home() {
       ) : (
         <div className="columns">
           {permittedPage(a, 'orders') && (
-            <Card title="Pesanan terbaru" extra={<Link to="orders">Lihat semua</Link>}>
-              {my.slice(0, 3).map((o) => (
+            <Card
+              title={r === 1 ? 'Pesanan Masuk terbaru' : 'Pesanan terbaru'}
+              extra={<Link to={r === 1 ? 'incoming' : 'orders'}>Lihat semua</Link>}
+            >
+              {orders.slice(0, 3).map((o) => (
                 <Row
                   key={o.id}
-                  name={'#' + o.id + ' · ' + sellerLabel(s, o)}
+                  name={'#' + o.id + ' · ' + (r === 1 ? s.accounts[o.buyer]!.name : sellerLabel(s, o))}
                   img={s.goods[o.lines[0]!.product]!.photo}
                   sub={fmt(o.time) + ' · ' + o.stage}
                   side={<strong>{currency(o.total)}</strong>}
                   to={'order/' + o.id}
                 />
               ))}
-              {!my.length && <Empty />}
+              {!orders.length && <Empty>Belum ada pesanan.</Empty>}
             </Card>
           )}
-          {r === 1 ? (
-            <Card title={'Cabang ' + a.branch}>
-              <Row name="Transaksi tim" side={currency(sales.reduce((n, o) => n + sale(o).net, 0n))} />
-              <Row name="Margin distribusi" side={currency(financials(s, a.id).distribution)} />
-              <Row name="Voucher restok" to="voucher" side={currency(voucherBalance(s, a.id))} />
-              {permittedPage(a, 'incoming') && (
-                <Link primary to="incoming">
-                  Pesanan Masuk
-                </Link>
-              )}
-            </Card>
-          ) : r === 2 && permittedPage(a, 'team') ? (
-            <Card title="Tim Saya">
-              <Row name="Anggota langsung" side={s.accounts.filter((x) => canMonitor(a, x)).length} />
-              <Row
-                name="Penjualan pribadi"
-                side={s.orders.filter((o) => o.seller === a.id && o.pos && o.paid).length + ' transaksi'}
-              />
-              <Link primary to="team">
-                Tim Saya
-              </Link>
-            </Card>
-          ) : (
-            <Card title="Aktivitas">
-              {messages.slice(0, 4).map((m) => (
-                <Row
-                  icon="Bell"
-                  name={m.title}
-                  sub={m.text}
-                  key={m.id}
-                  side={!a.read.includes(m.id) && <span className="tag">Baru</span>}
-                  to={'message/' + m.id}
-                />
-              ))}
-              {!messages.length && <Empty />}
-            </Card>
-          )}
+          <Figures />
         </div>
       )}
-      <MenuGrid />
     </>
+  )
+}
+
+// Angka usaha dipisah dari Perlu perhatian supaya antrean kerja tidak bercampur dengan nominal.
+function Figures() {
+  const { s, a, apply, go } = useScreen()
+  const sales = s.orders.filter((o) => o.seller === a.id && o.shipped && !o.pos)
+  const tills = s.orders.filter((o) => o.seller === a.id && o.pos && o.paid).length
+  return (
+    <Card
+      title="Ringkasan usaha"
+      extra={
+        <button
+          className="square"
+          aria-label="Sembunyikan nominal"
+          aria-pressed={!!a.hide}
+          onClick={() =>
+            apply(
+              (_, x) => {
+                x.hide = !x.hide
+              },
+              a.hide ? 'Nominal ditampilkan.' : 'Nominal disembunyikan.',
+            )
+          }
+        >
+          <Icon name="Eye" />
+        </button>
+      }
+    >
+      <button className="figure-main" onClick={() => go('potential')}>
+        <span>Potensi bulan ini</span>
+        <b>{a.hide ? '••••••' : currency(potential(s, a.id))}</b>
+      </button>
+      {a.role === 1 && (
+        <>
+          <Row name="Transaksi tim" side={currency(sales.reduce((n, o) => n + sale(o).net, 0n))} />
+          <Row name="Margin distribusi" side={currency(financials(s, a.id).distribution)} />
+          <Row name="Voucher restok" to="voucher" side={currency(voucherBalance(s, a.id))} />
+        </>
+      )}
+      <Row name="Penjualan POS" to="history" side={tills + ' transaksi'} />
+      {a.role === 2 && permittedPage(a, 'team') && (
+        <Row
+          name="Anggota langsung"
+          to="team"
+          side={s.accounts.filter((x) => canMonitor(a, x)).length + ' orang'}
+        />
+      )}
+    </Card>
   )
 }
 
 export function Latest({ full = false }: { full?: boolean }) {
   const { s, a } = useScreen()
   if (a.role !== 0) return null
-  const activity = s.messages
-    .filter((m) => m.to.includes(a.id) && m.id > 1200)
-    .map((m) => ({ name: m.title + ' · ' + m.text, sub: fmt(m.time), to: m.route }))
-  activity.push(
-    { name: 'Bukti diterima · #1108', sub: '8 menit lalu', to: 'order/1108' },
-    { name: 'Dimas Putra bergabung', sub: '25 menit lalu', to: 'member/3' },
-    { name: 'Penerimaan sebagian · Bumi Botanika', sub: '1 jam lalu', to: 'podetail/1' },
-    { name: 'Pesanan #1103 dibuat', sub: '2 jam lalu', to: 'order/1103' },
-  )
+  const activity = [
+    ...messagesFor(s, a)
+      .filter((m) => /^(order|application|member|podetail|sdetail|review)\//.test(m.route))
+      .map((m) => ({
+        name:
+          m.text === 'Verifikasi' ? 'Bukti diterima · #' + m.route.split('/')[1] : m.title + ' · ' + m.text,
+        at: m.time,
+        to: m.route,
+      })),
+    ...s.moves
+      .filter((m) => m.owner === a.id && permittedPage(a, 'inventory'))
+      .map((m) => ({
+        name: m.reason + ' · ' + s.goods[m.product]!.name + ' (' + (m.qty > 0 ? '+' : '') + m.qty + ')',
+        at: m.time,
+        to: 'inventory?tab=1',
+      })),
+    ...s.expenses
+      .filter((e) => e.owner === a.id && permittedPage(a, 'finance'))
+      .map((e) => ({ name: 'Pengeluaran · ' + e.note, at: e.time, to: 'finance' })),
+    ...s.purchases.flatMap((o) =>
+      permittedPage(a, 'podetail')
+        ? (o.history ?? []).map((h) => ({
+            name: 'PO #' + o.id + ' · ' + h.event,
+            at: h.at,
+            to: 'podetail/' + o.id,
+          }))
+        : [],
+    ),
+  ].sort((a, b) => b.at - a.at)
   return (
     <Card
       title={full ? undefined : 'Aktivitas terbaru'}
       extra={full ? undefined : <Link to="ledger">Riwayat</Link>}
     >
       {activity.slice(0, full ? activity.length : 3).map((entry, i) => (
-        <Row key={i} icon="History" {...entry} />
+        <Row
+          key={i}
+          icon={full ? 'History' : undefined}
+          name={entry.name}
+          to={entry.to}
+          sub={
+            fmt(entry.at) +
+            ' · ' +
+            new Date(entry.at).toLocaleTimeString('id-ID', {
+              hour: '2-digit',
+              minute: '2-digit',
+              timeZone: 'Asia/Jakarta',
+            }) +
+            ' WIB'
+          }
+        />
       ))}
-      {full && s.audit.slice(0, -1).map((entry, i) => <Row icon="History" key={i} name={entry} />)}
+      {!activity.length && <Empty>Belum ada aktivitas.</Empty>}
     </Card>
   )
 }

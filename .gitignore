@@ -24,8 +24,11 @@ Thumbs.db
 /FULL-RENOVASI/
 /Sahara-V11/
 **/SaharaSystem*.zip
+/arassnco-landing.zip
 **/PRD-Final*.md
 **/ERD-Final*.md
 /qa-output/
 *.sql.bak
 /playground/data/
+__pycache__/
+*.pyc

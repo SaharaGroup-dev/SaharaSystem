@@ -11,14 +11,19 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "exceljs": "4.4.0",
+    "idb-keyval": "6.3.0",
+    "jsqr": "1.4.0",
+    "motion": "15.0.4",
+    "pdfkit": "0.17.2",
+    "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-router": "7.18.8",
-    "exceljs": "4.4.0",
-    "pdfkit": "0.17.2"
+    "react-router": "7.18.8"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
+    "@types/qrcode": "1.5.6",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",

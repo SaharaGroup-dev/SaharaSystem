@@ -1,6 +1,8 @@
-# Menjalankan SaharaSystem
+# Menjalankan ARASS & Co
 
-Di PowerShell dari root gunakan `npm.cmd run dev`. Buka http://127.0.0.1:5173 dan pilih **Ganti peran**. Pilih **Halaman login** untuk simulasi akses. Gunakan data sintetis dan lampiran contoh saja. Data tersimpan selama sesi tab. Tutup tab dan mulai sesi browser baru untuk mengulang. Web mandiri tidak memerlukan API atau database.
+Di PowerShell dari root gunakan `npm.cmd run dev`. Buka http://127.0.0.1:5173 untuk web utama, lalu tekan **Masuk**. Daftar akun contoh dan sandinya ada di halaman masuk. Di dalam portal, **Ganti peran** berpindah akun dengan cepat. Gunakan data sintetis dan lampiran contoh saja. Data tersimpan di browser ini dan sama di semua tab, jadi pembeli dan Admin bisa dibuka berdampingan. Pakai **Atur ulang data simulasi** di halaman masuk untuk mengulang. Web mandiri tidak memerlukan API atau database.
+
+Jika portal sudah aktif di port yang diminta, `npm.cmd run dev` menampilkan alamat dan PID lalu selesai. Server tetap berjalan di terminal pertama. Untuk memulai ulang, tekan Ctrl+C di terminal pertama lalu jalankan kembali perintah tersebut.
 
 ## Toolchain lokal
 

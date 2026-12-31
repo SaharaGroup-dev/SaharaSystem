@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test'
 const built = process.env.WEB_BUILD === '1'
-const port = built ? 5102 : 5101
+const port = Number(process.env.E2E_PORT ?? (built ? 5102 : 5101))
 const url = 'http://127.0.0.1:' + port
 export default defineConfig({
   testDir: './tests',

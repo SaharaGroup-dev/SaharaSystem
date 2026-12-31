@@ -1,11 +1,23 @@
+import { setActive } from './accounts'
+import { Accounts, ImportMembers } from './accounts-page'
+import { dateText } from './controls'
+import { auditChange, log, searchTrail } from './audit'
+import { Packs } from './packs'
+import { setPayHours } from './orders'
+import { VerifyLink } from './verifier'
+import { QrisSettings } from './payments'
+import { ResetDemo } from './reset'
+import { BankForm } from './readiness'
+import { Entrance } from './entrance'
+import { changePassword, inviters } from './auth'
+import { useState, type ReactNode } from 'react'
+import { Broadcast, Communication, PartnerChat } from './communication'
+import { awaiting, isBroadcast, isChat } from './messaging'
 import {
   place,
   requestRecovery,
   recoverIdentity,
   monitored,
-  recipients,
-  offerPack,
-  available,
   currency,
   potential,
   canRead,
@@ -18,17 +30,16 @@ import {
   ensure,
   issueLink,
   fmt,
-  integer,
   notify,
+  markRead,
   personas,
-  price,
   rupiah,
   type Account,
 } from './domain'
 import { branches } from './fixtures'
 import { Directory, Branches } from './directory'
-import { tabs, messagesFor, permittedPage } from './navigation'
-import { Card, Face, Empty, Field, FilePreview, Form, Link, Row, Tabs, useScreen } from './ui'
+import { messagesFor, permittedPage, tabs } from './navigation'
+import { Card, Face, Empty, Field, FilePreview, Form, Icon, Link, Row, Tabs, useScreen } from './ui'
 
 function Profile() {
   const { s, a, p, apply, go, show } = useScreen()
@@ -37,15 +48,19 @@ function Profile() {
       <>
         <Card title={a.name}>
           <Row name={personas[a.role]} sub={a.email} />
+          {!a.role && <h3>Pribadi</h3>}
           <Row icon="UserRound" name="Kontak dan alamat" to="profile" />
           <Row icon="ShieldCheck" name="Keamanan" to="security" />
+          <VerifyLink />
           {a.role !== 6 && <Row icon="Landmark" name="Rekening tujuan" to="bank" />}
           {a.role === 6 && <Row name="Alamat pengiriman" to="addresses" />}
           {a.role === 0 && (
             <>
-              <Row name="Pengaturan perusahaan" to="settings" />
-              <Row name="Akses dan rekening" to="access" />
-              <Row name="Pemulihan akses" to="recovery" />
+              <h3>Perusahaan</h3>
+              {permittedPage(a, 'settings') && <Row name="Pengaturan perusahaan" to="settings" />}
+              {permittedPage(a, 'access') && <Row name="Akses dan rekening" to="access" />}
+              {permittedPage(a, 'recovery') && <Row name="Pemulihan akses" to="recovery" />}
+              <ResetDemo />
             </>
           )}
           {[2, 3].includes(a.role) && <Row name="Ajukan perpindahan" to="move" />}
@@ -58,34 +73,69 @@ function Profile() {
     )
   if (p === 'access')
     return (
-      <Card title="Akses pengguna">
-        {s.accounts.map((x) => (
-          <Row
-            key={x.id}
-            name={x.name}
-            sub={personas[x.role]}
-            side={x.archived ? 'Arsip' : x.active ? 'Aktif' : 'Ditangguhkan'}
-            to={'member/' + x.id}
-          />
-        ))}
-      </Card>
+      <>
+        <div className="access-cards">
+          <Card title="Rekening penerima" extra={<Link to="bank">Ubah</Link>}>
+            <Row name="Bank" side={a.bank.split(' · ')[0] || 'Belum diisi'} />
+            <Row
+              name="Nomor rekening"
+              side={a.bank.replace(/\D/g, '').replace(/\d(?=\d{4})/g, '•') || 'Belum diisi'}
+            />
+            <Row name="Nama" side={s.company} />
+          </Card>
+          <Card title="Akses petugas">
+            <Row name="Admin Pusat" />
+            <Row name="Akses" side="Pengelola utama" />
+            <Row name="Pemulihan akun" side="Tautan sekali pakai melalui email" />
+            <button className="btn" onClick={() => go('settings')}>
+              Pengaturan perusahaan
+            </button>
+          </Card>
+        </div>
+        {permittedPage(a, 'accounts') && (
+          <Card>
+            <Row
+              icon="Users"
+              name="Kelola akun"
+              sub={s.accounts.length + ' akun terdaftar, status, dan impor Excel'}
+              to="accounts"
+            />
+          </Card>
+        )}
+      </>
     )
   if (p === 'security')
     return (
       <Card title="Keamanan akun">
-        <p>Gunakan data fiktif untuk simulasi ini. Sandi tidak disimpan.</p>
+        <p>Masuk dengan {[a.username, a.email, a.phone].filter(Boolean).join(', ')}.</p>
         <Form
-          submit="Ubah sandi"
-          on={(d) => {
-            ensure(d.pass && d.pass === d.repeat, 'Kedua isian harus sama.')
-            apply((_, x) => {
-              x.epoch++
-              x.link = undefined
-            }, 'Sandi simulasi diubah. Tautan lama dicabut.')
+          submit="Ubah kata sandi"
+          on={async (d) => {
+            ensure(d.pass === d.repeat, 'Kedua kata sandi baru harus sama.')
+            await changePassword(s, a, d.current!, d.pass!, (change) =>
+              apply(change, 'Kata sandi diubah. Tautan lama dicabut.'),
+            )
           }}
         >
-          <Field type="password" label="Sandi demo baru" name="pass" />
-          <Field type="password" label="Ulangi sandi" name="repeat" />
+          <Field
+            type="password"
+            label="Kata sandi sekarang"
+            name="current"
+            autoComplete="current-password"
+          />
+          <Field
+            type="password"
+            label="Kata sandi baru"
+            name="pass"
+            autoComplete="new-password"
+            hint="Minimal 15 karakter. Kalimat pendek lebih mudah diingat."
+          />
+          <Field
+            type="password"
+            label="Ulangi kata sandi baru"
+            name="repeat"
+            autoComplete="new-password"
+          />
         </Form>
         <button
           className="btn"
@@ -142,6 +192,7 @@ function Profile() {
                 ensure(d.zone.trim().length > 2 && d.zoneRate, 'Isi wilayah dan nominal ongkir.')
                 draft.zoneRates = { ...draft.zoneRates, [d.zone]: rupiah(d.zoneRate) }
               }
+              setPayHours(draft, draft.accounts[a.id]!, Number(d.payHours))
               draft.rate = rupiah(d.rate)
               draft.needsQuote = d.tariff === 'Konfirmasi manual'
               draft.contact = d.contact!
@@ -164,15 +215,22 @@ function Profile() {
             value={s.needsQuote ? 'Konfirmasi manual' : s.regional ? 'Tarif wilayah' : 'Tarif tetap'}
             options={['Tarif tetap', 'Tarif wilayah', 'Konfirmasi manual']}
           />
-          <Field type="number" name="rate" value={s.rate} label="Tarif kirim simulasi" />
+          <Field type="money" name="rate" value={s.rate} label="Tarif kirim simulasi" />
+          <Field
+            type="number"
+            name="payHours"
+            min={24}
+            value={s.payHours ?? 72}
+            label="Batas bayar pesanan (jam)"
+            hint="Pesanan yang belum dibayar batal otomatis."
+          />
           <Field
             name="zone"
             label="Wilayah baru atau yang diperbarui"
             placeholder="Kota, kecamatan"
             optional
           />
-          <Field name="zoneRate" label="Ongkir wilayah" type="number" min={0} optional />
-          <small>Wilayah tanpa tarif akan ditinjau penjual sebelum pembayaran.</small>
+          <Field name="zoneRate" label="Ongkir wilayah" type="money" min={0} optional />
         </Form>
         {Object.entries(s.zoneRates ?? {}).map(([name, value]) => (
           <Row
@@ -198,212 +256,97 @@ function Profile() {
         ))}
       </Card>
     )
+  if (p === 'bank' && a.role <= 4) return <QrisSettings />
+  if (p === 'bank')
+    return (
+      <Card title="Rekening tujuan">
+        <BankForm />
+      </Card>
+    )
   return (
     <Card title={a.name}>
       <Form
         submit="Simpan"
         on={(d) => {
           apply((draft, x) => {
-            if (p === 'bank') x.bank = d.bank!
-            else {
-              ensure(
-                !draft.accounts.some((v) => v.id !== x.id && normalize(v.phone) === normalize(d.phone!)),
-                'Nomor sudah digunakan.',
-              )
-              x.phone = d.phone!
-              x.nickname = d.nickname ?? ''
-              x.name = d.name!
-              x.address = d.address!
-            }
+            ensure(
+              !draft.accounts.some((v) => v.id !== x.id && normalize(v.phone) === normalize(d.phone!)),
+              'Nomor sudah digunakan.',
+            )
+            x.phone = d.phone!
+            x.nickname = d.nickname ?? ''
+            if (d.name) x.name = d.name
+            x.address = d.address!
           })
         }}
       >
-        {p === 'bank' ? (
-          <Field name="bank" label="Rekening simulasi" value={a.bank} />
-        ) : (
-          <>
-            <Field name="name" label="Nama lengkap" value={a.name} />
-            <Field name="nickname" label="Nama panggilan" value={a.nickname} optional />
-            <Field name="phone" label="Nomor HP simulasi" value={a.phone} />
-            <Field name="address" label="Alamat" type="textarea" value={a.address} />
-          </>
-        )}
+        {/* Akun pusat dipakai bersama, jadi tidak memakai nama orang. */}
+        {!!a.role && <Field name="name" label="Nama lengkap" value={a.name} />}
+        {!!a.role && <Field name="nickname" label="Nama panggilan" value={a.nickname} optional />}
+        <Field name="phone" label="Nomor HP simulasi" value={a.phone} />
+        <Field name="address" label="Alamat" type="textarea" value={a.address} />
       </Form>
     </Card>
   )
 }
-function Packs() {
-  const { a, s, p, id, apply, show } = useScreen()
-  if (p === 'pack') {
-    const targets = recipients(s, a)
-    return (
-      <Card title={a.role ? 'Agen baru' : 'Agen Independen baru'}>
-        <Form
-          submit="Pratinjau penawaran"
-          on={(d) => {
-            const to = targets.filter((x) => d['to' + x.id])
-            ensure(to.length, 'Pilih penerima.')
-            const items = s.goods.filter((g) => g.active && integer(d['qty' + g.id], 0) > 0)
-            ensure(items.length && d.title, 'Isi nama dan minimal satu produk.')
-            const lines: [number, number][] = items.map((g) => [g.id, integer(d['qty' + g.id])])
-            show(
-              'Pratinjau penawaran',
-              <>
-                <h3>{d.title}</h3>
-                {to.map((x) => (
-                  <Card key={x.id} title={x.name}>
-                    {items.map((g) => (
-                      <Row
-                        name={g.name}
-                        key={g.id}
-                        sub={d['qty' + g.id] + ' × ' + currency(price(g, x.role))}
-                        side={currency(price(g, x.role) * BigInt(d['qty' + g.id]!))}
-                      />
-                    ))}
-                    <Row
-                      name="Total produk"
-                      side={currency(
-                        items.reduce((n, g) => n + price(g, x.role) * BigInt(d['qty' + g.id]!), 0n),
-                      )}
-                    />
-                  </Card>
-                ))}
-                <small>Stok diperiksa lagi saat pemesanan. Berlaku tujuh hari.</small>
-                <button
-                  className="primary"
-                  onClick={() =>
-                    apply(
-                      (draft, x) =>
-                        offerPack(
-                          draft,
-                          x,
-                          d.title!,
-                          to.map((t) => t.id),
-                          lines,
-                        ),
-                      'Paket dikirim.',
-                      'packs',
-                    )
-                  }
-                >
-                  Kirim penawaran
-                </button>
-              </>,
-            )
-          }}
-        >
-          <Field name="title" label="Nama paket" />
-          {!targets.length && <Empty>Belum ada penerima yang memenuhi syarat.</Empty>}
-          {targets.map((t) => (
-            <label className="check" key={t.id}>
-              <input type="checkbox" data-draft-choice name={'to' + t.id} />
-              {t.name}
-            </label>
-          ))}
-          {s.goods
-            .filter((g) => g.active)
-            .map((g) => (
-              <div key={g.id}>
-                <Field name={'qty' + g.id} label={g.name} type="number" min={0} value={0} />
-                <small>
-                  Tersedia {available(s, a.id, g.id)} {g.unit}
-                </small>
-              </div>
-            ))}
-          <Row name="Masa tawaran" side="7 hari" />
-        </Form>
-      </Card>
-    )
+function ApplicationQueue() {
+  const { s, a, go } = useScreen()
+  const params = new URLSearchParams(location.search)
+  const done = params.get('done') === '1'
+  const kinds = [...new Set(s.requests.map((r) => r.kind))]
+  const requestedKind = params.get('kind')
+  const kind = requestedKind && kinds.includes(requestedKind) ? requestedKind : ''
+  const requests = s.requests.filter((r) => !kind || r.kind === kind)
+  const pending = requests.filter((r) => r.status === 'Menunggu')
+  const rows = done ? requests.filter((r) => r.status !== 'Menunggu') : pending
+  function change(completed: boolean, category: string) {
+    const query = new URLSearchParams({ tab: '5' })
+    if (completed) query.set('done', '1')
+    if (category) query.set('kind', category)
+    go('members?' + query, true)
   }
-  const mine = s.packs.filter((x) => x.to === a.id || x.by === a.id)
-  const item = mine.find((x) => x.id === id)
-  if (p === 'packdetail')
-    return item ? (
-      <Card title={item.title}>
-        {Object.entries(item.cart).map(([i, c]) => (
-          <Row key={i} name={s.goods[+i]!.name} side={c.qty} />
+  return (
+    <>
+      <div className="spread application-tools">
+        <div className="member-choices" role="group" aria-label="Status pengajuan">
+          <button aria-pressed={!done} onClick={() => change(false, kind)}>
+            Menunggu ({pending.length})
+          </button>
+          <button aria-pressed={done} onClick={() => change(true, kind)}>
+            Selesai
+          </button>
+        </div>
+        {permittedPage(a, 'newInvite') && (
+          <Link primary to="newInvite">
+            Ajukan Mitra
+          </Link>
+        )}
+      </div>
+      {kinds.length > 1 && (
+        <select
+          aria-label="Jenis pengajuan"
+          className="request-kind"
+          value={kind}
+          onChange={(e) => change(done, e.target.value)}
+        >
+          <option value="">Semua jenis</option>
+          {kinds.map((label) => (
+            <option key={label}>{label}</option>
+          ))}
+        </select>
+      )}
+      <Card>
+        {rows.map((x) => (
+          <Row key={x.id} name={x.name} sub={x.kind} side={x.status} to={'application/' + x.id} />
         ))}
-        {item.to === a.id && item.status === 'Baru' && item.expires > Date.now() && (
-          <div className="inline">
-            {['Terima', 'Tolak'].map((t) => (
-              <button
-                key={t}
-                className="btn"
-                onClick={() =>
-                  apply(
-                    (d, x) => {
-                      const pack = d.packs.find((v) => v.id === id)!
-                      ensure(
-                        pack.to === x.id &&
-                          recipients(d, d.accounts[pack.by]!).includes(x) &&
-                          pack.status === 'Baru' &&
-                          pack.expires > Date.now(),
-                        'Penawaran sudah berakhir.',
-                      )
-                      pack.status = t
-                      if (t === 'Terima')
-                        for (const [item, line] of Object.entries(pack.cart)) {
-                          const old = x.cart[+item]
-                          x.cart[+item] = {
-                            qty: integer((old?.qty ?? 0) + line.qty),
-                            price: line.price,
-                            packs: [...(old?.packs ?? []), pack.id],
-                          }
-                        }
-                      notify(d, [pack.by], pack.title, t, pack.by === 0 ? 'members' : 'packs')
-                    },
-                    'Respons dicatat.',
-                    t === 'Terima' ? 'basket' : 'packs',
-                  )
-                }
-              >
-                {t}
-              </button>
-            ))}
-          </div>
+        {!rows.length && (
+          <Empty>{done ? 'Belum ada pengajuan yang selesai.' : 'Tidak ada pengajuan yang menunggu.'}</Empty>
         )}
       </Card>
-    ) : (
-      <Empty />
-    )
-  return (
-    <Card
-      title="Penawaran paket"
-      extra={
-        a.role <= 1 && (
-          <Link primary to="pack">
-            Susun paket
-          </Link>
-        )
-      }
-    >
-      {mine.map((x) => (
-        <Row
-          key={x.id}
-          name={x.title}
-          sub={'Berlaku sampai ' + fmt(x.expires)}
-          side={
-            x.order
-              ? '#' + x.order
-              : x.status === 'Baru'
-                ? x.expires < Date.now()
-                  ? 'Berakhir'
-                  : x.viewed
-                    ? 'Dilihat'
-                    : 'Baru'
-                : x.status
-          }
-          to={
-            x.order && s.orders.some((o) => o.id === x.order && canRead(a, o))
-              ? 'order/' + x.order
-              : 'packdetail/' + x.id
-          }
-        />
-      ))}
-      {!mine.length && <Empty />}
-    </Card>
+    </>
   )
 }
+
 function Applications() {
   const { p, a, s, id, apply, show } = useScreen()
   if (['newInvite', 'move', 'aff'].includes(p)) {
@@ -411,6 +354,14 @@ function Applications() {
       kind = invite ? 'Pengajuan mitra' : p === 'move' ? 'Perpindahan' : 'Afiliasi'
     return (
       <Card title={kind} extra={!a.role && <Link to="members?tab=5">Lihat Pengajuan Masuk</Link>}>
+        {invite && permittedPage(a, 'importMembers') && (
+          <Row
+            icon="Upload"
+            name="Banyak mitra sekaligus"
+            sub="Unggah Excel dari template"
+            to="importMembers"
+          />
+        )}
         <Form
           submit="Kirim pengajuan"
           on={(d) => {
@@ -427,9 +378,7 @@ function Applications() {
                   )
                 else
                   ensure(
-                    !draft.requests.some(
-                      (y) => y.by === x.id && y.kind === kind && y.status === 'Menunggu',
-                    ),
+                    !draft.requests.some((y) => y.by === x.id && y.kind === kind && y.status === 'Menunggu'),
                     'Permintaan masih diproses.',
                   )
                 const id = ++draft.seq
@@ -446,7 +395,7 @@ function Applications() {
                 })
                 notify(draft, [0], kind, d.name ?? x.name, 'application/' + id)
               },
-              'Pengajuan diterima.',
+              a.role ? 'Pengajuan diterima.' : 'Pengajuan terkirim dan menunggu tinjauan.',
               a.role ? (invite ? 'invite' : 'account') : 'members?tab=5',
             )
           }}
@@ -482,59 +431,90 @@ function Applications() {
     return req ? (
       <Card title={req.kind}>
         <Row name={req.name} sub={req.phone} side={req.status} />
+        {req.web && (
+          <>
+            <Row name="Asal pendaftaran" side="Web utama" />
+            <Row name="Kota domisili" side={req.web.city} />
+            <Row
+              name="Nomor pengundang"
+              sub={
+                req.web.referral
+                  ? s.accounts[req.leader]
+                    ? 'Milik ' + s.accounts[req.leader]!.name
+                    : 'Tidak cocok dengan mitra aktif'
+                  : undefined
+              }
+              side={req.web.referral || 'Tidak diisi'}
+            />
+          </>
+        )}
         <p>{req.note}</p>
+        {req.status !== 'Menunggu' && permittedPage(a, 'members') && (
+          <Link to="members?tab=5&done=1">Lihat pengajuan selesai</Link>
+        )}
         {req.status === 'Menunggu' && (
           <>
             <Form
               submit="Setujui pengajuan"
               on={(d) => {
-                apply(
-                  (draft) => {
-                    const r = draft.requests.find((x) => x.id === id)!
-                    ensure(r.status === 'Menunggu', 'Sudah ditinjau.')
-                    const email = d.email?.toLowerCase(),
-                      source = draft.accounts[r.by]!
-                    if (r.kind === 'Pengajuan mitra' || r.kind === 'Pemulihan') {
-                      ensure(
-                        email &&
-                          /\.(invalid|test)$/.test(email) &&
-                          !draft.accounts.some((x) => x.email.toLowerCase() === email),
-                        'Gunakan email simulasi unik .test atau .invalid.',
-                      )
-                      if (r.kind === 'Pengajuan mitra') {
-                        activate(
-                          draft,
-                          draft.accounts[0]!,
-                          r,
-                          email,
-                          d.affiliation === 'Independen',
-                          d.file,
-                        )
-                      } else {
-                        recoverIdentity(draft, draft.accounts[0]!, r, email)
+                apply((draft, admin) => {
+                  const r = draft.requests.find((x) => x.id === id)!
+                  ensure(r.status === 'Menunggu', 'Sudah ditinjau.')
+                  const email = d.email?.toLowerCase(),
+                    source = draft.accounts[r.by]!
+                  if (r.kind === 'Pengajuan mitra' || r.kind === 'Pemulihan') {
+                    ensure(
+                      email &&
+                        /\.(invalid|test)$/.test(email) &&
+                        !draft.accounts.some((x) => x.email.toLowerCase() === email),
+                      'Gunakan email simulasi unik .test atau .invalid.',
+                    )
+                    if (r.kind === 'Pengajuan mitra') {
+                      if (r.web && d.affiliation === 'Terafiliasi') {
+                        ensure(d.leader, 'Pilih pengundang untuk mitra terafiliasi.')
+                        r.leader = Number(d.leader)
                       }
+                      activate(draft, draft.accounts[0]!, r, email, d.affiliation === 'Independen', d.file)
                     } else {
-                      place(
-                        draft,
-                        draft.accounts[0]!,
-                        source,
-                        r.note,
-                        Number(d.leader),
-                        draft.accounts.filter((c) => d['follow' + c.id]).map((c) => c.id),
-                      )
+                      recoverIdentity(draft, draft.accounts[0]!, r, email)
                     }
-                    r.status = 'Disetujui'
-                    draft.audit.unshift(r.kind + ' · ' + r.name)
-                    if (r.kind !== 'Pengajuan mitra') notify(draft, [r.by], r.kind, r.status, 'account')
-                  },
-                  'Persetujuan dicatat. Akses lanjutan melalui simulasi.',
-                  'members?tab=5',
-                )
+                  } else {
+                    place(
+                      draft,
+                      draft.accounts[0]!,
+                      source,
+                      r.note,
+                      Number(d.leader),
+                      draft.accounts.filter((c) => d['follow' + c.id]).map((c) => c.id),
+                    )
+                  }
+                  r.status = 'Disetujui'
+                  log(draft, admin, 'Setujui ' + r.kind.toLowerCase(), r.name)
+                  if (r.kind !== 'Pengajuan mitra') notify(draft, [r.by], r.kind, r.status, 'account')
+                }, 'Persetujuan dicatat. Akses lanjutan melalui simulasi.')
               }}
             >
               {req.kind === 'Pengajuan mitra' && (
                 <>
-                  <Field label="Penempatan" name="affiliation" options={['Terafiliasi', 'Independen']} />
+                  <Field
+                    label="Penempatan"
+                    name="affiliation"
+                    options={
+                      req.web && req.leader < 0 ? ['Independen', 'Terafiliasi'] : ['Terafiliasi', 'Independen']
+                    }
+                  />
+                  {req.web && (
+                    <Field
+                      label="Pengundang untuk mitra terafiliasi"
+                      name="leader"
+                      optional
+                      value={req.leader < 0 ? '' : req.leader}
+                      options={[
+                        ['', 'Belum dipilih'],
+                        ...inviters(s).map((x): [string, string] => [String(x.id), x.name + ' · ' + x.branch]),
+                      ]}
+                    />
+                  )}
                   <Field
                     name="file"
                     label="Bukti pendaftaran"
@@ -570,12 +550,7 @@ function Applications() {
               )}
               {['Pengajuan mitra', 'Pemulihan'].includes(req.kind) && (
                 <>
-                  <Field
-                    name="email"
-                    label="Email terverifikasi (simulasi)"
-                    type="email"
-                    value={req.email}
-                  />
+                  <Field name="email" label="Email terverifikasi (simulasi)" type="email" value={req.email} />
                   <label className="check">
                     <input required type="checkbox" />
                     Identitas dan alamat telah diperiksa
@@ -610,18 +585,19 @@ function Applications() {
         )}
       </Card>
     ) : (
-      <Empty />
+      <Empty kind="search">Pengajuan tidak ditemukan.</Empty>
     )
-  const rows = s.requests.filter((r) =>
-    a.role ? r.by === a.id : p === 'recovery' ? r.kind === 'Pemulihan' : true,
-  )
+  if (!a.role && p === 'members') return <ApplicationQueue />
+  const rows = s.requests.filter((r) => (a.role ? r.by === a.id : r.kind === 'Pemulihan'))
   return (
     <Card
       title={p === 'recovery' ? 'Pemulihan' : 'Pengajuan'}
       extra={
-        <Link primary to="newInvite">
-          {a.role ? 'Ajukan calon' : 'Form Pengajuan Mitra'}
-        </Link>
+        permittedPage(a, 'newInvite') && (
+          <Link primary to="newInvite">
+            {a.role ? 'Ajukan calon' : 'Ajukan Mitra'}
+          </Link>
+        )
       }
     >
       {rows.map((x) => (
@@ -633,20 +609,17 @@ function Applications() {
           to={!a.role ? 'application/' + x.id : undefined}
         />
       ))}
-      {!rows.length && <Empty />}
+      {!rows.length && <Empty>Belum ada pengajuan.</Empty>}
     </Card>
   )
 }
 function Team() {
-  const { s, a, p, id, tab, go, show, apply } = useScreen()
+  const { s, a, p, id, tab, show, apply } = useScreen()
   const allowed = (x: Account) => canMonitor(a, x)
   const team = s.accounts.filter((x) => allowed(x) && x.id !== a.id && x.role > 0 && x.role <= 4)
-  const visible = team.filter(
-    (x) => a.role || tab === 4 || (tab === 3 ? x.role === 3 || x.role === 4 : x.role === tab),
-  )
   const target = s.accounts[id]
   if (p === 'member' || p === 'user') {
-    if (!target || !allowed(target)) return <Empty>Akses ditolak.</Empty>
+    if (!target || !allowed(target)) return <Empty kind="denied">Akses ditolak.</Empty>
     const history = monitored(s, a, target)
     const transactions = history.filter((o) => o.paid && o.stage !== 'Batal' && !(o.refund && !o.shipped))
     const last = Math.max(0, ...transactions.map((o) => o.paid!))
@@ -684,7 +657,7 @@ function Team() {
                 </button>
               </div>
             </Card>
-            <section className="branch-summary">
+            <Entrance as="section" className="branch-summary">
               {[
                 [
                   'Pembelian lunas',
@@ -699,7 +672,7 @@ function Team() {
                   <b>{value}</b>
                 </div>
               ))}
-            </section>
+            </Entrance>
           </>
         )}
         <Card title={a.role ? target.name : 'Akses & jaringan'}>
@@ -755,11 +728,14 @@ function Team() {
               />
               <details>
                 <summary>Riwayat perubahan</summary>
-                {s.audit
-                  .filter((t) => t.includes(target.name))
-                  .map((t, i) => (
-                    <p key={i}>{t}</p>
-                  ))}
+                {searchTrail(s, { q: target.name }).map((x, i) => (
+                  <Row
+                    key={i}
+                    name={x.action + ' · ' + x.who}
+                    sub={[auditChange(x), x.reason].filter(Boolean).join('. ')}
+                    side={x.at ? fmt(x.at) : undefined}
+                  />
+                ))}
               </details>
               <Row
                 name="Status"
@@ -790,8 +766,7 @@ function Team() {
                                     mentor.id !== member.id &&
                                     mentor.active &&
                                     !mentor.archived &&
-                                    (!mentor.role ||
-                                      (mentor.role === 2 && mentor.branch === member.branch)),
+                                    (!mentor.role || (mentor.role === 2 && mentor.branch === member.branch)),
                                   'Periksa pemantau.',
                                 )
                                 for (
@@ -805,7 +780,11 @@ function Team() {
                                 member.epoch++
                                 recomputeLeader(draft, previous)
                                 recomputeLeader(draft, mentor.id)
-                                draft.audit.unshift(member.name + ' · ' + mentor.name + ' · ' + d.note)
+                                log(draft, admin, 'Tentukan pemantau', member.name, {
+                                  to: 'member/' + member.id,
+                                  after: mentor.name,
+                                  reason: d.note,
+                                })
                               })
                             }}
                           >
@@ -844,19 +823,24 @@ function Team() {
                             <Form
                               submit={action}
                               on={(d) => {
-                                apply((draft) => {
+                                apply((draft, admin) => {
+                                  if (action === 'Aktifkan' || action === 'Tangguhkan')
+                                    return setActive(draft, admin, id, action === 'Aktifkan', d.note!)
                                   const x = draft.accounts[id]!
                                   ensure(!x.replacedBy, 'Penugasan sudah berakhir.')
                                   if (action === 'Arsipkan') {
                                     x.archived = true
                                     x.active = false
-                                  } else if (action === 'Pulihkan') {
+                                  } else {
                                     x.archived = false
                                     x.active = true
-                                  } else x.active = action === 'Aktifkan' && !x.archived
+                                  }
                                   recomputeLeader(draft, x.assigned ?? x.inviter)
                                   x.epoch++
-                                  draft.audit.unshift(x.name + ' · ' + action + ' · ' + d.note)
+                                  log(draft, admin, action + ' akun', x.name, {
+                                    to: 'member/' + x.id,
+                                    reason: d.note,
+                                  })
                                 })
                               }}
                             >
@@ -878,7 +862,7 @@ function Team() {
           <Card title="Potensi keuntungan bulan ini">
             <b className="big">{currency(potential(s, id))}</b>
             <small>
-              Dihitung dari selisih harga beli stok dan harga jual standar. Nilai ini tidak dapat dicairkan.
+              Nilai ini tidak dapat dicairkan.
             </small>
           </Card>
         )}
@@ -907,7 +891,7 @@ function Team() {
                 to={canRead(a, o) ? 'order/' + o.id : undefined}
               />
             ))}
-            {!history.length && <Empty />}
+            {!history.length && <Empty>Belum ada transaksi.</Empty>}
           </Card>
         )}
       </>
@@ -916,22 +900,26 @@ function Team() {
   if (p === 'branch') return <Branches />
   return (
     <>
-      {!a.role && <Tabs items={tabs.members!} index={tab} on={(n) => go('members?tab=' + n)} />}
       {!a.role && tab === 5 ? (
         <Applications />
       ) : !a.role && !tab ? (
         <Branches />
       ) : (
-        <Directory members={visible} />
+        <Directory members={team} />
       )}
     </>
   )
 }
-function Messages() {
-  const { p, id, s, a, apply, tab, go, show } = useScreen()
+export function Notifications({ popup = false }: { popup?: boolean }) {
+  return <Messages alerts popup={popup} />
+}
+function Messages({ alerts = false, popup = false }: { alerts?: boolean; popup?: boolean }) {
+  const { p: current, id, s, a, tab, go, apply, show } = useScreen()
+  const p = alerts ? 'alerts' : current
   const authorized = messagesFor(s, a)
   const m = authorized.find((x) => x.id === id)
-  if (p === 'message')
+  const [unread, onlyUnread] = useState(false)
+  if (p === 'message' && m?.route !== 'mail')
     return m ? (
       <Card title={m.title}>
         <p>{m.text}</p>
@@ -941,7 +929,7 @@ function Messages() {
           onClick={() =>
             apply(
               (_, x) => {
-                if (!x.read.includes(id)) x.read.push(id)
+                markRead(x, id)
               },
               'Pesan dibaca.',
               m.route,
@@ -952,117 +940,143 @@ function Messages() {
         </button>
       </Card>
     ) : (
-      <Empty>Pesan tidak tersedia.</Empty>
+      <Empty kind="denied">Pesan tidak tersedia.</Empty>
     )
-  if (p === 'communication')
-    return (
-      <>
-        <Tabs items={tabs.communication!} index={tab} on={(n) => go('communication?tab=' + n)} />
-        <Card title={tab ? 'Riwayat Siaran' : 'Pesan'}>
-          {tab ? (
-            s.messages
-              .filter((x) => x.route === 'mail')
-              .map((x) => (
-                <Row
-                  key={x.id}
-                  name={x.title}
-                  sub={x.text}
-                  side={
-                    x.to.filter((i) => s.accounts[i]?.read.includes(x.id)).length +
-                    ' / ' +
-                    x.to.length +
-                    ' dibaca'
-                  }
-                />
-              ))
-          ) : (
-            <Form
-              submit="Pratinjau"
-              on={(d) => {
-                const recipients = s.accounts.filter(
-                  (x) =>
-                    x.role > 0 &&
-                    x.role < 5 &&
-                    x.active &&
-                    !x.archived &&
-                    (d.all || d['role' + x.role] || d['account' + x.id]),
-                )
-                ensure(recipients.length, 'Tidak ada penerima yang aktif.')
-                show(
-                  'Pratinjau siaran',
-                  <>
-                    <h2>{d.title}</h2>
-                    <p>{d.text}</p>
-                    <FilePreview src={d.file} />
-                    <button
-                      className="primary"
-                      onClick={() =>
-                        apply(
-                          (draft) =>
-                            notify(
-                              draft,
-                              recipients.map((x) => x.id),
-                              d.title!,
-                              d.text!,
-                              'mail',
-                              d.file,
-                              !!d.popup,
-                            ),
-                          'Siaran simulasi dikirim.',
-                          'communication?tab=1',
-                        )
-                      }
-                    >
-                      Kirim ke {recipients.length} penerima
-                    </button>
-                  </>,
-                )
-              }}
-            >
-              <fieldset>
-                <legend>Penerima</legend>
-                {['Semua mitra', ...personas.slice(1, 5)].map((name, i) => (
-                  <label className="check" key={name}>
-                    <input type="checkbox" data-draft-choice name={i ? 'role' + i : 'all'} />
-                    {name}
-                  </label>
-                ))}
-              </fieldset>
-              <details>
-                <summary>Pilih akun</summary>
-                {s.accounts
-                  .filter((x) => x.active && !x.archived && x.role > 0 && x.role < 5)
-                  .map((x) => (
-                    <label key={x.id} className="check">
-                      <input type="checkbox" data-draft-choice name={'account' + x.id} />
-                      {x.name}
-                    </label>
-                  ))}
-              </details>
-              <Field label="Judul" name="title" />
-              <Field label="Isi" name="text" type="textarea" />
-              <Field name="file" label="Lampiran" type="file" optional />
-              <label className="check">
-                <input type="checkbox" data-draft-choice name="popup" />
-                Tampilkan saat dibuka
-              </label>
-            </Form>
-          )}
-        </Card>
-      </>
+  if (p === 'communication') return <Communication />
+  const inbox = (body: ReactNode, index: number) => (
+    <>
+      <Tabs items={tabs.mail!} index={index} on={(i) => go('mail?tab=' + i, true)} />
+      {body}
+    </>
+  )
+  if ((p === 'mail' && !tab) || (p === 'message' && m && isChat(s, m))) return inbox(<PartnerChat />, 0)
+  if (p === 'mail' || (p === 'message' && m?.route === 'mail'))
+    return inbox(
+      <Card>
+        <div className="transcript">
+          {authorized
+            .filter((x) => isBroadcast(s, x) && (p === 'mail' || x.id === id))
+            .map((x) => (
+              <div key={x.id}>
+                <Broadcast m={x} />
+                {!a.read.includes(x.id) && (
+                  <button
+                    className="btn"
+                    onClick={() => apply((_, actor) => markRead(actor, x.id), 'Pesan dibaca.')}
+                  >
+                    Mengerti
+                  </button>
+                )}
+              </div>
+            ))}
+          {!authorized.some((x) => isBroadcast(s, x)) && <Empty>Belum ada siaran.</Empty>}
+        </div>
+        {s.contact ? (
+          <button
+            className="btn"
+            onClick={() =>
+              show(
+                'Hubungi Customer Service',
+                <>
+                  <p>{s.contact}</p>
+                  <small>Pratinjau simulasi. Tidak ada pesan yang dikirim.</small>
+                </>,
+              )
+            }
+          >
+            Hubungi Customer Service
+          </button>
+        ) : (
+          <p>Kontak belum diisi di pengaturan perusahaan.</p>
+        )}
+      </Card>,
+      1,
     )
   const jobs = p === 'alerts' ? reminders(s, a).filter((x) => permittedPage(a, x.to)) : []
-  const messages = authorized.filter((x) => p !== 'mail' || x.route === 'mail')
+  if (p === 'alerts' && !a.role && permittedPage(a, 'communication'))
+    for (const n of awaiting(s))
+      jobs.unshift({
+        title: 'Balas ' + s.accounts[n]!.name,
+        detail: 'Pesan belum dibalas',
+        to: 'communication?to=' + n,
+      })
+  const messages = authorized.filter((x) => !unread || !a.read.includes(x.id))
+  const openMessage = (messageId: number) =>
+    apply(
+      (_, actor) => {
+        markRead(actor, messageId)
+      },
+      'Pesan dibaca.',
+      chatPath(messageId) ?? 'message/' + messageId,
+    )
+  function chatPath(messageId: number) {
+    const x = authorized.find((v) => v.id === messageId)
+    return x && isChat(s, x) ? (a.role ? 'mail' : 'communication?to=' + x.sender) : undefined
+  }
+  const tasks = jobs.length > 0 && (
+    <details>
+      <summary>
+        {popup && <Icon name="ClipboardList" size={17} />} Pekerjaan terbuka · {jobs.length}
+        {popup && <Icon name="ChevronDown" size={16} />}
+      </summary>
+      {jobs.map((x) => (
+        <Row key={x.title + x.to + x.detail} name={x.title} sub={x.detail} to={x.to} />
+      ))}
+    </details>
+  )
+  if (popup) {
+    const unreadCount = authorized.filter((x) => !a.read.includes(x.id)).length
+    return (
+      <>
+        <div className="notification-filters" role="group" aria-label="Filter notifikasi">
+          <button aria-pressed={!unread} onClick={() => onlyUnread(false)}>
+            Semua
+          </button>
+          <button aria-pressed={unread} onClick={() => onlyUnread(true)}>
+            Belum dibaca <span>{unreadCount}</span>
+          </button>
+        </div>
+        <section className="notification-feed" aria-label="Pemberitahuan" key={String(unread)}>
+          {tasks}
+          {messages.map((x) => {
+            const fresh = !a.read.includes(x.id)
+            return (
+              <button
+                key={x.id}
+                className="notification-item"
+                data-unread={fresh}
+                onClick={() => openMessage(x.id)}
+              >
+                <span className="notification-dot">
+                  <span className="sr-only">{fresh ? 'Baru' : 'Dibaca'}</span>
+                </span>
+                <span>
+                  <strong>{x.title}</strong>
+                  <span>{x.text}</span>
+                </span>
+                <time dateTime={new Date(x.time).toISOString()}>{fmt(x.time)}</time>
+                <Icon name="ChevronRight" size={16} />
+              </button>
+            )
+          })}
+          {!messages.length && (
+            <p role="status">{unread ? 'Semua notifikasi sudah dibaca.' : 'Belum ada notifikasi.'}</p>
+          )}
+        </section>
+      </>
+    )
+  }
   return (
     <>
-      {jobs.length > 0 && (
-        <Card title="Pekerjaan terbuka">
-          {jobs.map((x) => (
-            <Row key={x.title + x.to + x.detail} name={x.title} sub={x.detail} to={x.to} />
-          ))}
-        </Card>
-      )}
-      <Card title={p === 'mail' ? 'Kotak Masuk' : undefined}>
+      {tasks}
+      <Card
+        title="Pemberitahuan"
+        extra={
+          <button className="btn" aria-pressed={unread} onClick={() => onlyUnread(!unread)}>
+            {unread ? 'Semua' : 'Belum dibaca'}
+          </button>
+        }
+      >
         {messages.map((x) => (
           <Row
             key={x.id}
@@ -1070,18 +1084,10 @@ function Messages() {
             sub={fmt(x.time) + ' · ' + x.text}
             icon="Bell"
             side={a.read.includes(x.id) ? 'Dibaca' : <span className="tag">Baru</span>}
-            on={() =>
-              apply(
-                (_, actor) => {
-                  if (!actor.read.includes(x.id)) actor.read.push(x.id)
-                },
-                'Pesan dibaca.',
-                'message/' + x.id,
-              )
-            }
+            on={() => openMessage(x.id)}
           />
         ))}
-        {!messages.length && <Empty />}
+        {!messages.length && <Empty>{unread ? 'Semua sudah dibaca.' : 'Belum ada notifikasi.'}</Empty>}
       </Card>
     </>
   )
@@ -1092,6 +1098,8 @@ export function People() {
   if (['members', 'team', 'member', 'user', 'branch'].includes(p)) return <Team />
   if (['newInvite', 'invite', 'aff', 'move', 'recovery', 'application'].includes(p)) return <Applications />
   if (['packs', 'pack', 'packdetail'].includes(p)) return <Packs />
+  if (p === 'accounts') return <Accounts />
+  if (p === 'importMembers') return <ImportMembers />
   return <Profile />
 }
 function AccountActions({ target }: { target: Account }) {
@@ -1102,9 +1110,7 @@ function AccountActions({ target }: { target: Account }) {
     <>
       <Row
         name="Status akses"
-        side={
-          target.link ? 'Menunggu pemilik' : target.verified === false ? 'Belum dibuat' : 'Sudah dibuat'
-        }
+        side={target.link ? 'Menunggu pemilik' : target.verified === false ? 'Belum dibuat' : 'Sudah dibuat'}
       />
       <div className="inline">
         <button
@@ -1114,8 +1120,8 @@ function AccountActions({ target }: { target: Account }) {
               label,
               <>
                 <p>
-                  Assalamualaikum, Kak {name}. Akun ARA sudah aktif. Buat sandi melalui tautan sekali pakai
-                  pada kotak masuk simulasi.
+                  Assalamualaikum, Kak {name}. Akun ARASS & Co sudah dibuat dengan username {target.username}. Buat
+                  kata sandi lewat tautan sekali pakai di email Anda. Tautan berlaku 30 menit.
                 </p>
                 <button
                   className="btn"
@@ -1123,9 +1129,7 @@ function AccountActions({ target }: { target: Account }) {
                     navigator.clipboard
                       ? navigator.clipboard
                           .writeText(
-                            'Aktivasi simulasi untuk ' +
-                              name +
-                              '. Buka kotak simulasi melalui portal lokal.',
+                            'Aktivasi simulasi untuk ' + name + '. Buka kotak simulasi melalui portal lokal.',
                           )
                           .then(
                             () => say('Pesan aktivasi disalin.'),
@@ -1139,9 +1143,9 @@ function AccountActions({ target }: { target: Account }) {
                 <button
                   className="primary"
                   onClick={() =>
-                    apply((draft) => {
+                    apply((draft, admin) => {
                       issueLink(draft, draft.accounts[target.id]!, 'Aktivasi')
-                      draft.audit.unshift('Tautan aktivasi · ' + name)
+                      log(draft, admin, 'Kirim tautan aktivasi', name)
                     }, 'Pesan disiapkan di kotak simulasi. WhatsApp tidak dikirim.')
                   }
                 >
@@ -1180,10 +1184,14 @@ function AccountActions({ target }: { target: Account }) {
                       draft,
                       [x.id],
                       rights.length ? 'Pembatasan akun' : 'Peringatan',
-                      d.reason + ' · ' + d.from + ' – ' + d.until,
+                      d.reason + ' · ' + dateText(d.from!) + ' – ' + dateText(d.until!),
                       'account',
                     )
-                    draft.audit.unshift(admin.name + ' · ' + name + ' · ' + d.reason)
+                    log(draft, admin, rights.length ? 'Batasi akun' : 'Peringatkan akun', name, {
+                      to: 'member/' + x.id,
+                      after: rights.join(', '),
+                      reason: d.reason,
+                    })
                   })
                 }}
               >
@@ -1215,7 +1223,7 @@ function AccountActions({ target }: { target: Account }) {
         <Row
           key={r.id}
           name={r.reason}
-          sub={r.from + ' – ' + r.until}
+          sub={dateText(r.from) + ' – ' + dateText(r.until)}
           side={r.revoked ? 'Dicabut' : 'Cabut'}
           on={
             r.revoked

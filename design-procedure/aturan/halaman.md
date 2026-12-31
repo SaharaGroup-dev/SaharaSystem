@@ -1,3 +1,93 @@
 # Peta layar V11
 
 [Daftar rute dan label](../../apps/web/src/navigation.ts) harus diperiksa terhadap PRD §4 dan seluruh handler. Matriks sesi berada di folder privat matriks. Catat tambahan di [laporan](../../.agents/planning/RenovasiV11/STATUS.md).
+
+[Perubahan D18](../riwayat/keputusan.md) mencakup home, orders, pos, history, receipt, communication, mail, access, checkout dan podetail. Tautan alerts membuka dialog pada halaman awal persona kecuali Admin HP sesuai D20. Navigasi lonceng biasa mempertahankan layar asal. [Matriks alur](../../.agents/planning/PerbaikanAlur/STATUS.md).
+
+D19 menambah tindakan pada detail pesanan untuk cek dana, gagal antar, penerimaan kembali, refund terlambat dan persetujuan ongkir. Pesanan, rekonsiliasi, laporan, kasir, checkout dan pesan tetap memakai rute sebelumnya. Laporan Pusat dan tren jaringan ditandai terpisah.
+
+## D20 · Admin Pusat
+
+- Di HP dan Mode HP, gunakan Beranda, Aktivitas, Cepat, Inventori dan Akun. Tombol tengah Cepat sedikit menonjol, memakai lingkaran warna utama dan label sejajar. Kapsul berisi empat aksi dengan ikon 2.5D dan nama yang selalu terlihat. Di Aktivitas, tab Notifikasi menjadi bawaan dan tab Aktivitas menampilkan peristiwa. Tautan alerts menuju Aktivitas di HP. Di desktop, lonceng membuka pop-up pada layar asal.
+- Beranda HP menampilkan sapaan, renungan, Perlu perhatian, grid dua baris, tren Nilai atau Pesanan dan performa cabang. Aktivitas terbaru hanya di desktop. Pencarian menu melekat di Semua Menu. Pertahankan filter lokal.
+- Pesanan membuka daftar lengkap dengan pemilih kategori. Tautan lama orders?tab=0 tetap menuju kasir. Inventori menyediakan Daftar dan Grid. Lihat [matriks D20](../../.agents/planning/AdminD20/STATUS.md).
+
+## D21 · Admin Pusat
+
+- Desktop. D22 memperbarui navigasi Produk, Inventori, Supplier dan Mitra. Klik kelompok membuka anak pertama yang diizinkan sekaligus menampilkan pilihan di sidebar. Klik lagi pada anak pertama dapat melipat submenu. Daftar produk, Persediaan, Daftar Supplier dan Semua Mitra menjadi anak pertama. Tampilan aktif lainnya memakai kontrol setempat.
+- HP. Sesuai D24, Produk, Inventori, Supplier, Mitra dan Keuangan membuka ringkasan dan ikon. Dari hasil pencarian Semua Menu, buka anak langsung dan kembalikan ke pencarian. Dari navigasi bawah, tujuan utama tidak menampilkan Kembali. Sesuai D23, Cepat membuka Keuangan, Ajukan Mitra, POS dan Cabang.
+- Mitra. D24 menggantikan tab induk D23. Semua Mitra, Cabang, Pengajuan Masuk, Kelola akun (D31) dan Paket mitra muncul sebagai ikon di induk HP atau submenu desktop. Gunakan filter peran pada Semua Mitra. Tautan per peran dipertahankan. Detail cabang mengelompokkan Ringkasan, Tim, Stok dan Pengalihan.
+- Komunikasi. Pilih kontak, ketik isi, periksa pratinjau dan konfirmasi simulasi. Tombol tambah membuka judul opsional dan pengaturan tambahan. Siaran tetap memiliki judul dan pemilih penerima.
+
+Lihat [cakupan dan pengecualian](../../.agents/planning/AdminD21/STATUS.md).
+
+## D22 · Dokumen transaksi
+
+Gunakan alur dokumen bersama pada detail, riwayat dan setelah pembayaran. POS tidak menampilkan invoice. Struk boleh dicetak biasa atau thermal. Invoice memakai A4. Tautan membawa pengguna ke pratinjau sesuai dokumen asal. Periksa izin sebelum menampilkan data. Surat pesanan Supplier dan laporan memiliki tindakan terpisah. Lihat [matriks D22](../../.agents/planning/DokumenD22/STATUS.md).
+
+## D25 · Seluruh persona
+
+Sapaan dan tanggal menyatu di HP. Grafik transaksi dan performa cabang masuk terpisah. Ringkasan modul mendahului navigasi anak yang tetap stabil. Daftar produk, isi kasir dan direktori bergerak per koleksi. Foto detail produk terpisah dari informasi dan tindakan. Pertahankan posisi navigasi, pencarian tetap, keranjang menempel dan footer utilitas. [Matriks D25](../../.agents/planning/MotionD25/STATUS.md).
+
+## D29 · Semua role
+
+Tata letak HP Admin D20 dan D24 menjadi dasar semua role. Bagian ini diterapkan bertahap, lihat [status](../../.agents/planning/PembenahanD29/STATUS.md).
+
+| Role | Menu bawah HP | Isi Cepat |
+|---|---|---|
+| Admin Pusat | Beranda, Aktivitas, Cepat, Inventori, Akun | Tetap sesuai D21 |
+| Kepala Cabang, Leader, Agen Terafiliasi | Beranda, Pesanan, Cepat, Inventori, Akun | POS, Belanja stok, Catat biaya, Ajukan calon |
+| Agen Independen | Beranda, Pesanan, Cepat, Inventori, Akun | POS, Belanja stok, Catat biaya, Ajukan Afiliasi |
+| Supplier | Beranda, Katalog, Cepat, Pesanan, Akun | Ajukan Penawaran, Tambah barang, Impor |
+| Pelanggan | Katalog, Keranjang, Pesanan, Akun | Tidak ada |
+
+- Satu aksi utama per layar dengan posisi tetap. Di HP menempel di bawah, di desktop di kanan.
+- Tombol tidak bergeser atau berubah ukuran saat pesan muncul.
+- Pengaturan pendukung dibuka sebagai lembar, lalu kembali ke isian semula. Pindah halaman hanya untuk objek baru.
+- Setiap status menyebut langkah berikutnya dan pihak yang bertindak.
+- Kembali dari tautan langsung menuju induk halaman, bukan selalu Beranda.
+
+### Halaman baru dan yang berubah bentuk
+
+| Alamat | Role | Isi dan aksi utama |
+|---|---|---|
+| `login` | Semua | Satu form. Role mengikuti akun. Lupa sandi memakai tautan sekali pakai 30 menit |
+| `pos` dengan `step` | Admin dan mitra | HP: pilih, tinjau, bayar, hasil. Desktop: pembayaran menggantikan panel kanan |
+| `checkout` dengan `step` | Mitra dan pelanggan | HP: penerimaan, promo, tinjau. Desktop satu halaman |
+| `order/ID` | Semua yang berhak | Langkah berikutnya dan pihak yang bertindak, garis waktu, satu aksi utama |
+| `product`, `product?edit=ID` | Admin Pusat | Info, Foto, Harga per role, Stok awal |
+| `stock/ID` | Admin dan mitra | Stok, batas menipis dan mutasi satu produk. Tujuan ketukan di Inventori dan Stok menipis |
+| `count` | Admin dan mitra | Satu sesi opname, tinjauan selisih, lalu simpan |
+| `pack` | Admin dan Kepala Cabang | Penerima, produk, harga per penerima, kirim |
+| `podetail/ID` | Admin dan Supplier | Penerimaan per baris, tagihan, pembayaran |
+| `journal` | Admin dan Kepala Cabang | Transaksi, Neraca saldo, Tutup bulan. Leader dan Agen tidak punya akses |
+| `activity?tab=2` | Admin Pusat | Jejak audit dengan saringan dan ekspor |
+| `mail` | Mitra | Percakapan dengan Admin Pusat, dan Siaran tanpa kolom balas |
+| `communication?to=ID` | Admin Pusat | Percakapan satu mitra. Filter Belum dibalas |
+| `accounts` | Admin Pusat | Semua akun, filter peran dan status, sakelar aktif dengan alasan |
+| `importMembers` | Admin Pusat | Template Excel, periksa per baris, lalu buat semua akun sekaligus |
+
+### Aturan komponen
+
+- Garis isian memakai token `--edge`, bukan `--line`. Kontrasnya minimal 3:1 di kedua tema.
+- Pada formulir dua kolom, bungkus isian dengan `.cell` supaya galat dan petunjuk tetap di bawah isiannya.
+- Tombol Tambah yang berubah menjadi pengatur jumlah memakai `Quantity`, supaya fokus papan ketik tidak hilang.
+- Di bilah yang menempel di bawah layar, galat dan isian tambahan tumbuh ke atas. Tombolnya diam.
+- `Empty` memakai salah satu dari tiga jenis: belum ada data, tidak ditemukan, tidak punya akses.
+- Belanja Kepala Cabang ke Pusat menyalakan menu Pesanan Saya. Pesanan dari agen menyalakan Pesanan Masuk.
+
+## D32 · Web utama dan toko
+
+| Alamat | Siapa | Isi dan aksi utama |
+|---|---|---|
+| `/` | Semua, tanpa atau dengan sesi | Landing. Harga dan stok dari katalog. Pesan, Keranjang, serta Masuk, Akun saya, atau Buka dashboard |
+| `/keranjang` | Pengunjung dan akun selain pelanggan | Keranjang sebelum masuk. Checkout meminta akun pelanggan |
+| `/toko`, `/catalog` | Semua | Dialihkan ke bagian aroma di landing |
+| `/login`, `/signup` | Semua | Menyebut jumlah botol yang menunggu bila datang dari Checkout |
+
+- Tautan `/demo/...` dan `/dokumen/...` tanpa sesi membuka halaman masuk, lalu dilanjutkan. Tidak ada lagi sesi Admin otomatis.
+- Pelanggan di desktop memakai kepala toko: Toko, Pesanan, Keranjang, Akun. Di HP menu bawah tidak berubah.
+- Web kerja kembali ke web utama lewat "Lihat web utama" di sidebar atau menu profil.
+- Admin mengembalikan data contoh lewat "Atur ulang data simulasi" di Akun atau halaman masuk.
+
+Halaman `/daftar-mitra` mengirim "Pengajuan mitra" ke antrean Admin yang sama dengan pengajuan dari pengundang. Tombolnya ada di paling bawah web utama dan di halaman masuk, dan disembunyikan bagi mitra yang sudah masuk. Gulir halus dipasang oleh `src/landing/glide.ts` hanya pada web utama. Layar sentuh, papan ketik, dan pilihan mengurangi gerakan tetap memakai gulir bawaan.

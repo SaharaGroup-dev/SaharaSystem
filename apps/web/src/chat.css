@@ -1,0 +1,133 @@
+/* Percakapan dua arah. Tata letak dua panel tetap di workspace.css. */
+.chat-line {
+  display: flex;
+  flex-direction: column;
+}
+.chat-day {
+  align-self: center;
+  margin: 4px 0 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.d20 .transcript > .chat-line .bubble {
+  margin-left: auto;
+  border-radius: 10px 4px 10px 10px;
+}
+.d20 .transcript > .chat-line .bubble.theirs {
+  align-self: flex-start;
+  margin: 0 auto 0 0;
+  border-radius: 4px 10px 10px;
+  background: var(--paper);
+}
+.d20 .transcript .bubble small,
+.d20 .transcript .bubble .link {
+  font-size: 12px;
+}
+.chat-order {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 210px;
+  min-height: 52px;
+  margin: 6px 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  text-align: left;
+}
+.chat-order > span {
+  flex: 1;
+  display: grid;
+}
+.composer {
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+.d20 .messenger.direct .composer form {
+  border-top: 0;
+}
+.d20 .messenger.direct .composer textarea,
+.d20 .contacts .contact-filter :is(input[type='search'], select) {
+  border: 1px solid var(--edge);
+}
+.chat-replies {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 10px 14px 0;
+  scrollbar-width: none;
+}
+.chat-replies button,
+.chat-state button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+}
+.chat-attached {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 0;
+  font-size: 13px;
+}
+.chat-attached span {
+  flex: 1;
+}
+.chat-attached .link {
+  min-height: 44px;
+}
+.chat-closed {
+  margin: 0;
+  padding: 16px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.chat-state {
+  display: flex;
+  gap: 8px;
+  margin: 10px 14px 0;
+}
+.chat-state [aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+.chat-when {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+  align-self: flex-start;
+}
+.d20 .chat-list .row .chat-when time {
+  font-size: 12px;
+}
+.chat-when b {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+.d20 .messenger.solo {
+  grid-template-columns: minmax(0, 1fr);
+  height: calc(100dvh - 210px);
+  max-width: 860px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+@container portal (max-width: 899px) {
+  .d20 .messenger.solo {
+    height: calc(100dvh - 226px - env(safe-area-inset-bottom));
+  }
+}

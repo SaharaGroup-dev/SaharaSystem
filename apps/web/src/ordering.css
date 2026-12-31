@@ -1,0 +1,425 @@
+/* Belanja, checkout, dan detail pesanan (D29 tahap 5). */
+.warn-text {
+  color: #8a4b00;
+}
+.night .warn-text {
+  color: #ffcf87;
+}
+.stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(44px, 1fr) 44px;
+  align-items: center;
+  min-height: 44px;
+  max-width: 180px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.stepper button {
+  min-height: 44px;
+  font-size: 20px;
+  color: var(--accent);
+}
+.stepper button:disabled {
+  color: var(--muted);
+  opacity: 0.5;
+}
+.stepper input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.stepper:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* Tombol Tambah dan pengatur jumlah menempati ruang yang sama, jadi kartu tidak bergeser. */
+.product > .btn,
+.product > .stepper {
+  width: 100%;
+  max-width: none;
+  min-height: 46px;
+  margin: 4px 0 0;
+}
+.last-order {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+}
+.last-order span {
+  display: grid;
+}
+.last-order .btn {
+  min-height: 44px;
+}
+
+.page > .pos-categories {
+  margin: -8px 0;
+}
+.page > .pos-categories .btn {
+  min-height: 44px;
+}
+.night .pos-categories .btn[aria-pressed='true'] {
+  color: var(--on-fill);
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.order-tools > input {
+  flex: 1;
+}
+.basket-line {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 180px 130px auto;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.basket-line .thumb {
+  width: 56px;
+  height: 56px;
+}
+.basket-line > span {
+  display: grid;
+  gap: 2px;
+}
+.basket-line > b {
+  grid-column: 4;
+  grid-row: 1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.basket-line > .stepper {
+  grid-column: 3;
+  grid-row: 1;
+}
+.basket-line > .link {
+  grid-column: 5;
+  grid-row: 1;
+  min-height: 44px;
+}
+.form-bar {
+  display: grid;
+  gap: 10px;
+}
+.form-bar .primary {
+  width: 100%;
+  min-height: 48px;
+  font-size: 15px;
+}
+.checkout-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.checkout-total strong {
+  white-space: nowrap;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.checkout section {
+  display: grid;
+  gap: 13px;
+  align-content: start;
+}
+.checkout section[hidden],
+.checkout fieldset[hidden] {
+  display: none;
+}
+.checkout h2 {
+  margin: 0;
+}
+.delivery-fields {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.checkout-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.checkout-steps li {
+  padding-top: 8px;
+  border-top: 3px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+.checkout-steps li[data-done],
+.checkout-steps li[aria-current] {
+  border-color: var(--accent);
+}
+.checkout-steps li[aria-current] {
+  color: var(--ink);
+  font-weight: 650;
+}
+.choice-list {
+  display: grid;
+  gap: 8px;
+}
+.choice-list button,
+.promo-card {
+  display: grid;
+  gap: 2px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  text-align: left;
+}
+.choice-list small,
+.promo-card small {
+  color: var(--muted);
+}
+.choice-list [aria-checked='true'],
+.promo-card[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.promo-card {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.promo-card span {
+  display: grid;
+}
+.promo-card b {
+  max-width: 130px;
+  text-align: right;
+  font-size: 13px;
+  color: var(--accent);
+}
+.promo-card:disabled b {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.order-status {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+.order-next {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.order-next span {
+  display: grid;
+  gap: 2px;
+}
+.order-next small {
+  color: var(--muted);
+}
+.order-next[data-mine] {
+  border-color: transparent;
+  background: var(--tint);
+}
+.order-next svg {
+  color: var(--accent);
+}
+.order-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.order-track li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 20px 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.order-track li::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.order-track li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 13px;
+  right: 0;
+  height: 2px;
+  background: var(--line);
+}
+.order-track b {
+  font-weight: 550;
+}
+.order-track small {
+  font-size: 12px;
+}
+.order-track [data-state='done'],
+.order-track [data-state='now'] {
+  color: var(--ink);
+}
+.order-track [data-state='done']::before {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.order-track [data-state='done']::after {
+  background: var(--accent);
+}
+.order-track [data-state='now']::before {
+  border-color: var(--accent);
+}
+.order-track [data-state='now'] b {
+  font-weight: 700;
+}
+.order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 12px;
+}
+.order-actions > * {
+  margin: 0;
+  min-height: 44px;
+}
+.link.danger {
+  color: #a3261b;
+}
+.night .link.danger {
+  color: #ffb1a8;
+}
+.order-hint {
+  display: block;
+  color: var(--ink);
+}
+.order-side {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}
+
+@container portal (min-width: 900px) {
+  .checkout form,
+  .basket {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+    gap: 24px 32px;
+  }
+  .checkout form > *,
+  .basket > * {
+    grid-column: 1;
+  }
+  .checkout form > .form-bar,
+  .basket > .form-bar {
+    position: sticky;
+    top: 16px;
+    grid-column: 2;
+    grid-row: 1 / span 40;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--paper);
+  }
+  .basket {
+    row-gap: 0;
+  }
+  .basket > .link {
+    justify-self: start;
+    width: auto;
+    margin-top: 12px;
+  }
+  .delivery-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .delivery-fields > :only-child,
+  .delivery-fields > .check,
+  .delivery-fields > .wide {
+    grid-column: 1 / -1;
+  }
+}
+@container portal (max-width: 899px) {
+  .basket-line {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+  }
+  .basket-line > b {
+    grid-column: 3;
+  }
+  .basket-line > .stepper {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: start;
+    width: 150px;
+  }
+  .basket-line > .link {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  /* Aksi utama selalu berada di atas menu bawah. */
+  .checkout .form-bar,
+  .basket .form-bar,
+  .order-actions.has-main {
+    position: sticky;
+    z-index: 4;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    margin: 12px -16px -16px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 10px 10px;
+    background: var(--paper);
+  }
+  .order-actions.has-main .primary {
+    flex: 1 1 100%;
+    min-height: 48px;
+    font-size: 15px;
+  }
+  /* Dua tindakan muat sebaris, jadi bilah tidak menutup isi pesanan. */
+  .order-actions.has-main:has(> :nth-child(2):last-child) .primary {
+    flex: 2 1 0;
+  }
+  .order-actions .link {
+    flex: 1;
+  }
+  .order-track {
+    grid-auto-columns: minmax(max-content, 1fr);
+  }
+  .order-track li {
+    padding-right: 2px;
+    font-size: 12px;
+    letter-spacing: -0.01em;
+  }
+  .order-track small {
+    display: none;
+  }
+}

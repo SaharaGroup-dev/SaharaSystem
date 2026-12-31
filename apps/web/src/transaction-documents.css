@@ -1,0 +1,366 @@
+.transaction-buttons:empty {
+  display: none;
+}
+.doc-sheet {
+  width: min(820px, 94vw);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 22px 80px #081d2140;
+}
+.doc-sheet.receipt-sheet {
+  width: min(520px, 94vw);
+}
+.doc-sheet::backdrop {
+  background: #05171985;
+  backdrop-filter: blur(3px);
+}
+.doc-body {
+  display: flex;
+  flex-direction: column;
+  max-height: 90dvh;
+}
+.doc-bar,
+.doc-actions,
+.doc-renew,
+.doc-status {
+  flex: none;
+}
+.doc-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 14px;
+}
+.doc-bar h2 {
+  flex: 1;
+  font-size: 17px;
+  line-height: 1.3;
+  margin: 0 6px;
+  outline: none;
+}
+.doc-bar button {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.doc-scroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.doc-scroll:focus-visible {
+  outline-offset: -3px;
+}
+.doc-refund {
+  color: var(--muted);
+  text-align: center;
+  margin: 0 0 12px;
+}
+.doc-preview {
+  background: var(--bg);
+  padding: 22px;
+}
+.paper {
+  background: white;
+  color: #2a1712;
+  color-scheme: light;
+  padding: 32px 40px;
+  font:
+    14px/1.5 Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  box-shadow: 0 1px 6px #06252312;
+  max-width: 680px;
+  margin: auto;
+}
+.paper.slip {
+  max-width: 354px;
+  padding: 24px;
+  font-size: 13px;
+}
+.paper .paper-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.paper-head strong {
+  font-size: 1.14em;
+}
+.paper .paper-head h3 {
+  margin: 4px 0 0;
+  font-size: 1.55em;
+  line-height: 1.3;
+}
+.paper .paper-head b {
+  color: #7a5215;
+  font-size: 0.9em;
+  letter-spacing: 0.08em;
+}
+.paper.slip .paper-head {
+  display: block;
+  text-align: center;
+}
+.paper.slip .paper-head h3 {
+  font-size: 1.15em;
+  margin: 3px 0;
+}
+.paper dl {
+  margin: 18px 0;
+}
+.paper dl div,
+.paper-items > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 16px;
+  padding: 3px 0;
+  break-inside: avoid;
+}
+.paper dd,
+.paper-items > div > strong {
+  margin: 0;
+  text-align: right;
+}
+.paper dt,
+.paper-items small,
+.paper-foot {
+  color: #6d5648;
+}
+.paper-items {
+  border-block: 1px solid #e8dccd;
+  padding: 7px 0;
+}
+.paper-items > div {
+  padding: 8px 0;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+.paper-items small {
+  display: block;
+  font-size: 0.95em;
+}
+.paper.slip .paper-items,
+.paper.slip .paper-foot {
+  border-style: dashed;
+  border-inline: 0;
+}
+.paper dl .paper-total,
+.paper .paper-total dt {
+  font-weight: 710;
+  color: #2a1712;
+}
+.paper dl .paper-total {
+  font-size: 1.15em;
+  padding-block: 7px;
+}
+.paper .paper-foot {
+  border-top: 1px solid #e8dccd;
+  padding-top: 12px;
+  font-size: 12px;
+  break-inside: avoid;
+}
+.paper.slip .paper-foot {
+  text-align: center;
+  border-bottom: 0;
+}
+.doc-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+.doc-actions button {
+  flex-direction: column;
+  text-align: center;
+  font-size: 13px;
+  min-height: 76px;
+  padding: 6px;
+  border-radius: 10px;
+  gap: 7px;
+  font-weight: 550;
+  justify-content: flex-start;
+}
+.doc-actions svg {
+  color: var(--accent);
+  width: 23px;
+  height: 23px;
+  padding: 7px;
+  box-sizing: content-box;
+  background: var(--tint);
+  border-radius: 50%;
+}
+.doc-bar button:hover,
+.doc-actions button:hover,
+.doc-options > button:not(.primary):hover {
+  background: var(--bg);
+}
+.doc-options,
+.doc-renew {
+  padding: 20px 24px calc(22px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.doc-options button {
+  min-height: 48px;
+  gap: 14px;
+  justify-content: flex-start;
+  font-weight: 550;
+  border-radius: 6px;
+  padding: 0 12px;
+}
+.doc-options button.primary {
+  justify-content: center;
+}
+.doc-options button svg:last-child:not(:first-child) {
+  margin-left: auto;
+}
+.doc-options p,
+.doc-renew p {
+  margin: 0;
+  color: var(--muted);
+}
+.doc-options .doc-message {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+  color: var(--ink);
+}
+.doc-options input {
+  width: 100%;
+}
+.doc-options small {
+  line-height: 1.65;
+  font-size: 13px;
+}
+.doc-status {
+  text-align: center;
+  padding: 9px 16px;
+  font-size: 13px;
+  color: var(--accent);
+}
+.doc-renew {
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 899px) {
+  dialog.doc-sheet {
+    width: min(100%, 560px);
+    border-radius: 10px 10px 0 0;
+    margin: auto auto 0;
+  }
+  .doc-bar {
+    padding: 7px 8px;
+  }
+  .doc-bar h2 {
+    font-size: 16px;
+  }
+  .doc-preview {
+    padding: 12px;
+  }
+  .paper,
+  .paper.slip {
+    padding: 18px 16px;
+    font-size: 13px;
+  }
+  .doc-actions {
+    padding-inline: 4px;
+  }
+  .doc-actions button {
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+  .paper .paper-head h3 {
+    font-size: 1.2em;
+  }
+  .paper dl div,
+  .paper-items > div {
+    gap: 8px;
+  }
+}
+dialog.doc-sheet.doc-mobile {
+  width: min(390px, 100%);
+  margin: auto auto 0;
+  border-radius: 10px 10px 0 0;
+}
+.doc-mobile .paper {
+  padding: 18px;
+  font-size: 13px;
+}
+.doc-mobile .doc-preview {
+  padding: 12px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .doc-options {
+    animation: docSlide 0.2s ease-out;
+  }
+  dialog.doc-sheet.doc-mobile[open] {
+    animation: docSlide 0.25s ease-out;
+  }
+  @media (max-width: 899px) {
+    dialog.doc-sheet[open] {
+      animation: docSlide 0.25s ease-out;
+    }
+  }
+}
+@keyframes docSlide {
+  from {
+    transform: translateY(22px);
+    opacity: 0;
+  }
+}
+@media print {
+  body:has(dialog.doc-sheet[open]) > :not(.doc-sheet),
+  .doc-sheet :is(.doc-bar, .doc-actions, .doc-options, .doc-status, .doc-renew, .doc-refund) {
+    display: none !important;
+  }
+  dialog.doc-sheet[open]::backdrop {
+    display: none;
+    background: white;
+    backdrop-filter: none;
+  }
+  dialog.doc-sheet[open],
+  .doc-sheet .doc-body,
+  .doc-sheet .doc-scroll,
+  .doc-sheet .doc-preview[hidden],
+  .doc-sheet .doc-preview,
+  .doc-sheet .paper {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    animation: none !important;
+  }
+  .doc-sheet .paper.slip {
+    max-width: 110mm !important;
+    margin-inline: auto !important;
+  }
+  .doc-sheet.thermal-slip .paper.slip {
+    max-width: 72mm !important;
+    font-size: 10pt;
+  }
+}
+
+.doc-actions button {
+  min-width: 0;
+  font-size: clamp(11px, 3vw, 13px);
+  padding-inline: 2px;
+}
+.doc-preview .printer-linked {
+  margin-bottom: 12px;
+}
+@media print {
+  .printer-linked {
+    display: none !important;
+  }
+}

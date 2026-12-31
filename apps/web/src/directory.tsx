@@ -1,3 +1,10 @@
+import { setActive } from './accounts'
+import { DateInput, dateText } from './controls'
+import { Hierarchy } from './hierarchy'
+import { log } from './audit'
+import { Entrance } from './entrance'
+import { permittedPage } from './navigation'
+import { SwitchView } from './admin'
 import { sale, trend } from './finance'
 import { useState } from 'react'
 import { branches, heads } from './fixtures'
@@ -14,7 +21,7 @@ import {
   notify,
   type Account,
 } from './domain'
-import { Card, Download, Empty, Field, Filter, Form, Row, Link, Tabs, useFilter, useScreen } from './ui'
+import { Card, Face, Download, Empty, Field, Filter, Form, Icon, Row, Link, Tabs, useFilter, useScreen } from './ui'
 
 export function SelectBranches({ initial, on }: { initial: string; on: (ids: string) => void }) {
   const { s } = useScreen()
@@ -41,7 +48,7 @@ export function SelectBranches({ initial, on }: { initial: string; on: (ids: str
           {x.name} · {x.head}
         </label>
       ))}
-      {!results.length && <Empty>Cabang tidak ditemukan.</Empty>}
+      {!results.length && <Empty kind="search">Cabang tidak ditemukan.</Empty>}
       <div className="inline">
         <button
           className="btn"
@@ -62,9 +69,11 @@ export function SelectBranches({ initial, on }: { initial: string; on: (ids: str
 export function Branches() {
   const { s, p, id, show, apply } = useScreen()
   const [period, select] = useFilter('periode', day().slice(0, 7))
+  const [section, switchPane] = useFilter('pane-' + id, '0')
+  const pane = Number(section)
   if (p !== 'branch') return <Trends directory />
   const ids = [id]
-  if (!branches[id]) return <Empty />
+  if (!branches[id]) return <Empty kind="search">Cabang tidak ditemukan.</Empty>
   const members = s.accounts.filter(
     (x) => x.role > 0 && x.role < 4 && ids.includes(branches.indexOf(x.branch)),
   )
@@ -86,11 +95,7 @@ export function Branches() {
   const k = headsInScope.find((x) => !x.replacedBy)
   const branchOrders = s.orders.filter(
     (o) =>
-      k &&
-      (o.origin ?? o.seller) === k.id &&
-      !o.pos &&
-      day(o.time).startsWith(period) &&
-      o.stage !== 'Batal',
+      k && (o.origin ?? o.seller) === k.id && !o.pos && day(o.time).startsWith(period) && o.stage !== 'Batal',
   )
   const channel = (buy: boolean) =>
     s.orders
@@ -102,184 +107,241 @@ export function Branches() {
           (buy ? o.buyer === k.id && o.seller === 0 : o.pos && o.seller === k.id),
       )
       .reduce((v, o) => v + sale(o).net, 0n)
+  const handled = branchOrders.filter((o) => o.shipped && o.seller === k?.id).length
+  const growth = prev ? String(((total - prev) * 100n) / prev) + '%' : null
+  const active = members.filter((x) => x.active && !x.archived)
+  const redirected = s.orders.filter((o) => k && o.redirected && (o.origin ?? o.seller) === k.id)
+  const max = Math.max(...points, 1)
   return (
     <>
-      <div className="inline">
-        <input
+      <Entrance as="section" className="branch-head">
+        <Face name={branches[id]!} />
+        <div>
+          <h2>{branches[id]}</h2>
+          <small>
+            {k?.name ?? heads[id]} · {active.length} mitra aktif
+          </small>
+        </div>
+        <DateInput
           type="month"
+          required
           aria-label="Periode cabang"
           value={period}
-          onChange={(e) => select(e.target.value)}
+          onChange={(e) => select(e.target.value || day().slice(0, 7))}
         />
-      </div>
-      <Card title={branches[id]}>
-        <Row name="Transaksi" side={currency(total)} />
-        <Row name="Pembelian ke pusat" side={currency(channel(true))} />
-        <Row name="Distribusi ke tim" side={currency(total)} />
-        <Row name="Penjualan pribadi" side={currency(channel(false))} />
-        <Row name="Unit distribusi" side={count.reduce((n, o) => n + sale(o).units, 0)} />
-        <Row name="Pesanan" side={count.length} />
-        <Row name="Pengalihan" side={branchOrders.filter((o) => o.redirected && o.seller === 0).length} />
-        <Row
-          name="Terpenuhi oleh cabang"
-          side={
-            branchOrders.length
-              ? Math.round(
-                  (100 * branchOrders.filter((o) => o.shipped && o.seller === k?.id).length) /
-                    branchOrders.length,
-                ) + '%'
-              : 'Belum ada pesanan'
-          }
-        />
-        <Row
-          name="Anggota baru"
-          side={members.filter((x) => x.joined && day(x.joined).startsWith(period) && x.role !== 1).length}
-        />
-        <Row name="Mitra aktif" side={members.filter((x) => x.active && !x.archived).length} />
-        <Row
-          name="Pertumbuhan"
-          side={prev ? String(((total - prev) * 100n) / prev) + '%' : 'Belum ada pembanding'}
-        />
-        <details>
-          <summary>Tren dan komposisi</summary>
-          {points.map((v, i) => (
-            <Row
-              key={i}
-              name={'Minggu ' + (i + 1)}
-              side={
-                <meter value={v} max={Math.max(...points, 1)}>
-                  {v}
-                </meter>
-              }
-            />
-          ))}
-          {[1, 2, 3].map((n) => (
-            <Row key={n} name={personas[n]} side={members.filter((x) => x.role === n).length} />
-          ))}
-        </details>
-      </Card>
-      <Card title={k && !k.active ? 'Dalam pengelolaan pusat' : 'Kepala Cabang'}>
-        <Row
-          name={k?.name ?? heads[id]}
-          sub={k?.address}
-          side={k?.phone}
-          to={k ? 'member/' + k.id : undefined}
-        />
-        {k && (
-          <button
-            className="btn"
-            onClick={() =>
-              show(
-                'Alih pengelolaan',
-                <Form
-                  submit={k.active ? 'Kelola sementara' : 'Kembalikan penugasan'}
-                  on={(d) => {
-                    apply((draft, admin) => {
-                      const h = draft.accounts[k.id]!
-                      ensure(
-                        admin.role === 0 && h.active === k.active && !h.archived && d.note,
-                        'Periksa alasan dan status penugasan.',
-                      )
-                      h.active = !h.active
-                      h.epoch++
-                      draft.audit.unshift(
-                        fmt(Date.now()) +
-                          ' · ' +
-                          h.name +
-                          ' · ' +
-                          (h.active ? 'Penugasan aktif' : 'Dikelola pusat') +
-                          ' · ' +
-                          d.note,
-                      )
-                      notify(draft, [admin.id], 'Perubahan penugasan', h.name, 'branch/' + id)
-                    })
-                  }}
-                >
-                  <p>
-                    Rekening, barang dan dokumen lama tetap pada pemiliknya. Akses Kepala Cabang
-                    dinonaktifkan selama peralihan.
-                  </p>
-                  <Field label="Alasan" name="note" />
-                </Form>,
-              )
-            }
-          >
-            Alih pengelolaan
-          </button>
-        )}
-        {k && !k.active && (
-          <button
-            className="btn"
-            onClick={() =>
-              show(
-                'Tunjuk Kepala Cabang',
-                <Form
-                  submit="Tetapkan pengganti"
-                  on={(d) => {
-                    apply((draft, x) =>
-                      appoint(draft, x, draft.accounts[k.id]!, draft.accounts[Number(d.head)]!, d.note!),
-                    )
-                  }}
-                >
-                  <Field
-                    name="head"
-                    label="Leader pengganti"
-                    options={members
-                      .filter((x) => x.role === 2 && x.active && !x.archived)
-                      .map((x) => [String(x.id), x.name])}
-                  />
-                  <Field name="note" label="Catatan serah terima" />
-                  <p>
-                    Pesanan, stok pribadi, rekening dan voucher yang sudah terbit tetap pada pemiliknya.
-                  </p>
-                </Form>,
-              )
-            }
-          >
-            Tunjuk pengganti
-          </button>
-        )}
-      </Card>
-      <Card title="Leader dan Agen">
-        {members
-          .filter((x) => x.role !== 1)
-          .map((x) => (
-            <Row key={x.id} name={x.name} sub={personas[x.role]} to={'member/' + x.id} />
-          ))}
-        {!members.some((x) => x.role !== 1) && <Empty />}
-      </Card>
-      {k && (
+      </Entrance>
+      <Entrance as="section" className="branch-overview">
+        <div>
+          <span>Distribusi ke tim</span>
+          <strong>{currency(total)}</strong>
+          <small>{growth ? growth + ' dari bulan lalu' : 'Belum ada pembanding'}</small>
+        </div>
+        <div>
+          <span>Pesanan</span>
+          <strong>{count.length}</strong>
+          <small>{count.reduce((n, o) => n + sale(o).units, 0)} unit distribusi</small>
+        </div>
+        <div>
+          <span>Terpenuhi oleh cabang</span>
+          <strong>
+            {branchOrders.length ? Math.round((100 * handled) / branchOrders.length) + '%' : '—'}
+          </strong>
+          <small>
+            {branchOrders.length
+              ? handled + ' dari ' + branchOrders.length + ' pesanan'
+              : 'Belum ada pesanan'}
+          </small>
+        </div>
+      </Entrance>
+      <Tabs
+        items={['Ringkasan', 'Tim', 'Stok', 'Pengalihan']}
+        index={pane}
+        on={(i) => switchPane(String(i))}
+      />
+      {pane === 0 && (
         <>
-          <Card title="Stok cabang">
-            {s.goods.map((g) => (
-              <Row key={g.id} name={g.name} side={stock(s, k.id, g.id)} />
-            ))}
-          </Card>
-          <Card title="Pengalihan">
-            {s.orders
-              .filter((o) => o.redirected && (o.origin ?? o.seller) === k.id)
-              .map((o) => (
-                <Row key={o.id} name={'#' + o.id} side={o.stage} to={'order/' + o.id} />
-              ))}
-            {!s.orders.some((o) => o.redirected && (o.origin ?? o.seller) === k.id) && <Empty />}
+          <section className="branch-pair">
+            <Entrance as="div">
+              <h2>Pesanan per minggu</h2>
+              <div className="week-trend">
+                {points.map((n, i) => (
+                  <div key={i}>
+                    <b>{n}</b>
+                    <i style={{ height: Math.max(3, Math.round((72 * n) / max)) }} />
+                    <small>Mg {i + 1}</small>
+                  </div>
+                ))}
+              </div>
+            </Entrance>
+            <Entrance as="div">
+              <h2>Aktivitas bulan ini</h2>
+              <Row name="Pembelian ke pusat" side={currency(channel(true))} />
+              <Row name="Penjualan pribadi" side={currency(channel(false))} />
+              <Row
+                name="Pengalihan"
+                side={branchOrders.filter((o) => o.redirected && o.seller === 0).length}
+              />
+              <Row
+                name="Anggota baru"
+                side={
+                  members.filter((x) => x.joined && day(x.joined).startsWith(period) && x.role !== 1).length
+                }
+              />
+            </Entrance>
+          </section>
+          <Card title={k && !k.active ? 'Dalam pengelolaan pusat' : 'Kepala Cabang'}>
+            <Row
+              name={k?.name ?? heads[id]}
+              sub={k?.address}
+              side={k?.phone}
+              to={k ? 'member/' + k.id : undefined}
+            />
+            {k && (
+              <button
+                className="btn"
+                onClick={() =>
+                  show(
+                    'Alih pengelolaan',
+                    <Form
+                      submit={k.active ? 'Kelola sementara' : 'Kembalikan penugasan'}
+                      on={(d) => {
+                        apply((draft, admin) => {
+                          const h = draft.accounts[k.id]!
+                          ensure(
+                            admin.role === 0 && h.active === k.active && !h.archived && d.note,
+                            'Periksa alasan dan status penugasan.',
+                          )
+                          h.active = !h.active
+                          h.epoch++
+                          log(draft, admin, 'Alih pengelolaan', h.name, {
+                            to: 'member/' + h.id,
+                            after: h.active ? 'Penugasan aktif' : 'Dikelola pusat',
+                            reason: d.note,
+                          })
+                          notify(draft, [admin.id], 'Perubahan penugasan', h.name, 'branch/' + id)
+                        })
+                      }}
+                    >
+                      <p>
+                        Rekening, barang dan dokumen lama tetap pada pemiliknya. Akses Kepala Cabang
+                        dinonaktifkan selama peralihan.
+                      </p>
+                      <Field label="Alasan" name="note" />
+                    </Form>,
+                  )
+                }
+              >
+                Alih pengelolaan
+              </button>
+            )}
+            {k && !k.active && (
+              <button
+                className="btn"
+                onClick={() =>
+                  show(
+                    'Tunjuk Kepala Cabang',
+                    <Form
+                      submit="Tetapkan pengganti"
+                      on={(d) => {
+                        apply((draft, x) =>
+                          appoint(draft, x, draft.accounts[k.id]!, draft.accounts[Number(d.head)]!, d.note!),
+                        )
+                      }}
+                    >
+                      <Field
+                        name="head"
+                        label="Leader pengganti"
+                        options={members
+                          .filter((x) => x.role === 2 && x.active && !x.archived)
+                          .map((x) => [String(x.id), x.name])}
+                      />
+                      <Field name="note" label="Catatan serah terima" />
+                      <p>
+                        Pesanan, stok pribadi, rekening dan voucher yang sudah terbit tetap pada pemiliknya.
+                      </p>
+                    </Form>,
+                  )
+                }
+              >
+                Tunjuk pengganti
+              </button>
+            )}
           </Card>
         </>
+      )}
+      {pane === 1 && (
+        <>
+          <Entrance as="dl" className="module-stats">
+            {[1, 2, 3].map((n) => (
+              <div key={n}>
+                <dt>{personas[n]}</dt>
+                <dd>{members.filter((x) => x.role === n).length}</dd>
+              </div>
+            ))}
+          </Entrance>
+          <Entrance as="section" className="branch-team">
+            {members.map((x) => (
+              <Row key={x.id} name={x.name} sub={personas[x.role]} to={'member/' + x.id} />
+            ))}
+            {!members.length && <Empty>Belum ada mitra di cabang ini.</Empty>}
+          </Entrance>
+        </>
+      )}
+      {pane === 2 &&
+        (k ? (
+          <Entrance as="section" className="branch-team">
+            <h2>Stok cabang</h2>
+            {s.goods.map((g) => (
+              <Row key={g.id} img={g.photo} name={g.name} side={stock(s, k.id, g.id) + ' ' + g.unit} />
+            ))}
+          </Entrance>
+        ) : (
+          <Empty>Belum ada kepala cabang.</Empty>
+        ))}
+      {pane === 3 && (
+        <Entrance as="section" className="branch-team">
+          {redirected.map((o) => (
+            <Row key={o.id} name={'#' + o.id} sub={fmt(o.time)} side={o.stage} to={'order/' + o.id} />
+          ))}
+          {!redirected.length && <Empty>Belum ada pengalihan.</Empty>}
+        </Entrance>
       )}
     </>
   )
 }
 export function Directory({ members }: { members: Account[] }) {
-  const { a, s, show, apply, tab } = useScreen()
+  const { a, s, show, apply, tab, compact, go } = useScreen()
+  const legacy = !a.role && tab >= 1 && tab <= 3
+  const defaults = ['', '1', '2', 'agents'] as const
+  const legacyRole = new URLSearchParams(location.search).get('role') ?? defaults[tab]
   const [q, search] = useFilter('q'),
     [branch, setBranch] = useFilter('branch'),
-    [role, choose] = useFilter('role'),
+    [savedRole, choose] = useFilter('role'),
     [status, narrow] = useFilter('status'),
-    [mode, toggle] = useFilter('mode'),
+    [mode, toggle] = useFilter('mode', !a.role && tab === 4 && !savedRole ? 'tree' : ''),
     [period, when] = useFilter('since')
   const [selection, select] = useState<number[]>([])
-  const batch = !a.role && tab === 4
   const [group, view] = useFilter('team-tab', '0')
   const [pg, turn] = useFilter('page', '0')
+  const batch = !a.role
+  const role = legacy ? legacyRole : savedRole
+  const agents = role === 'agents' || role === '3' || role === '4'
+  const activeRole = agents ? 'agents' : role
+  const unit = role === '1' ? 'kepala cabang' : role === '2' ? 'leader' : agents ? 'agen' : 'mitra'
+  const constrained = !!(role || branch || status || period)
+  const network = !!mode && !a.role && !q && !constrained
+  function setRole(value: string) {
+    turn('0')
+    select([])
+    if (legacy) go('members?tab=' + tab + '&role=' + value, true)
+    else choose(value)
+  }
+  function reset() {
+    setBranch('')
+    narrow('')
+    when('')
+    setRole('')
+  }
   const money = (x: Account) =>
     monitored(s, a, x).reduce(
       (n, o) => n + (o.paid && o.stage !== 'Batal' ? o.total - (o.refunded ?? 0n) : 0n),
@@ -296,11 +358,11 @@ export function Directory({ members }: { members: Account[] }) {
         (group === '1' && x.role === 2) ||
         (group === '2' && x.role === 3) ||
         (group === '3' && fresh(x))) &&
-      (!role || String(x.role) === role) &&
+      (role === 'agents' ? x.role === 3 || x.role === 4 : !role || String(x.role) === role) &&
       (!status || status === (x.archived ? 'Arsip' : x.active ? 'Aktif' : 'Ditangguhkan')) &&
       (!period || (x.joined && day(x.joined).startsWith(period))),
   )
-  const split = !a.role && tab === 3
+  const split = !a.role && agents
   const branchIndex = (x: Account) => (x.branch ? branches.indexOf(x.branch) : branches.length)
   if (a.role === 1) filtered.sort((x, y) => Number(money(y) - money(x)))
   else if (!a.role) filtered.sort((x, y) => branchIndex(x) - branchIndex(y))
@@ -318,22 +380,8 @@ export function Directory({ members }: { members: Account[] }) {
         on={(d) => {
           if (
             apply((draft, admin) => {
-              ensure(!admin.role && list.length && d.note, 'Periksa penerima dan alasan.')
-              for (const x of list) {
-                const current = draft.accounts[x.id]!
-                ensure(
-                  current.active === x.active &&
-                    !current.replacedBy &&
-                    !current.archived &&
-                    current.id !== admin.id,
-                  'Daftar berubah. Periksa ulang.',
-                )
-                current.active = active
-                current.epoch++
-                draft.audit.unshift(
-                  current.name + ' · ' + (active ? 'Aktif' : 'Ditangguhkan') + ' · ' + d.note,
-                )
-              }
+              ensure(list.length, 'Pilih akun lebih dulu.')
+              for (const x of list) setActive(draft, admin, x.id, active, d.note!)
             })
           )
             select([])
@@ -347,6 +395,71 @@ export function Directory({ members }: { members: Account[] }) {
       </Form>,
     )
   }
+  // Mengganti peran membuka tab lain, jadi keadaan panel disimpan supaya tidak menutup sendiri.
+  const [filtering, openFilters] = useFilter('panel', '', 'members')
+  const directoryFilters = (
+    <>
+      {!a.role && agents && (
+        <select aria-label="Afiliasi agen" value={role} onChange={(e) => setRole(e.target.value)}>
+          <option value="agents">Semua agen</option>
+          <option value="3">Terafiliasi</option>
+          <option value="4">Independen</option>
+        </select>
+      )}
+      {!a.role && (
+        <select
+          aria-label="Cabang"
+          value={branch}
+          onChange={(e) => {
+            setBranch(e.target.value)
+            turn('0')
+          }}
+        >
+          <option value="">Semua cabang</option>
+          {branches.map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+      )}
+    </>
+  )
+  const memberFilters = (
+    <>
+      <select
+        aria-label="Status"
+        value={status}
+        onChange={(e) => {
+          turn('0')
+          narrow(e.target.value)
+        }}
+      >
+        <option value="">Semua status</option>
+        {['Aktif', 'Ditangguhkan', 'Arsip'].map((x) => (
+          <option key={x}>{x}</option>
+        ))}
+      </select>
+      <DateInput
+        type="month"
+        empty="Bulan bergabung"
+        aria-label="Bulan bergabung"
+        value={period}
+        onChange={(e) => {
+          turn('0')
+          when(e.target.value)
+        }}
+      />
+    </>
+  )
+  const exports = (
+    <>
+      <Download name="Tim" rows={filtered.map((x) => [x.name, personas[x.role], x.branch])} />
+      {a.role === 1 && (
+        <button className="link" onClick={() => toggle(mode ? '' : 'tree')}>
+          {mode ? 'Tabel' : 'Hierarki'}
+        </button>
+      )}
+    </>
+  )
   const rows = (list: Account[]) =>
     list.map((x) => {
       const parent = s.accounts.find((m) => m.id === (x.assigned ?? x.inviter))
@@ -368,7 +481,7 @@ export function Directory({ members }: { members: Account[] }) {
             avatar={x.name}
             sub={
               mode && parent && parent.role !== 0
-                ? 'Di bawah ' + parent.name
+                ? (a.role ? '' : personas[x.role] + ' · ') + 'Di bawah ' + parent.name
                 : [
                     personas[x.role],
                     !a.role ? x.branch || 'Pusat' : paid ? fmt(paid) : fresh(x) ? 'Baru bergabung' : '',
@@ -399,158 +512,253 @@ export function Directory({ members }: { members: Account[] }) {
           }}
           placeholder={a.role ? 'Cari anggota' : 'Nama, HP, atau kode'}
         />
-        {!!a.role && (
+        {compact && !network && (
+          <button
+            className="square"
+            aria-label="Filter"
+            aria-expanded={!!filtering}
+            data-on={!!(status || period || branch || role === '3' || role === '4') || undefined}
+            onClick={() => openFilters(filtering ? '' : '1')}
+          >
+            <Icon name="ListFilter" size={19} />
+          </button>
+        )}
+        {compact && (
+          <button
+            className="link"
+            aria-label={a.role ? 'Ajukan calon' : 'Ajukan Mitra'}
+            onClick={() => go('newInvite')}
+          >
+            + Ajukan
+          </button>
+        )}
+        {!!a.role && !compact && (
           <Link primary to="newInvite">
             Ajukan calon
           </Link>
         )}
       </div>
+      {compact && filtering && !network && (
+        <div className="directory-panel">
+          {directoryFilters}
+          {memberFilters}
+          {exports}
+        </div>
+      )}
       {a.role === 1 && (
-        <div className="tabs team-tabs">
-          {['Semua', 'Leader', 'Agen terafiliasi', 'Baru bergabung'].map((name, i) => (
-            <button
-              key={name}
-              aria-pressed={Number(group) === i}
-              onClick={() => {
-                turn('0')
-                view(String(i))
-              }}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          items={['Semua', 'Leader', 'Agen terafiliasi', 'Baru bergabung']}
+          index={Number(group)}
+          on={(i) => {
+            turn('0')
+            view(String(i))
+          }}
+        />
       )}
-      <div className="directory-filter">
-        {!a.role && (
-          <select
-            aria-label="Cabang"
-            value={branch}
-            onChange={(e) => {
-              setBranch(e.target.value)
-              turn('0')
-            }}
-          >
-            <option value="">Semua cabang</option>
-            {branches.map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        )}
-        <details>
-          <summary className="btn">Filter</summary>
-          {!a.role && (tab === 3 || tab === 4) && (
-            <div className="inline">
-              <Link to="pack">Tawarkan paket</Link>
-              <Link to="packs">Pantau paket</Link>
-            </div>
-          )}
-          <div className="inline">
-            {batch && (
-              <select
-                aria-label="Peran"
-                value={role}
-                onChange={(e) => {
-                  turn('0')
-                  choose(e.target.value)
-                }}
+      {!a.role && !network && (
+        <div className="directory-roles">
+          <div className="member-choices" role="group" aria-label="Peran mitra">
+            {['Semua', 'Kepala Cabang', 'Leader', 'Agen'].map((label, i) => (
+              <button
+                key={label}
+                aria-pressed={activeRole === defaults[i]}
+                onClick={() => setRole(defaults[i]!)}
               >
-                <option value="">Semua peran</option>
-                {personas.slice(1, 5).map((r, i) => (
-                  <option value={i + 1} key={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-            )}
-            <select
-              aria-label="Status"
-              value={status}
-              onChange={(e) => {
-                turn('0')
-                narrow(e.target.value)
-              }}
-            >
-              <option value="">Semua status</option>
-              {['Aktif', 'Ditangguhkan', 'Arsip'].map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-            <input
-              type="month"
-              aria-label="Bulan bergabung"
-              value={period}
-              onChange={(e) => {
-                turn('0')
-                when(e.target.value)
-              }}
-            />
-            {a.role !== 2 && (
-              <Download name="Tim" rows={filtered.map((x) => [x.name, personas[x.role], x.branch])} />
-            )}
-            {a.role !== 2 && (
-              <button className="link" onClick={() => toggle(mode ? '' : 'tree')}>
-                {mode ? 'Tabel' : 'Hierarki'}
+                {label}
               </button>
-            )}
+            ))}
           </div>
-        </details>
-      </div>
-      {recent.length > 0 && page === 0 && (
-        <>
-          <h3>Baru bergabung</h3>
-          <Card>{rows(recent)}</Card>
-        </>
+        </div>
       )}
-      {!a.role && (paged.length > 0 || !recent.length) && (
-        <h3>
-          {['Cabang', 'Kepala Cabang', 'Leader', 'Agen', 'Semua Mitra'][tab]} · {paged.length}
-        </h3>
+      {!network && (
+        <div className="directory-filter">
+          {!compact && directoryFilters}
+          {!compact && (
+            <details name="member-tools">
+              <summary className="btn">Filter</summary>
+              <div className="inline">{memberFilters}</div>
+              {a.role === 1 && <div className="inline">{exports}</div>}
+            </details>
+          )}
+          {!a.role && !compact && (
+            <details className="package-actions" name="member-tools">
+              <summary className="btn">Tindakan</summary>
+              <div className="inline">
+                {permittedPage(a, 'pack') && <Link to="pack">Tawarkan paket</Link>}
+                {permittedPage(a, 'packs') && <Link to="packs">Pantau paket</Link>}
+                <Download name="Tim" rows={filtered.map((x) => [x.name, personas[x.role], x.branch])} />
+              </div>
+            </details>
+          )}
+          {!a.role &&
+            constrained &&
+            (filtered.length > 0 || status || period || branch || role === '3' || role === '4') && (
+              <div className="active-criteria">
+                {compact && branch && (
+                  <button
+                    onClick={() => {
+                      setBranch('')
+                      turn('0')
+                    }}
+                  >
+                    {branch} ×
+                  </button>
+                )}
+                {compact && (role === '3' || role === '4') && (
+                  <button onClick={() => setRole('agents')}>
+                    {role === '3' ? 'Terafiliasi' : 'Independen'} ×
+                  </button>
+                )}
+                {status && (
+                  <button
+                    onClick={() => {
+                      narrow('')
+                      turn('0')
+                    }}
+                  >
+                    {status} ×
+                  </button>
+                )}
+                {period && (
+                  <button
+                    onClick={() => {
+                      when('')
+                      turn('0')
+                    }}
+                  >
+                    Bergabung {dateText(period)} ×
+                  </button>
+                )}
+                {!!filtered.length && (
+                  <button className="link" onClick={reset}>
+                    Hapus filter
+                  </button>
+                )}
+              </div>
+            )}
+        </div>
       )}
-      {(paged.length > 0 || !recent.length) && (
-        <Card
-          title={
-            a.role === 1 ? 'Peringkat cabang ' + a.branch : a.role === 2 ? 'Anggota langsung' : undefined
-          }
-        >
-          {batch && chosen.length > 0 && (
-            <div className="inline">
-              <button className="btn" onClick={() => update(true)}>
-                Aktifkan
+      {!a.role && (
+        <div className="directory-total">
+          <h2 role="status">
+            {filtered.length} {unit}
+          </h2>
+          {compact ? (
+            <select
+              className="member-view"
+              aria-label="Tampilan mitra"
+              value={mode ? 'tree' : ''}
+              onChange={(e) => toggle(e.target.value)}
+            >
+              <option value="">Daftar</option>
+              <option value="tree">Hierarki</option>
+            </select>
+          ) : (
+            <div className="member-choices" role="group" aria-label="Tampilan mitra">
+              <button aria-pressed={!mode} onClick={() => toggle('')}>
+                Daftar
               </button>
-              <button className="btn" onClick={() => update(false)}>
-                Tangguhkan
+              <button aria-label="Hierarki" aria-pressed={mode === 'tree'} onClick={() => toggle('tree')}>
+                Hierarki · 2 panel
+              </button>
+              <button aria-pressed={mode === 'chart'} onClick={() => toggle('chart')}>
+                Bagan
               </button>
             </div>
           )}
-          {rows(visible)}
-          {!filtered.length && <Empty />}
-        </Card>
-      )}
-      {paged.length > 10 && (
-        <div className="member-pages">
-          {page > 0 && (
-            <button className="btn" onClick={() => turn(String(page - 1))}>
-              Sebelumnya
-            </button>
-          )}
-          {(page + 1) * 10 < paged.length && (
-            <button className="btn" onClick={() => turn(String(page + 1))}>
-              Berikutnya
-            </button>
-          )}
         </div>
+      )}
+      {a.role === 2 && (
+        <button className="link" onClick={() => toggle(mode ? '' : 'tree')}>
+          {mode ? 'Daftar' : 'Hierarki'}
+        </button>
+      )}
+      {mode && !q ? (
+        <Hierarchy members={filtered} chart={mode === 'chart' && !compact} />
+      ) : (
+        <>
+          {recent.length > 0 && page === 0 && (
+            <>
+              <div className="agent-subset">
+                <h3>Baru bergabung</h3>
+                <span>{recent.length} agen</span>
+              </div>
+              <Card>{rows(recent)}</Card>
+            </>
+          )}
+          {recent.length > 0 && paged.length > 0 && page === 0 && (
+            <div className="agent-subset">
+              <h3>Agen lainnya</h3>
+              <span>{paged.length} agen</span>
+            </div>
+          )}
+          {(paged.length > 0 || !recent.length) && (
+            <Card
+              title={
+                a.role === 1 ? 'Peringkat cabang ' + a.branch : a.role === 2 ? 'Anggota langsung' : undefined
+              }
+            >
+              {batch && chosen.length > 0 && (
+                <div className="inline">
+                  <button className="btn" onClick={() => update(true)}>
+                    Aktifkan
+                  </button>
+                  <button className="btn" onClick={() => update(false)}>
+                    Tangguhkan
+                  </button>
+                </div>
+              )}
+              {rows(visible)}
+              {!filtered.length &&
+                (!a.role && (q || constrained) ? (
+                  <div className="directory-empty" role="status">
+                    {constrained
+                      ? 'Tidak ada mitra yang cocok dengan filter ini.'
+                      : 'Nama, nomor HP, atau kode tidak ditemukan.'}
+                    {constrained ? (
+                      <button className="link" onClick={reset}>
+                        Hapus filter
+                      </button>
+                    ) : (
+                      <button className="link" onClick={() => search('')}>
+                        Hapus pencarian
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <Empty kind={q || constrained ? 'search' : 'none'}>
+                    {q || constrained ? 'Tidak ada anggota yang cocok.' : 'Belum ada anggota.'}
+                  </Empty>
+                ))}
+            </Card>
+          )}
+          {paged.length > 10 && (
+            <div className="member-pages">
+              {page > 0 && (
+                <button className="btn" onClick={() => turn(String(page - 1))}>
+                  Sebelumnya
+                </button>
+              )}
+              {(page + 1) * 10 < paged.length && (
+                <button className="btn" onClick={() => turn(String(page + 1))}>
+                  Berikutnya
+                </button>
+              )}
+            </div>
+          )}
+        </>
       )}
     </>
   )
 }
 export function Trends({ directory = false, report = false }: { directory?: boolean; report?: boolean }) {
   const [query, search] = useFilter('branch-name')
+  const [view, change] = useFilter('branch-view', 'list')
   const [key, choose] = useFilter('metric', '0'),
     [range, pick] = useFilter('period', '0'),
     [selected, select] = useFilter('branches'),
-    { show, s, close } = useScreen()
-  const metric = Number(key),
+    { show, s, close, go } = useScreen()
+  const metric = key === '1' ? 1 : 0,
     period = Number(range)
   const scope = branches
     .map((name, i) => ({ name, i }))
@@ -608,148 +816,202 @@ export function Trends({ directory = false, report = false }: { directory?: bool
     return d + ' C' + mid + ' ' + v + ',' + mid + ' ' + y + ',' + x + ' ' + y
   }, '')
   const dates = metrics.dates.map((x) => fmt(x))
+  const [hover, setHover] = useState<number>()
+  const activePoint = hover === undefined ? undefined : points[hover]
+  function showDay(i: number) {
+    show(
+      dates[i]!,
+      <>
+        {rank.map((x) => (
+          <Row
+            key={x.i}
+            name={x.name}
+            side={label(metrics.data[x.i]!.daily[i]![metric]!)}
+            to={'branch/' + x.i}
+          />
+        ))}
+      </>,
+    )
+  }
+  const periodSelect = (
+    <select aria-label="Periode" value={period} onChange={(e) => pick(e.target.value)}>
+      {['Bulan ini', '7 hari terakhir', '14 hari terakhir'].map((x, i) => (
+        <option key={x} value={i}>
+          {x}
+        </option>
+      ))}
+    </select>
+  )
+  const span = 604 / Math.max(1, points.length - 1)
   return (
     <>
       {directory && (
         <>
           <div className="spread">
             <h2>Performa cabang</h2>
+            {periodSelect}
+          </div>
+          <div className="spread">
             {selector}
           </div>
-          <section className="branch-summary">
+          <Entrance as="section" className="branch-summary">
             {['Nilai transaksi', 'Pesanan', 'Mitra aktif', 'Pertumbuhan'].map((name, i) => (
               <div key={i}>
                 {name}
                 <b>{[currency(aggregate(0)), aggregate(1), active, growth(0)][i]}</b>
               </div>
             ))}
-          </section>
+          </Entrance>
         </>
       )}
-      <div className={report ? '' : 'columns'}>
-        <Card
-          title="Tren transaksi"
-          extra={
-            <select aria-label="Periode" value={period} onChange={(e) => pick(e.target.value)}>
-              {['Bulan ini', '7 hari terakhir', '14 hari terakhir'].map((x, i) => (
-                <option key={x} value={i}>
-                  {x}
-                </option>
-              ))}
-            </select>
-          }
-        >
+      {directory && (
+        <>
+          <div className="collection-tools">
+            <Filter value={query} on={search} placeholder="Cari cabang atau nama" />
+            <SwitchView label="cabang" view={view} change={change} />
+          </div>
+          <Entrance as="section" aria-label="Daftar cabang" className={'branch-collection ' + view}>
+            {visible.map(({ name, i }) => {
+              const head = leader(i)
+              const managed = !s.accounts.some(
+                (a) => a.role === 1 && a.branch === name && a.active && !a.archived,
+              )
+              const value = metrics.data[i]!.totals[metric]!
+              return (
+                <button key={i} className="branch-entry" onClick={() => go('branch/' + i)}>
+                  <Face name={name} />
+                  <span>
+                    <strong>{name}</strong>
+                    <small>{managed ? 'Dalam pengelolaan pusat' : head}</small>
+                  </span>
+                  <span>
+                    <b>{label(value)}</b>
+                    <small>
+                      {((100 * value) / (total || 1)).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%
+                      dari total
+                    </small>
+                  </span>
+                  <progress aria-label={'Kontribusi ' + name} max={total || 1} value={value} />
+                </button>
+              )
+            })}
+            {!visible.length && <Empty kind="search">Cabang tidak ditemukan.</Empty>}
+          </Entrance>
+        </>
+      )}
+      <div className={report || directory ? '' : 'columns'}>
+        <Card title="Tren transaksi" extra={!directory && periodSelect}>
           <div className="inline">
             <b className="big">{label(total)}</b>
             <span className="tag">{growth(metric)} vs sebelumnya</span>
           </div>
-          <Tabs items={['Nilai', 'Pesanan', 'Unit']} index={metric} on={(n) => choose(String(n))} />
-          <svg
-            className="chart"
-            aria-label="Tren transaksi per hari"
-            viewBox="0 0 624 150"
-            preserveAspectRatio="none"
-          >
-            <defs>
-              <linearGradient id="area" x2="0" y2="1">
-                <stop stopColor="#68cfb1" stopOpacity=".43" />
-                <stop offset="1" stopColor="#68cfb1" stopOpacity=".02" />
-              </linearGradient>
-            </defs>
-            {[20, 60, 100, 140].map((y) => (
-              <path key={y} d={'M0 ' + y + 'h624'} stroke="var(--line)" strokeDasharray="4 5" />
-            ))}
-            <path d={line + 'V140 H10Z'} fill="url(#area)" />
-            <path
-              d={line}
-              fill="none"
-              stroke="#008769"
-              strokeWidth="3.5"
-              vectorEffect="non-scaling-stroke"
-            />
-            {points.map(([x], i) => (
-              <rect
-                key={x}
-                role="button"
-                tabIndex={0}
-                aria-label={dates[i]}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    show(
-                      dates[i]!,
-                      <>
-                        {rank.map((x) => (
-                          <Row
-                            key={x.i}
-                            name={x.name}
-                            side={label(metrics.data[x.i]!.daily[i]![metric]!)}
-                            to={'branch/' + x.i}
-                          />
-                        ))}
-                      </>,
-                    )
+          <Tabs items={['Nilai', 'Pesanan']} index={metric} on={(n) => choose(String(n))} />
+          <div className="plot" onPointerLeave={() => setHover(undefined)}>
+            <svg
+              className="chart"
+              aria-label="Tren transaksi per hari"
+              viewBox="0 0 624 150"
+              preserveAspectRatio="none"
+            >
+              <defs>
+                <linearGradient id="area" x2="0" y2="1">
+                  <stop stopColor="var(--accent)" stopOpacity=".28" />
+                  <stop offset="1" stopColor="var(--accent)" stopOpacity=".02" />
+                </linearGradient>
+              </defs>
+              {[20, 60, 100, 140].map((y) => (
+                <path key={y} d={'M0 ' + y + 'h624'} stroke="var(--line)" strokeDasharray="4 5" />
+              ))}
+              <path d={line + 'V140 H10Z'} fill="url(#area)" />
+              <path
+                d={line}
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="3.5"
+                vectorEffect="non-scaling-stroke"
+              />
+              {activePoint && (
+                <g
+                  className="chart-pin"
+                  style={{ transform: 'translate(' + activePoint[0] + 'px,' + activePoint[1] + 'px)' }}
+                >
+                  <line
+                    y1={-activePoint[1]}
+                    y2={140 - activePoint[1]}
+                    stroke="var(--accent)"
+                    strokeDasharray="3 3"
+                  />
+                  <circle r="5" fill="var(--paper)" stroke="var(--accent)" strokeWidth="3" />
+                </g>
+              )}
+              {points.map(([x], i) => (
+                <rect
+                  key={x}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={dates[i] + ' · ' + label(data[i]!)}
+                  onFocus={() => setHover(i)}
+                  onBlur={() => setHover(undefined)}
+                  onPointerEnter={() => setHover(i)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      showDay(i)
+                    }
+                    if (e.key === 'Escape') setHover(undefined)
+                    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                      e.preventDefault()
+                      const target =
+                        e.key === 'ArrowRight'
+                          ? e.currentTarget.nextElementSibling
+                          : e.currentTarget.previousElementSibling
+                      if (target instanceof SVGRectElement) target.focus()
+                    }
+                  }}
+                  fill="transparent"
+                  x={i ? x - span / 2 : 0}
+                  width={
+                    points.length === 1 ? 624 : i === 0 || i === points.length - 1 ? span / 2 + 10 : span
                   }
+                  height={150}
+                  onClick={() => showDay(i)}
+                />
+              ))}
+            </svg>
+            {hover !== undefined && activePoint && (
+              <div
+                className="chart-tip"
+                role="tooltip"
+                style={{
+                  left: 'clamp(78px,' + (activePoint[0] / 624) * 100 + '%,calc(100% - 78px))',
+                  top: (activePoint[1] / 150) * 100 + '%',
                 }}
-                fill="transparent"
-                x={x - 10}
-                width={21}
-                height={150}
-                onClick={() =>
-                  show(
-                    dates[i]!,
-                    <>
-                      {rank.map((x) => (
-                        <Row
-                          key={x.i}
-                          name={x.name}
-                          side={label(metrics.data[x.i]!.daily[i]![metric]!)}
-                          to={'branch/' + x.i}
-                        />
-                      ))}
-                    </>,
-                  )
-                }
               >
-                <title>{dates[i]}</title>
-              </rect>
-            ))}
-          </svg>
+                {dates[hover]}
+                <strong>
+                  {label(data[hover]!)}
+                  {metric === 1 ? ' pesanan' : ''}
+                </strong>
+              </div>
+            )}
+          </div>
           <small className="spread">
             <span>{dates[0]}</span>
             {dates[Math.floor(data.length / 2)]}
             <span>{dates.at(-1)}</span>
           </small>
-          <details>
-            <summary>Rincian angka</summary>
-            <Row name="Total periode" side={label(total)} to="ledger" />
-            <small>
-              Termasuk riwayat simulasi awal. Transaksi baru dihitung dari nilai produk neto yang diserahkan
-              cabang.
-            </small>
-            {dates.map((date, i) => (
-              <Row key={date} name={date} side={label(data[i]!)} />
-            ))}
-          </details>
+          {(report || directory) && (
+            <details>
+              <summary>Rincian angka</summary>
+              <Row name="Total periode" side={label(total)} to="ledger" />
+              {dates.map((date, i) => (
+                <Row key={date} name={date} side={label(data[i]!)} />
+              ))}
+            </details>
+          )}
         </Card>
-        {report ? null : directory ? (
-          <Card title="Kontribusi cabang">
-            {rank.map((x) => (
-              <Row
-                key={x.i}
-                name={x.name}
-                side={
-                  <>
-                    <progress max={total || 1} value={x.value} />
-                    <span>{((100 * x.value) / (total || 1)).toFixed(1)}%</span>
-                  </>
-                }
-                to={'branch/' + x.i}
-              />
-            ))}
-          </Card>
-        ) : (
-          <Card title="Performa cabang" extra={<Link to="members">Lihat cabang</Link>}>
+        {report || directory ? null : (
+          <Card title="Performa cabang" extra={<Link to="members?tab=0">Lihat cabang</Link>}>
             {selector}
             <small>{Math.min(3, rank.length)} cabang teratas</small>
             {rank.slice(0, 3).map(({ name, i, value }, index) => (
@@ -769,30 +1031,6 @@ export function Trends({ directory = false, report = false }: { directory?: bool
           </Card>
         )}
       </div>
-      {directory && (
-        <>
-          <div className="inline">
-            <h2>Daftar cabang</h2>
-            <Filter value={query} on={search} placeholder="Cari cabang atau Kepala Cabang" />
-          </div>
-          <div className="branch-grid">
-            {visible.map((x) => (
-              <Card key={x.i}>
-                <Row
-                  name={x.name}
-                  sub={
-                    !s.accounts.some((a) => a.role === 1 && a.branch === x.name && a.active && !a.archived)
-                      ? 'Dalam pengelolaan pusat'
-                      : leader(x.i)
-                  }
-                  to={'branch/' + x.i}
-                />
-              </Card>
-            ))}
-          </div>
-          {!visible.length && <Empty>Cabang tidak ditemukan.</Empty>}
-        </>
-      )}
     </>
   )
 }

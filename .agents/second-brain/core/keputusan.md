@@ -2,4 +2,106 @@
 
 D16 · 29 Desember 2026. Instruksi pemilik dan PRD/ERD 3.2 serta Nadia V3 menggantikan keputusan produk lama. Pertahankan data pengguna dan lima akun lama di area transisi sampai alamat email terverifikasi. Gunakan portal simulasi tanpa API. D10 tetap berlaku, satu folder tiap rencana.
 
+D17 · 30 Desember 2026. Pemilik meminta satu tag per bidang. Gunakan [`$pm`](../../skills/pm/SKILL.md) untuk produk dan [`$engineering-workflows`](../../skills/engineering-workflows/SKILL.md) untuk PDev. Agen memilih metode, termasuk untuk tugas gabungan, tanpa meminta tag tambahan. Simpan modul dalam paket masing-masing sebagai referensi internal.
+
 [Rujukan aktif](../../PRD.md)
+
+D18 · 30 Desember 2026. Bagian navigasi Admin Pusat, notifikasi HP dan grafik diperbarui oleh D20. Pemilik meminta notifikasi sebagai pop-up, data grafik saat penunjuk bergerak, tab pertama Pesanan sebagai bawaan, Komunikasi dengan daftar percakapan dan POS satu kasir. Spesifikasi POS terbaru menggantikan pemilihan asal transaksi pada U50. Kanal POS ditetapkan otomatis. Keranjang aktif dan tertahan belum memengaruhi stok, penjualan atau keuangan. Peran, status transfer dan batas simulasi tetap mengikuti 3.2. [Alur dan bukti](../../planning/PerbaikanAlur/STATUS.md).
+
+D19 · 30 Desember 2026. Pemilik meminta tindak lanjut [audit PM D18](../../planning/AuditPM-D18/AUDIT.md) pada web simulasi. [Implementasi dan batasnya](../../planning/AuditPM-D18/TINDAK-LANJUT.md). T08 tetap terbuka. Dasar tanggal serah dan penanda baca yang dipakai dalam demo adalah pilihan implementasi sementara.
+
+D20 · 30 Desember 2026. [Revisi Admin Pusat](../../planning/AdminD20/STATUS.md) menggantikan bagian D18 tentang halaman awal Pesanan, notifikasi pada HP dan grafik. Pemilik memilih 1A, 2C, 3A, 4B dan 5B. Gunakan daftar pesanan, kasir bersama, tombol Cepat dengan empat tujuan, ikon 2.5D, susunan grid B dan Ganti peran di header. Pengalih peran hanya untuk demo.
+
+D20 · Keputusan terakhir mengenai Cepat menggantikan usulan bentuk kipas dan label yang hanya muncul saat disorot. Tombol tengah berbentuk lingkaran hijau yang sedikit menonjol, dengan posisi teks sejajar keempat tetangganya. Kapsul beranimasi dari tombol dan kembali ke titik yang sama. Di dalamnya, tampilkan empat ikon 2.5D beserta nama yang langsung terbaca. Tetap dukung pengurangan gerakan, Escape, Back dan sentuhan di luar.
+
+D20 · Penyempurnaan gerak. Pemilik meminta transisi lebih halus dan ukuran lebih ringkas. Implementasi memakai tombol 48 px serta kapsul hingga 324 × 92 px. Pertahankan kontinuitas posisi dan kecepatan saat ditutup sebelum terbuka penuh. Durasi mengikuti gerak pegas dan preferensi pengurangan gerakan.
+
+## D21 · 30 Desember 2026 · Hierarki Admin Pusat
+
+Arahan terbaru pemilik menggantikan D20 pada pintasan, navigasi dan kepadatan. Urutan Cepat menjadi Keuangan, Mitra Baru, POS dengan ikon kasir, lalu Cabang. Tautan lama ke kasir tetap berlaku. Semua Mitra mendahului Cabang. Desktop memakai tombol sidebar di koordinat tetap dan kelompok yang dapat dibuka. Hilangkan tombol Kembali global pada desktop dan tujuan utama HP. Tampilkan ringkasan sebelum pilihan subhalaman di HP. Utamakan pemisah ringan, ruang kosong dan satu lokasi navigasi per tingkat. Produk serta Cabang memiliki Daftar dan Grid. Komunikasi menempatkan kontak di kiri pada desktop dan memisahkan daftar dari percakapan di HP. Hak akses dan simulasi pesan mengikuti 3.2. Lihat [matriks D21](../../planning/AdminD21/STATUS.md).
+
+## D22 · 30 Desember 2026 · Dokumen transaksi, sidebar dan notifikasi
+
+DISETUJUI oleh pemilik. Sebelum lunas, tampilkan tagihan di detail dan pertahankan langkah penerbitan invoice untuk pembayaran. Setelah lunas tampilkan Buat Struk untuk POS, serta Buat Invoice dan Buat Struk untuk penjualan non-POS. Buka pratinjau dengan tombol printer di kanan atas dan tiga pilihan di bawah berupa Unduh sesuai jenis, Bagikan dan Salin Link. Pilihan WhatsApp dan email hanya menampilkan simulasi dalam aplikasi.
+
+Hitung tujuh hari sejak pembuatan tautan pertama untuk jenis dan revisi yang sama. Pengiriman ulang tidak memperpanjang waktu. Hanya pembeli dan penjual terkait dengan izin yang berlaku di sesi demo dapat membukanya. Saat kedaluwarsa, terbitkan ulang dari riwayat pesanan dengan data asli dan waktu pembuatan PDF. Jangan mengubah nilai transaksi untuk cetak ulang.
+
+D22 menggantikan bagian klik kelompok desktop pada D21. Klik membuka anak pertama yang diizinkan. Pop-up lonceng diperluas dan daftar menggulir sendiri. Halaman Aktivitas HP tetap dipertahankan. Lihat [implementasi dan uji](../../planning/DokumenD22/STATUS.md).
+
+## D23 · 30 Desember 2026 · Menu Admin Pusat
+
+DISETUJUI untuk dicoba berdasarkan persetujuan pemilik atas [audit PM](../../planning/AuditPM-Menu/AUDIT.md). Menggantikan bagian urutan navigasi dan label Mitra pada D21. D22 tetap membuka anak pertama. Sidebar dan tab HP memuat Semua Mitra, Cabang, Pengajuan Masuk. Kepala Cabang, Leader dan Agen menjadi penyaring yang terlihat. Tautan lama, cakupan data, dua jenis afiliasi, aksi massal dan pemisahan agen baru dipertahankan. Ajukan Mitra membuka formulir. Pengajuan Masuk membedakan Menunggu dan Selesai.
+
+Untuk uji coba ini kartu Beranda mempertahankan antrean pengajuan mitra sesuai jumlah menunggu. Ini pilihan implementasi mengikuti usulan audit dan perilaku sebelumnya. PRD §19.1 U55 menyebut formulir terlebih dahulu. Validasi dengan pemilik dan pengguna sebelum menjadikannya keputusan permanen. Lima tujuan bawah HP dan pintasan Beranda tidak diganti. Lihat [bukti D23](../../planning/AuditPM-Menu/D23.md). Prototipe playground terpisah tidak diterapkan.
+
+## D24 · 30 Desember 2026 · Menu induk Admin Pusat
+
+DISETUJUI oleh pemilik setelah meninjau [rencana menu induk](../../planning/MenuIndukAdmin/RENCANA.md). Menggantikan tiga tab induk HP D23, rincian susunan menu D21 dan pintasan Riwayat di Beranda Admin. Di HP, Mitra, Inventori, Produk, Supplier dan Keuangan memakai ringkasan serta ikon. Halaman anak tidak mengulang ikon induk. Di desktop D22 tetap berlaku, klik kelompok membuka tujuan pertama dan submenu hanya ditampilkan di sidebar. Peran tetap filter orang.
+
+Semua Menu menampilkan 12 tujuan. Cari tugas untuk membuka halaman spesifik, termasuk nama lama. Riwayat siaran ada di Komunikasi, Jurnal menjadi alias Aktivitas dan pintasan Beranda memakai Mitra. Pertahankan bilah bawah, Cepat, izin dan jalur kartu Beranda D23. D24 tidak memutuskan perbedaan U55 atau menerapkan eksplorasi playground. [Hasil dan pemulihan](../../planning/MenuIndukAdmin/D24.md).
+
+## D25 · 31 Desember 2026 · Gerak aplikasi
+
+DISETUJUI. Pemilik menyetujui Motion for React di portal lokal setelah permintaan awal tentang efek Framer. Pertahankan desain D24 dan izin tiap akun. Cakupan meliputi tujuh persona, autentikasi, desktop, Mode HP serta viewport sempit. Pengaturan kurangi gerakan menghilangkan penundaan, termasuk jika berubah saat animasi berjalan. [Implementasi dan bukti](../../planning/MotionD25/STATUS.md).
+
+## Playground Hierarki Mitra · 31 Desember 2026 · ACC PRD, ERD & Design Layout (Fleksibel)
+
+DISETUJUI pemilik sebagai acuan blueprint di `playground/HIERARKI-MITRA/` ([PRD](../../../playground/HIERARKI-MITRA/PRD-HIERARKI-MITRA.md), [ERD](../../../playground/HIERARKI-MITRA/ERD-HIERARKI-MITRA.md), [Design Layout](../../../playground/HIERARKI-MITRA/DESIGN-LAYOUT-HIERARKI-MITRA.md)) mencakup arah V4 (2-Panel Desktop), V5 (Bagan Visual Desktop), Khusus HP, tampilan status ganda (termasuk NET-01), navigasi kembali, dan pindah jabatan 1-langkah. **Belum diterapkan ke sistem utama** dan **desain tidak dipatenkan** — wajib disesuaikan kembali dengan navigasi D24, sidebar utama, dan skala cabang saat nanti dikerjakan di sistem utama. PRD dan ERD Final 3.2 tetap menjadi otoritas bisnis dan integritas data.
+
+## D26 · 31 Desember 2026 · Integrasi playground
+
+Pemilik meminta QRIS, POS dan hierarki mitra di aplikasi utama. CRYPTO-RECEIPT ditunda. [Lingkup demo, pengujian dan batas](../../planning/IntegrasiD26/STATUS.md).
+
+## D27 · Alur cetak, kasir dan hierarki
+
+Cetak pindah ke bawah bersama tiga aksi dokumen. Tawarkan cetak setelah lunas. POS menampilkan pengaturan QRIS, shift dan koneksi printer. Hierarki dua panel dan bagan tersedia di desktop, HP memakai susunan bertingkat. [Rincian](../../planning/RevisiD27/STATUS.md).
+
+## D28 · 31 Desember 2026 · Segel dokumen dan komunikasi
+
+Pemilik melanjutkan CRYPTO-RECEIPT setelah penundaan D26 dan D27. Pohon seluruh cabang harus menampilkan anggota sekaligus. Pesan pribadi dikirim langsung dan dapat dihapus pengirim. [Penerapan dan batas demo](../../planning/IntegrasiD28/STATUS.md).
+
+## D29 · 31 Desember 2026 · Pembenahan semua role
+
+DISETUJUI oleh pemilik. Lingkup tampilan, alur dan aturan bisnis di web simulasi. Backend dikerjakan sesudahnya.
+
+1. Komunikasi dua arah antara mitra dan Admin Pusat. Siaran tetap satu arah. Menggantikan PRD MSG-01.
+2. Menu bawah HP semua role memakai pola Admin dengan isi per role.
+3. Cetak dilayani dari Android dan iPhone. iPhone memakai dialog cetak sistem, PDF atau bagikan.
+4. Satu form login untuk semua akun, role mengikuti akun. Menggantikan dua portal pada PRD §5.
+5. Jurnal otomatis untuk Admin Pusat dan Kepala Cabang. Leader dan Agen tetap memakai kas, HPP dan margin. Menggantikan sebagian pengecualian akuntansi penuh di PRD.
+6. Satu orang boleh memproses sendiri. Alasan wajib diisi dan tercatat di jejak audit.
+7. Pesanan yang belum dibayar batal otomatis setelah 72 jam dan stoknya dilepas. Tidak berlaku bila bukti atau QRIS sedang berjalan. Lamanya diatur Admin.
+
+Tidak berubah: warna, logo, foto, ikon, 12 tujuan Semua Menu D24, tautan lama, izin role dan aturan harga 3.2. Leader tetap tidak melihat nominal anggota. Tanggal pengakuan memakai tanggal serah barang sebagai asumsi sampai T08 diputuskan. [Status dan pemakaian skill](../../planning/PembenahanD29/STATUS.md).
+
+## D31 · 31 Desember 2026 · Animasi, kendali, dan akun mitra
+
+DISETUJUI oleh pemilik. Berlaku untuk semua role di web simulasi.
+
+1. Tombol mengecil lalu memegas kembali saat ditekan. Bentuk transparan yang membesar dari titik sentuh DITOLAK pemilik dan tidak boleh dipakai lagi.
+2. Pop-up menutup halus. Kendali bawaan browser diganti kendali portal.
+3. Akun pusat bernama Admin, tanpa nama orang.
+4. Desktop tidak memakai tombol Semua Menu. HP tetap memakainya.
+5. Kepala halaman di HP paling banyak dua baris kendali.
+6. Admin Pusat boleh membuat akun mitra lewat Excel memakai template sistem. Kepala Cabang tetap lewat penunjukan.
+7. Mitra memiliki sub halaman Kelola akun untuk semua akun, filter peran, dan sakelar aktif. Alasan tetap wajib sesuai D29.
+
+D20 dan D25 tetap berlaku untuk bentuk kapsul Cepat dan gerak masuk halaman. [Status D31](../../planning/AnimasiD31/STATUS.md).
+
+## D32 · 31 Desember 2026 · Web utama ARASS & Co dan web kerja menjadi satu
+
+DISETUJUI oleh pemilik. Menggantikan butir "tidak berubah: warna, logo, foto" pada D29 serta nama SaharaSystem di tampilan.
+
+1. Web utama (landing), toko, dan portal login berada di satu aplikasi. `/` selalu web utama dan memuat tombol Masuk.
+2. Gaya web kerja mengikuti warna dan huruf web utama. Susunan menu, alur, ikon menu, renungan, dan ukuran sentuh tidak berubah. Laut bergerak, kelopak, dan teks raksasa tidak dibawa ke web kerja.
+3. Pengunjung mengisi keranjang tanpa akun. Akun pelanggan diminta saat checkout, lalu isi keranjangnya pindah.
+4. Pesanan web utama dilayani Admin Pusat dengan aturan pesanan pelanggan yang sudah ada.
+5. Enam produk contoh herbal diganti MATARA, MAJES, dan SEVRA dengan harga standar Rp399.000. Harga mitra memakai persentase contoh yang lama dan MENUNGGU konfirmasi pemilik.
+6. Nama ARASS & Co dipakai di semua role. Pengenal teknis segel dokumen tetap, supaya segel lama tetap terbaca.
+7. Sambungan pembeli dan Admin berlaku di satu browser, antar-tab. Pesanan dari perangkat lain menunggu Backend D30.
+8. Merah anggur hanya untuk web utama, halaman masuk, dan keranjang pengunjung. Halaman kerja memakai krem, espresso, dan emas di tema terang, serta biru malam dan emas di tema gelap, supaya cocok dengan kartu renungan.
+9. Calon mitra mendaftar sendiri lewat tombol di paling bawah web utama. Akun dibuat setelah Admin Pusat menyetujui. Pengundang dipilih Admin, bukan ditetapkan otomatis.
+10. Antarmuka tidak memuat kalimat yang menjelaskan cara kerja sistem. Yang tersisa hanya syarat isian, akibat tindakan, peringatan uang atau stok, dan keadaan kosong.
+11. Gulir halus hanya di web utama. Pemesanan dan halaman kerja memakai gulir biasa.
+
+[Status D32](../../planning/IntegrasiD32/STATUS.md).

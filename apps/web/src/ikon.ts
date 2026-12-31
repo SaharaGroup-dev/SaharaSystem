@@ -1,5 +1,12 @@
 // Geometri Lucide. Lisensi ada di public/aset/lucide-license.txt.
 export const ikon: Record<string, [string,Record<string,string>][]> = {
+  "Upload": [["path",{"d":"M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"}]],
+  "Printer": [["path",{"d":"M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1"}]],
+  "Download": [["path",{"d":"M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"}]],
+  "Share": [["path",{"d":"M12 15V3m-5 5 5-5 5 5M6 10H4v11h16V10h-2"}]],
+  "Link": [["path",{"d":"m9 15 6-6m-5-2 3-3a5 5 0 0 1 7 7l-3 3m-3 3-3 3a5 5 0 0 1-7-7l3-3"}]],
+  "Mail": [["rect",{"x":"2","y":"4","width":"20","height":"16","rx":"3"}],["path",{"d":"m3 6 9 7 9-7"}]],
+  "Chat": [["path",{"d":"M21 12a9 9 0 0 1-13 8l-5 1 1-5a9 9 0 1 1 17-4M8 10h8m-8 4h5"}]],
   "House": [
     [
       "path",
@@ -961,6 +968,12 @@ export const ikon: Record<string, [string,Record<string,string>][]> = {
         "r": "3"
       }
     ]
+  ],
+  "EyeOff": [
+    ["path",{"d":"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"}],
+    ["path",{"d":"M14.084 14.158a3 3 0 0 1-4.242-4.242"}],
+    ["path",{"d":"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"}],
+    ["path",{"d":"m2 2 20 20"}]
   ],
   "RefreshCw": [
     [

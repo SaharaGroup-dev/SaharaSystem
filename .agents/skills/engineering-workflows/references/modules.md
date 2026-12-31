@@ -43,7 +43,7 @@ Read the selected document locally. Entries marked explicit require a direct req
 - wait-what | explicit | references/matt-wait-what.md | skills/productivity/wait-what/SKILL.md
 - writing-for-agents | reference | references/matt-writing-for-agents.md | skills/productivity/writing-for-agents/SKILL.md
 
-## addyosmani 702dac3bb2282d8c88c003acb15070e21331cd08
+## addyosmani abeb209c43eb9fff62ab078d48c16d8d11d6257c
 
 - accessibility-engineering | reference | references/addy-accessibility-engineering.md | skills/accessibility-engineering/SKILL.md
 - api-and-interface-design | reference | references/addy-api-and-interface-design.md | skills/api-and-interface-design/SKILL.md
@@ -71,3 +71,11 @@ Read the selected document locally. Entries marked explicit require a direct req
 - spec-driven-development | reference | references/addy-spec-driven-development.md | skills/spec-driven-development/SKILL.md
 - test-driven-development | reference | references/addy-test-driven-development.md | skills/test-driven-development/SKILL.md
 - using-agent-skills | reference | references/addy-using-agent-skills.md | skills/using-agent-skills/SKILL.md
+
+## Pendukung PDev
+
+Untuk materi pendukung, cari jalur asli pada [lampiran Addy](addy-appendices.md) atau [lampiran Matt](matt-appendices.md). Untuk memeriksa contoh perintah, peran dan skrip dari Addy, buka salinan teks di `references/pdev/<jalur-asli>.txt` dari akar paket. Berkas ini hanya untuk dibaca.
+
+- [Contoh perintah](pdev/commands/) untuk spesifikasi, perencanaan, implementasi, pengujian, peninjauan dan rilis.
+- [Panduan peran](pdev/agents/) untuk peninjauan kode, aksesibilitas, keamanan, performa dan pengujian.
+- Sumber skrip untuk [aksesibilitas](pdev/skills/accessibility-engineering/scripts/audit-a11y.sh.txt), [kriteria kualitas](pdev/skills/constraint-driven-development/scripts/quality-gate.mjs.txt) dan [pengembangan ide](pdev/skills/idea-refine/scripts/idea-refine.sh.txt).

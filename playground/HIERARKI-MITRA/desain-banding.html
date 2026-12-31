@@ -1,0 +1,2561 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Perbandingan 5 Versi Desain · Hierarki Cabang, KC, Leader &amp; Agen — SaharaSystem Playground</title>
+  <style>
+    /* =========================================================================
+       TOKEN VISUAL V11 NADIA V3 (TERANG & GELAP) — 100% TERISOLASI PLAYGROUND
+       ========================================================================= */
+    :root {
+      --bg: #f5f8f7;
+      --paper: #ffffff;
+      --paper-2: #f8fbfa;
+      --paper-3: #f1f6f4;
+      --ink: #172d27;
+      --muted: #536860;
+      --line: #dce9e3;
+      --line-strong: #c0d8ce;
+      --green: #00664d;
+      --green-dark: #004f3b;
+      --tint: #e4f5ed;
+      --tint-2: #d4efe3;
+
+      --kc-bg: #dff5eb;
+      --kc-fg: #005a43;
+      --kc-bd: #a2ddc4;
+
+      --ld-bg: #e6f2fa;
+      --ld-fg: #0c5275;
+      --ld-bd: #b2d7ed;
+
+      --ag-bg: #eef3f1;
+      --ag-fg: #365048;
+      --ag-bd: #cddbd6;
+
+      --ind-bg: #fef3df;
+      --ind-fg: #8b4908;
+      --ind-bd: #f0cc90;
+
+      --warn-bg: #fff0e5;
+      --warn-fg: #9c3c11;
+      --warn-bd: #f2bfa0;
+
+      --new-bg: #e0f7f1;
+      --new-fg: #066554;
+
+      --off-bg: #fdecec;
+      --off-fg: #9c2222;
+
+      --shadow-xs: 0 1px 2px rgba(8, 34, 27, 0.04);
+      --shadow-sm: 0 2px 8px rgba(8, 34, 27, 0.06);
+      --shadow-md: 0 10px 28px rgba(8, 34, 27, 0.10);
+      --shadow-lg: 0 18px 48px rgba(6, 24, 19, 0.18);
+    }
+
+    body.night {
+      color-scheme: dark;
+      --bg: #0d1d25;
+      --paper: #162b34;
+      --paper-2: #12242d;
+      --paper-3: #1b333d;
+      --ink: #edfaf5;
+      --muted: #a9c4bf;
+      --line: #28404a;
+      --line-strong: #395864;
+      --green: #87e4c6;
+      --green-dark: #5fd5b0;
+      --tint: #173d38;
+      --tint-2: #1e4b45;
+
+      --kc-bg: #153f37;
+      --kc-fg: #8aeccb;
+      --kc-bd: #256456;
+
+      --ld-bg: #153447;
+      --ld-fg: #8ad6ff;
+      --ld-bd: #265673;
+
+      --ag-bg: #203740;
+      --ag-fg: #cde0da;
+      --ag-bd: #34525e;
+
+      --ind-bg: #3b2d17;
+      --ind-fg: #fbd089;
+      --ind-bd: #634a22;
+
+      --warn-bg: #402619;
+      --warn-fg: #ffb58a;
+      --warn-bd: #6b3d26;
+
+      --new-bg: #143f38;
+      --new-fg: #82ebd0;
+
+      --off-bg: #421f24;
+      --off-fg: #ffa6ad;
+
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.22);
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.30);
+      --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.40);
+      --shadow-lg: 0 22px 54px rgba(0, 0, 0, 0.56);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.48 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    body.no-anim *, body.no-anim *::before, body.no-anim *::after { transition: none !important; }
+
+    button, input, select { font: inherit; color: inherit; }
+    button {
+      cursor: pointer;
+      border: 0;
+      background: none;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2.5px solid #159b86;
+      outline-offset: 2px;
+    }
+    .num { font-variant-numeric: tabular-nums; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    mark { background: #fde68a; color: #172d27; border-radius: 3px; padding: 0 2px; }
+    body.night mark { background: #6b5315; color: #fff6d6; }
+
+    /* =========================================================================
+       TOP STUDIO SWITCHER BAR (PINDAH 5 VERSI DESAIN + HP/DESKTOP + TEMA)
+       ========================================================================= */
+    .studio-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #0a221d;
+      color: #e8f8f2;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+    }
+    .studio-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .studio-tag {
+      background: #127a62;
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 760;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+    .ver-switcher {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .ver-switcher button {
+      min-height: 31px;
+      padding: 0 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 560;
+      color: #cde8e0;
+      white-space: nowrap;
+    }
+    .ver-switcher button:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+    .ver-switcher button[aria-pressed="true"] {
+      background: #ffffff;
+      color: #0b3a2e;
+      font-weight: 720;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+    .studio-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    .studio-seg {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .studio-seg button {
+      min-height: 29px;
+      padding: 0 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 560;
+      color: #cde8e0;
+    }
+    .studio-seg button[aria-pressed="true"] {
+      background: #fff;
+      color: #0b3a2e;
+      font-weight: 700;
+    }
+    .studio-select {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 9px;
+      padding: 4px 10px;
+      font-size: 12px;
+      min-height: 33px;
+    }
+    .studio-select option { color: #172d27; background: #fff; }
+
+    .brief-strip {
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+      padding: 8px 18px;
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brief-strip strong { color: var(--ink); font-weight: 680; }
+    .brief-ref {
+      font-size: 11.5px;
+      font-weight: 620;
+      padding: 2px 9px;
+      border-radius: 99px;
+      background: var(--tint);
+      color: var(--green);
+      white-space: nowrap;
+    }
+
+    /* =========================================================================
+       STAGE & MOBILE 390px FRAME
+       ========================================================================= */
+    .stage {
+      padding: 18px 20px 44px;
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+    body.preview-mobile .stage {
+      display: flex;
+      justify-content: center;
+      padding: 18px 12px 48px;
+    }
+    .canvas-frame {
+      width: 100%;
+    }
+    body.preview-mobile .canvas-frame {
+      width: 390px;
+      max-width: 100%;
+      min-height: 812px;
+      background: var(--bg);
+      border: 1px solid var(--line-strong);
+      border-radius: 28px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      padding: 14px 13px 32px;
+    }
+
+    /* =========================================================================
+       SHARED PRIMITIVES
+       ========================================================================= */
+    .btn {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--tint); border-color: var(--green); color: var(--green); }
+    .btn-primary {
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      background: var(--green);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    body.night .btn-primary { color: #082019; }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-sm { min-height: 30px; padding: 0 9px; font-size: 12px; border-radius: 8px; }
+    .btn-ghost {
+      min-height: 32px; padding: 0 9px; border-radius: 8px;
+      font-size: 12.5px; font-weight: 620; color: var(--green);
+    }
+    .btn-ghost:hover { background: var(--tint); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2.5px 8.5px; border-radius: 99px;
+      font-size: 11.5px; font-weight: 640; line-height: 1.35;
+      white-space: nowrap; border: 1px solid transparent;
+    }
+    .b-kc { background: var(--kc-bg); color: var(--kc-fg); border-color: var(--kc-bd); }
+    .b-ld { background: var(--ld-bg); color: var(--ld-fg); border-color: var(--ld-bd); }
+    .b-ag { background: var(--ag-bg); color: var(--ag-fg); border-color: var(--ag-bd); }
+    .b-ind { background: var(--ind-bg); color: var(--ind-fg); border-color: var(--ind-bd); }
+    .b-warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+    .b-new { background: var(--new-bg); color: var(--new-fg); }
+    .b-off { background: var(--off-bg); color: var(--off-fg); }
+
+    .st-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .st-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+    .st-ok { color: var(--kc-fg); } .st-ok .st-dot { background: #0a9e6c; }
+    .st-warn { color: var(--warn-fg); } .st-warn .st-dot { background: #d96b1f; }
+    .st-off { color: var(--off-fg); } .st-off .st-dot { background: #c73737; }
+    .st-arch { color: var(--muted); } .st-arch .st-dot { background: var(--muted); }
+
+    .av {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: grid; place-items: center; flex: none;
+      font-size: 11.5px; font-weight: 720; letter-spacing: -0.02em;
+    }
+    .av-br { background: var(--green); color: #fff; border-radius: 10px; }
+    body.night .av-br { color: #082019; }
+    .av-kc { background: var(--kc-bg); color: var(--kc-fg); border: 1px solid var(--kc-bd); }
+    .av-ld { background: var(--ld-bg); color: var(--ld-fg); border: 1px solid var(--ld-bd); }
+    .av-ag { background: var(--ag-bg); color: var(--ag-fg); border: 1px solid var(--ag-bd); width: 29px; height: 29px; font-size: 10.5px; }
+    .av-ind { background: var(--ind-bg); color: var(--ind-fg); border: 1px solid var(--ind-bd); }
+
+    .chip {
+      min-height: 32px; padding: 0 11px; border-radius: 99px;
+      border: 1px solid var(--line-strong); background: var(--paper);
+      font-size: 12.5px; font-weight: 560; color: var(--muted); white-space: nowrap;
+    }
+    .chip:hover { border-color: var(--green); color: var(--green); }
+    .chip[aria-pressed="true"] {
+      background: var(--tint); border-color: var(--green);
+      color: var(--green); font-weight: 670;
+    }
+    .chip-on {
+      background: var(--green); border-color: var(--green); color: #fff; font-weight: 640;
+    }
+    body.night .chip-on { color: #082019; }
+
+    .seg {
+      display: inline-flex; background: var(--paper-3);
+      border: 1px solid var(--line); border-radius: 10px; padding: 2px; gap: 2px;
+    }
+    .seg button {
+      min-height: 32px; padding: 0 11px; border-radius: 8px;
+      font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap;
+    }
+    .seg button[aria-pressed="true"] {
+      background: var(--paper); color: var(--green); box-shadow: var(--shadow-xs);
+    }
+
+    .search-box {
+      position: relative; flex: 1 1 220px; min-width: 150px;
+    }
+    .search-box svg {
+      position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+      color: var(--muted); pointer-events: none;
+    }
+    .search-box input {
+      width: 100%; min-height: 36px; padding: 6px 30px 6px 34px;
+      border-radius: 10px; border: 1px solid var(--line-strong);
+      background: var(--paper); font-size: 13px;
+    }
+    .search-box .clr {
+      position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+      width: 24px; height: 24px; border-radius: 6px; color: var(--muted);
+    }
+    .search-box .clr:hover { background: var(--tint); color: var(--green); }
+
+    .sel {
+      min-height: 36px; padding: 5px 10px; border-radius: 10px;
+      border: 1px solid var(--line-strong); background: var(--paper);
+      font-size: 12.5px;
+    }
+
+    .role-notice {
+      padding: 9px 13px; border-radius: 11px; margin-bottom: 12px;
+      background: var(--tint); border: 1px solid var(--kc-bd);
+      color: var(--kc-fg); font-size: 12.5px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+
+    .surface {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: var(--shadow-xs);
+    }
+    .empty {
+      padding: 36px 20px; text-align: center; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .m-only { display: none; }
+
+    /* =========================================================================
+       V1 · POHON CABANG TERPADU (STRIPE 2-ROW TOOLBAR + CLEAN TREE TABLE)
+       ========================================================================= */
+    .v1-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .v1-head h1 { margin: 0; font-size: 21px; letter-spacing: -0.03em; }
+    .v1-pills {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px;
+      font-size: 12px; color: var(--muted);
+    }
+    .v1-pills span {
+      background: var(--paper); border: 1px solid var(--line);
+      padding: 2px 9px; border-radius: 99px;
+    }
+    .v1-pills strong { color: var(--ink); }
+
+    .v1-bar {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 14px;
+      padding: 10px 12px; margin-bottom: 12px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .v1-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .v1-chips-scroll {
+      display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none;
+    }
+    .v1-chips-scroll::-webkit-scrollbar { display: none; }
+
+    .t-head, .t-row {
+      display: grid;
+      grid-template-columns: minmax(270px, 2.25fr) minmax(135px, 0.95fr) minmax(155px, 1.05fr) minmax(130px, 0.85fr) minmax(105px, 0.7fr);
+      gap: 12px; align-items: center; padding: 10px 15px;
+    }
+    .t-head {
+      background: var(--paper-2); border-bottom: 1px solid var(--line);
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--muted);
+    }
+    .t-head .r, .t-num { text-align: right; }
+    .t-row { border-bottom: 1px solid var(--line); cursor: pointer; }
+    .t-row:last-child { border-bottom: 0; }
+    .t-row:hover { background: var(--paper-2); }
+    .t-row.lvl-br { border-left: 4px solid var(--green); padding-left: 11px; }
+    .t-row.lvl-br.managed { border-left-color: #d96b1f; }
+    .t-row.lvl-br.ind { border-left-color: #c87b16; }
+    .t-row.lvl-kc { background: rgba(0, 102, 77, 0.025); }
+    body.night .t-row.lvl-kc { background: rgba(135, 228, 198, 0.03); }
+    .t-row.lvl-ag { background: var(--paper-2); }
+
+    .t-main { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .ind1 { padding-left: 26px; position: relative; }
+    .ind2 { padding-left: 52px; position: relative; }
+    .ind3 { padding-left: 80px; position: relative; }
+    .ind1::before, .ind2::before, .ind3::before {
+      content: ""; position: absolute; top: -11px; bottom: -11px; width: 1.5px; background: var(--line-strong);
+    }
+    .ind1::before { left: 12px; } .ind2::before { left: 38px; } .ind3::before { left: 66px; }
+    .ind1::after, .ind2::after, .ind3::after {
+      content: ""; position: absolute; top: 50%; height: 1.5px; background: var(--line-strong);
+    }
+    .ind1::after { left: 12px; width: 11px; } .ind2::after { left: 38px; width: 11px; } .ind3::after { left: 66px; width: 11px; }
+
+    .exp { width: 25px; height: 25px; border-radius: 7px; color: var(--muted); flex: none; }
+    .exp:hover { background: var(--tint); color: var(--green); }
+    .exp svg { transition: transform 0.14s ease; }
+    .exp[aria-expanded="true"] svg { transform: rotate(90deg); }
+    .exp-sp { width: 25px; flex: none; }
+    .e-txt { min-width: 0; }
+    .e-name { font-weight: 660; font-size: 13.6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .e-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+    .t-meta { font-size: 12.5px; }
+    .t-meta small, .t-num small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 1px; font-weight: 450; }
+    .t-num { font-weight: 650; font-size: 13.2px; }
+
+    .t-footbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 14px; background: var(--paper-2); border-bottom: 1px solid var(--line); font-size: 12px;
+    }
+
+    /* =========================================================================
+       V2 · PENJELAJAH 3 KOLOM (MILLER COLUMNS / MOBILE DRILL-DOWN)
+       ========================================================================= */
+    .v2-top {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .v2-top h1 { margin: 0; font-size: 21px; letter-spacing: -0.03em; }
+    .v2-crumb {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+      padding: 10px 14px; background: var(--paper-2); border-bottom: 1px solid var(--line);
+      font-size: 12.5px;
+    }
+    .crumb { font-weight: 640; color: var(--green); padding: 2px 6px; border-radius: 6px; }
+    .crumb:hover { background: var(--tint); }
+    .v2-cols {
+      display: grid;
+      grid-template-columns: minmax(250px, 1fr) minmax(280px, 1.15fr) minmax(280px, 1.25fr);
+      min-height: 540px;
+    }
+    .v2-col {
+      border-right: 1px solid var(--line); display: flex; flex-direction: column; min-width: 0;
+    }
+    .v2-col:last-child { border-right: 0; }
+    .v2-col-h {
+      padding: 11px 14px; background: var(--paper-2); border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .v2-col-h h2 { margin: 0; font-size: 12.5px; font-weight: 740; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+    .v2-list { padding: 8px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: 540px; }
+    .v2-item {
+      width: 100%; padding: 10px 11px; border-radius: 11px; border: 1px solid transparent;
+      display: flex; align-items: center; gap: 10px; text-align: left; background: var(--paper);
+    }
+    .v2-item:hover { background: var(--paper-2); border-color: var(--line); }
+    .v2-item[aria-selected="true"] { background: var(--tint); border-color: var(--green); }
+    .v2-kc-box {
+      margin: 10px 10px 4px; padding: 12px; border-radius: 12px;
+      background: var(--kc-bg); border: 1px solid var(--kc-bd);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .v2-kc-box.managed { background: var(--warn-bg); border-color: var(--warn-bd); }
+    .v2-div {
+      padding: 9px 12px 2px; font-size: 11px; font-weight: 720;
+      text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted);
+    }
+    .v2-search-hits {
+      padding: 10px 14px; background: var(--tint); border-bottom: 1px solid var(--kc-bd);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px;
+    }
+
+    /* =========================================================================
+       V3 · KARTU CABANG & AKORDEON TIM (EDITORIAL CARDS — GOBIZ / MAJOO / NADIA)
+       ========================================================================= */
+    .v3-hero {
+      display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+      gap: 10px; margin-bottom: 14px;
+    }
+    .v3-hero h1 { margin: 0; font-size: 22px; letter-spacing: -0.03em; }
+    .v3-controls {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px;
+    }
+    .v3-stack { display: flex; flex-direction: column; gap: 12px; }
+    .v3-card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 16px;
+      overflow: hidden; box-shadow: var(--shadow-xs);
+      border-left: 5px solid var(--green);
+    }
+    .v3-card.managed { border-left-color: #d96b1f; }
+    .v3-card.ind { border-left-color: #c87b16; }
+    .v3-card-top {
+      width: 100%; padding: 15px 18px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 12px; text-align: left;
+    }
+    .v3-card-top:hover { background: var(--paper-2); }
+    .v3-br-id { display: flex; align-items: center; gap: 12px; min-width: 220px; flex: 1; }
+    .v3-br-title { font-size: 16px; font-weight: 730; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .v3-br-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+    .v3-metrics {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+    }
+    .v3-stat-pill {
+      background: var(--paper-2); border: 1px solid var(--line);
+      border-radius: 10px; padding: 5px 10px; font-size: 12px;
+    }
+    .v3-stat-pill strong { font-size: 13.5px; color: var(--ink); }
+    .v3-card-body {
+      border-top: 1px solid var(--line); background: var(--paper-2);
+      padding: 14px 18px 18px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .v3-kc-strip {
+      background: var(--paper); border: 1px solid var(--kc-bd); border-radius: 12px;
+      padding: 11px 14px; display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 10px; cursor: pointer;
+    }
+    .v3-kc-strip.managed { border-color: var(--warn-bd); background: var(--warn-bg); }
+    .v3-kc-strip:hover { border-color: var(--green); }
+    .v3-leaders-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    }
+    .v3-ld-box {
+      background: var(--paper); border: 1px solid var(--line-strong);
+      border-top: 3px solid #1676a8; border-radius: 13px; overflow: hidden;
+    }
+    .v3-ld-head {
+      padding: 11px 13px; border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: pointer;
+    }
+    .v3-ld-head:hover { background: var(--paper-2); }
+    .v3-ag-list { padding: 6px; display: flex; flex-direction: column; gap: 3px; }
+    .v3-ag-row {
+      width: 100%; padding: 8px 9px; border-radius: 9px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left;
+    }
+    .v3-ag-row:hover { background: var(--tint); }
+
+    /* =========================================================================
+       V4 · 2-PANEL WORKSPACE (PETA JARINGAN KIRI + RUANG KERJA KANAN — NOTION/LINEAR)
+       ========================================================================= */
+    .v4-shell {
+      display: grid; grid-template-columns: 285px minmax(0, 1fr);
+      gap: 14px; align-items: start;
+    }
+    .v4-rail {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 15px;
+      padding: 10px; position: sticky; top: 58px; max-height: calc(100dvh - 80px);
+      overflow-y: auto; box-shadow: var(--shadow-xs);
+    }
+    .v4-rail-sec {
+      font-size: 10.5px; font-weight: 740; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--muted); padding: 10px 8px 4px;
+    }
+    .v4-nav {
+      width: 100%; min-height: 35px; padding: 6px 9px; border-radius: 9px;
+      justify-content: space-between; font-size: 13px; font-weight: 560; color: var(--ink);
+    }
+    .v4-nav:hover { background: var(--paper-2); }
+    .v4-nav[aria-current="true"] { background: var(--tint); color: var(--green); font-weight: 680; }
+    .v4-nav-sub {
+      padding-left: 26px; font-size: 12.5px; min-height: 31px; color: var(--muted);
+    }
+    .v4-nav-sub[aria-current="true"] { color: var(--green); }
+    .v4-main {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 15px;
+      overflow: hidden; box-shadow: var(--shadow-xs); min-width: 0;
+    }
+    .v4-main-h {
+      padding: 16px 18px; border-bottom: 1px solid var(--line); background: var(--paper-2);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .v4-main-h h1 { margin: 0; font-size: 19px; letter-spacing: -0.025em; }
+    .v4-section { padding: 14px 18px; border-bottom: 1px solid var(--line); }
+    .v4-section:last-child { border-bottom: 0; }
+    .v4-section h3 {
+      margin: 0 0 10px; font-size: 12px; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--muted);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .v4-mobile-scope { display: none; margin-bottom: 10px; }
+
+    /* =========================================================================
+       V5 · BAGAN VISUAL JARINGAN (ORG CHART FIRST — BAMBOOHR / RIPPLING)
+       ========================================================================= */
+    .v5-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .v5-head h1 { margin: 0; font-size: 21px; letter-spacing: -0.03em; }
+    .v5-canvas {
+      padding: 22px 18px 28px;
+      background-color: var(--paper);
+      background-image: radial-gradient(var(--line) 1.1px, transparent 1.1px);
+      background-size: 18px 18px;
+      overflow-x: auto;
+    }
+    .v5-hub {
+      display: flex; flex-direction: column; align-items: center; gap: 16px;
+    }
+    .v5-root {
+      background: var(--green); color: #fff; border-radius: 14px;
+      padding: 12px 20px; display: flex; align-items: center; gap: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    body.night .v5-root { color: #082019; }
+    .v5-grid {
+      width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px;
+    }
+    .v5-mini {
+      background: var(--paper); border: 1px solid var(--line-strong);
+      border-top: 4px solid var(--green); border-radius: 14px; padding: 13px;
+      display: flex; flex-direction: column; gap: 9px; box-shadow: var(--shadow-xs);
+    }
+    .v5-mini.managed { border-top-color: #d96b1f; }
+    .v5-mini.ind { border-top-color: #c87b16; }
+
+    .org-tree { display: flex; flex-direction: column; align-items: center; min-width: 640px; }
+    .org-card {
+      background: var(--paper); border: 1.5px solid var(--line-strong); border-radius: 14px;
+      padding: 12px 14px; min-width: 245px; max-width: 310px; box-shadow: var(--shadow-sm);
+      cursor: pointer; display: flex; flex-direction: column; gap: 6px; text-align: left;
+    }
+    .org-card:hover { border-color: var(--green); box-shadow: var(--shadow-md); }
+    .org-card.kc { border-color: var(--green); background: var(--tint); min-width: 315px; max-width: 360px; }
+    .org-card.kc.managed { border-color: #d96b1f; background: var(--warn-bg); }
+    .org-card.ld { border-top: 3.5px solid #1676a8; }
+    .org-stem { width: 2px; height: 22px; background: var(--line-strong); }
+    .org-row {
+      display: flex; justify-content: center; align-items: flex-start; gap: 22px;
+      position: relative; padding-top: 20px;
+    }
+    .org-row::before {
+      content: ""; position: absolute; top: 0; left: 25%; right: 25%;
+      height: 2px; background: var(--line-strong);
+    }
+    .org-row.single::before { display: none; }
+    .org-col { display: flex; flex-direction: column; align-items: center; position: relative; min-width: 255px; }
+    .org-col::before {
+      content: ""; position: absolute; top: -20px; left: 50%;
+      width: 2px; height: 20px; background: var(--line-strong);
+    }
+    .org-ags {
+      margin-top: 12px; padding-left: 16px; border-left: 2px solid var(--line-strong);
+      display: flex; flex-direction: column; gap: 7px; width: 100%;
+    }
+    .org-ag {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+      padding: 8px 10px; display: flex; align-items: center; gap: 9px;
+      position: relative; cursor: pointer; box-shadow: var(--shadow-xs);
+    }
+    .org-ag::before {
+      content: ""; position: absolute; left: -16px; top: 50%;
+      width: 16px; height: 2px; background: var(--line-strong);
+    }
+    .org-ag:hover { border-color: var(--green); background: var(--tint); }
+
+    /* =========================================================================
+       INSPECTOR DRAWER & FILTER/SCOPE BOTTOM SHEETS
+       ========================================================================= */
+    .backdrop {
+      position: fixed; inset: 0; background: rgba(7, 24, 20, 0.38);
+      z-index: 70; opacity: 0; pointer-events: none; transition: opacity 0.18s ease;
+    }
+    .backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: min(430px, 100vw);
+      background: var(--paper); border-left: 1px solid var(--line); box-shadow: var(--shadow-lg);
+      z-index: 80; transform: translateX(100%); transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex; flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-h {
+      padding: 15px 17px; border-bottom: 1px solid var(--line);
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    }
+    .drawer-b {
+      padding: 15px 17px 22px; overflow-y: auto; flex: 1;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .drawer-f {
+      padding: 12px 17px; border-top: 1px solid var(--line); background: var(--paper-2);
+      display: flex; flex-wrap: wrap; gap: 8px;
+    }
+    .lineage {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 12px;
+      padding: 8px 10px; border-radius: 10px; background: var(--paper-2); border: 1px solid var(--line);
+    }
+    .kv {
+      display: flex; justify-content: space-between; gap: 10px;
+      padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px;
+    }
+    .kv:last-child { border-bottom: 0; }
+    .kv span { color: var(--muted); }
+    .sub-btn {
+      width: 100%; justify-content: space-between; padding: 8px 10px;
+      border-radius: 9px; border: 1px solid var(--line); background: var(--paper-2);
+      margin-bottom: 6px; font-size: 13px;
+    }
+    .sub-btn:hover { border-color: var(--green); background: var(--tint); }
+
+    .sheet {
+      position: fixed; left: 50%; bottom: 0; transform: translate(-50%, 100%);
+      width: min(440px, 100vw); max-height: 80dvh;
+      background: var(--paper); border: 1px solid var(--line);
+      border-radius: 20px 20px 0 0; box-shadow: var(--shadow-lg);
+      z-index: 85; display: flex; flex-direction: column;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet.open { transform: translate(-50%, 0); }
+
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(16px);
+      background: #0d2b23; color: #fff; padding: 9px 15px; border-radius: 11px;
+      font-size: 12.5px; font-weight: 560; box-shadow: var(--shadow-lg);
+      opacity: 0; pointer-events: none; z-index: 95; transition: opacity 0.18s, transform 0.18s;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* =========================================================================
+       RESPONSIVE RULES (REAL MOBILE <= 920px AND .preview-mobile 390px)
+       ========================================================================= */
+    .mob-back { display: none; }
+    .mob-filter-trigger { display: none; }
+
+    @media (max-width: 920px) {
+      .stage { padding: 12px 12px 36px; }
+      .studio-bar { padding: 8px 10px; }
+      .studio-device-seg { display: none; }
+      .brief-strip { padding: 7px 12px; font-size: 11.5px; }
+      .m-only { display: inline-flex; }
+      .d-only { display: none !important; }
+      .mob-filter-trigger { display: inline-flex; }
+      .mob-back { display: inline-flex; }
+
+      .t-head { display: none; }
+      .t-row { grid-template-columns: 1fr auto; gap: 5px 8px; padding: 10px 11px; }
+      .t-main { grid-column: 1 / -1; }
+      .ind1 { padding-left: 14px; } .ind2 { padding-left: 28px; } .ind3 { padding-left: 42px; }
+      .ind1::before { left: 5px; } .ind1::after { left: 5px; width: 7px; }
+      .ind2::before { left: 19px; } .ind2::after { left: 19px; width: 7px; }
+      .ind3::before { left: 33px; } .ind3::after { left: 33px; width: 7px; }
+
+      .v2-cols { grid-template-columns: 1fr; min-height: 440px; }
+      .v2-col { border-right: 0; }
+      .v2-col[data-m-hide="true"] { display: none; }
+
+      .v3-leaders-grid { grid-template-columns: 1fr; }
+      .v3-card-top { padding: 12px 13px; }
+      .v3-card-body { padding: 11px 12px 14px; }
+
+      .v4-shell { grid-template-columns: 1fr; }
+      .v4-rail { display: none; }
+      .v4-mobile-scope { display: flex; }
+
+      .org-tree { min-width: 100%; }
+      .org-row { flex-direction: column; align-items: stretch; gap: 14px; padding-top: 10px; }
+      .org-row::before, .org-col::before { display: none; }
+      .org-card, .org-card.kc { min-width: 0; max-width: none; width: 100%; }
+      .org-col { min-width: 0; width: 100%; align-items: stretch; }
+
+      .drawer {
+        top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: 84dvh;
+        border-left: 0; border-top: 1px solid var(--line); border-radius: 20px 20px 0 0;
+        transform: translateY(100%);
+      }
+      .drawer.open { transform: translateY(0); }
+    }
+
+    body.preview-mobile .m-only { display: inline-flex; }
+    body.preview-mobile .d-only { display: none !important; }
+    body.preview-mobile .mob-filter-trigger { display: inline-flex; }
+    body.preview-mobile .mob-back { display: inline-flex; }
+
+    body.preview-mobile .t-head { display: none; }
+    body.preview-mobile .t-row { grid-template-columns: 1fr auto; gap: 5px 8px; padding: 10px 11px; }
+    body.preview-mobile .t-main { grid-column: 1 / -1; }
+    body.preview-mobile .ind1 { padding-left: 14px; }
+    body.preview-mobile .ind2 { padding-left: 28px; }
+    body.preview-mobile .ind3 { padding-left: 42px; }
+    body.preview-mobile .ind1::before { left: 5px; } body.preview-mobile .ind1::after { left: 5px; width: 7px; }
+    body.preview-mobile .ind2::before { left: 19px; } body.preview-mobile .ind2::after { left: 19px; width: 7px; }
+    body.preview-mobile .ind3::before { left: 33px; } body.preview-mobile .ind3::after { left: 33px; width: 7px; }
+
+    body.preview-mobile .v2-cols { grid-template-columns: 1fr; min-height: 440px; }
+    body.preview-mobile .v2-col { border-right: 0; }
+    body.preview-mobile .v2-col[data-m-hide="true"] { display: none; }
+
+    body.preview-mobile .v3-leaders-grid { grid-template-columns: 1fr; }
+    body.preview-mobile .v3-card-top { padding: 12px 13px; }
+    body.preview-mobile .v3-card-body { padding: 11px 12px 14px; }
+
+    body.preview-mobile .v4-shell { grid-template-columns: 1fr; }
+    body.preview-mobile .v4-rail { display: none; }
+    body.preview-mobile .v4-mobile-scope { display: flex; }
+
+    body.preview-mobile .org-tree { min-width: 100%; }
+    body.preview-mobile .org-row { flex-direction: column; align-items: stretch; gap: 14px; padding-top: 10px; }
+    body.preview-mobile .org-row::before, body.preview-mobile .org-col::before { display: none; }
+    body.preview-mobile .org-card, body.preview-mobile .org-card.kc { min-width: 0; max-width: none; width: 100%; }
+    body.preview-mobile .org-col { min-width: 0; width: 100%; align-items: stretch; }
+
+    body.preview-mobile .drawer {
+      top: auto; left: 50%; right: auto; bottom: 0; width: 390px; max-width: 100vw; max-height: 82dvh;
+      border: 1px solid var(--line); border-radius: 20px 20px 0 0;
+      transform: translate(-50%, 100%);
+    }
+    body.preview-mobile .drawer.open { transform: translate(-50%, 0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP DESIGN VERSION SWITCHER -->
+  <header class="studio-bar" aria-label="Pemilih versi desain playground">
+    <div class="studio-left">
+      <span class="studio-tag">Playground · 5 Desain</span>
+      <nav class="ver-switcher" aria-label="Pilih versi desain">
+        <button type="button" data-ver="v1" aria-pressed="true">V1 · Pohon Tabel</button>
+        <button type="button" data-ver="v2" aria-pressed="false">V2 · 3 Kolom</button>
+        <button type="button" data-ver="v3" aria-pressed="false">V3 · Kartu Cabang</button>
+        <button type="button" data-ver="v4" aria-pressed="false">V4 · 2 Panel</button>
+        <button type="button" data-ver="v5" aria-pressed="false">V5 · Bagan Visual</button>
+      </nav>
+    </div>
+    <div class="studio-right">
+      <label for="roleSelect" class="sr-only">Peran simulasi</label>
+      <select id="roleSelect" class="studio-select">
+        <option value="admin">Admin Pusat</option>
+        <option value="kc">Kepala Cabang · Solo</option>
+        <option value="leader">Leader · Amelia Rani</option>
+      </select>
+      <div class="studio-seg studio-device-seg" role="group" aria-label="Ukuran layar">
+        <button type="button" id="btnDesk" aria-pressed="true">Desktop</button>
+        <button type="button" id="btnMob" aria-pressed="false">HP 390px</button>
+      </div>
+      <div class="studio-seg" role="group" aria-label="Tema">
+        <button type="button" id="btnLight" aria-pressed="true">Terang</button>
+        <button type="button" id="btnDark" aria-pressed="false">Gelap</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ACTIVE VERSION BRIEF -->
+  <div class="brief-strip" id="briefStrip"></div>
+
+  <!-- MAIN STAGE -->
+  <div class="stage">
+    <div class="canvas-frame">
+      <main id="app"></main>
+    </div>
+  </div>
+
+  <!-- INSPECTOR DRAWER -->
+  <div id="backdrop" class="backdrop"></div>
+  <aside id="drawer" class="drawer" aria-label="Detail cepat" aria-hidden="true">
+    <div class="drawer-h">
+      <div id="drawerHead" style="min-width:0"></div>
+      <button type="button" class="btn btn-sm" id="drawerClose">&times; Tutup</button>
+    </div>
+    <div class="drawer-b" id="drawerBody"></div>
+    <div class="drawer-f" id="drawerFoot"></div>
+  </aside>
+
+  <!-- MOBILE FILTER / SCOPE BOTTOM SHEET -->
+  <div id="sheet" class="sheet" aria-label="Pilihan lanjutan" aria-hidden="true">
+    <div class="drawer-h">
+      <strong id="sheetTitle" style="font-size:15px">Filter Mitra</strong>
+      <button type="button" class="btn btn-sm" id="sheetClose">&times; Tutup</button>
+    </div>
+    <div class="drawer-b" id="sheetBody"></div>
+    <div class="drawer-f" id="sheetFoot"></div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =========================================================================
+       DATA SINTETIS TERISOLASI (6 CABANG · 6 KC · 12 LEADER · 30 AGEN · 3 IND)
+       ========================================================================= */
+    const BRANCHES = [
+      { id: 'solo', name: 'Solo', city: 'Surakarta, Jawa Tengah', rev: 27100140, orders: 142, fulfill: 94, growth: '+8,4%', hq: false },
+      { id: 'semarang', name: 'Semarang', city: 'Semarang, Jawa Tengah', rev: 24707730, orders: 128, fulfill: 91, growth: '+5,2%', hq: false },
+      { id: 'yogyakarta', name: 'Yogyakarta', city: 'Sleman, DI Yogyakarta', rev: 21676998, orders: 114, fulfill: 88, growth: '+3,7%', hq: false },
+      { id: 'bandung', name: 'Bandung', city: 'Bandung, Jawa Barat', rev: 19180796, orders: 103, fulfill: 86, growth: '+2,1%', hq: false },
+      { id: 'surabaya', name: 'Surabaya', city: 'Surabaya, Jawa Timur', rev: 17420500, orders: 97, fulfill: 89, growth: '+4,8%', hq: false },
+      { id: 'malang', name: 'Malang', city: 'Malang, Jawa Timur', rev: 13281229, orders: 75, fulfill: 72, growth: '-3,1%', hq: true }
+    ];
+
+    const MEMBERS = [
+      // SOLO
+      { id: 101, name: 'Nina Marlina', role: 'KC', br: 'solo', parent: null, phone: '0812-3001-0101', st: 'Aktif', isNew: false, sales: 14850000, trx: 54, last: 'Hari ini · 09:20', join: 'Jan 2025' },
+      { id: 201, name: 'Amelia Rani', role: 'LEADER', br: 'solo', parent: 101, phone: '0812-3001-0201', st: 'Aktif', isNew: false, sales: 7420000, trx: 31, last: 'Hari ini · 08:15', join: 'Feb 2025' },
+      { id: 301, name: 'Dimas Putra', role: 'AGEN_AFF', br: 'solo', parent: 201, phone: '0812-3001-0301', st: 'Aktif', isNew: true, sales: 0, trx: 0, last: 'Belum bertransaksi', join: '3 hari lalu' },
+      { id: 302, name: 'Salma Putra', role: 'AGEN_AFF', br: 'solo', parent: 201, phone: '0812-3001-0302', st: 'Aktif', isNew: false, sales: 2450000, trx: 12, last: 'Kemarin', join: 'Apr 2025' },
+      { id: 303, name: 'Rahma Putra', role: 'AGEN_AFF', br: 'solo', parent: 201, phone: '0812-3001-0303', st: 'Aktif', isNew: false, sales: 1890000, trx: 9, last: '2 hari lalu', join: 'Mei 2025' },
+      { id: 202, name: 'Dian Sari', role: 'LEADER', br: 'solo', parent: 101, phone: '0812-3001-0202', st: 'Aktif', isNew: false, sales: 6180000, trx: 26, last: 'Kemarin', join: 'Mar 2025' },
+      { id: 304, name: 'Bagas Kusuma', role: 'AGEN_AFF', br: 'solo', parent: 202, phone: '0812-3001-0304', st: 'Aktif', isNew: false, sales: 2150000, trx: 10, last: '3 hari lalu', join: 'Jun 2025' },
+      { id: 305, name: 'Citra Putri', role: 'AGEN_AFF', br: 'solo', parent: 202, phone: '0812-3001-0305', st: 'Aktif', isNew: false, sales: 1620000, trx: 7, last: '5 hari lalu', join: 'Jul 2025' },
+      { id: 306, name: 'Galih Pratama', role: 'AGEN_AFF', br: 'solo', parent: 202, phone: '0812-3001-0306', st: 'Ditangguhkan', isNew: false, sales: 420000, trx: 2, last: '24 hari lalu', join: 'Agu 2025' },
+      // SEMARANG
+      { id: 102, name: 'Arif Rahman', role: 'KC', br: 'semarang', parent: null, phone: '0812-3002-0102', st: 'Aktif', isNew: false, sales: 13200000, trx: 49, last: 'Hari ini · 10:05', join: 'Jan 2025' },
+      { id: 203, name: 'Fajar Putra', role: 'LEADER', br: 'semarang', parent: 102, phone: '0812-3002-0203', st: 'Aktif', isNew: false, sales: 6900000, trx: 28, last: 'Hari ini · 07:40', join: 'Feb 2025' },
+      { id: 307, name: 'Dimas Sari', role: 'AGEN_AFF', br: 'semarang', parent: 203, phone: '0812-3002-0307', st: 'Aktif', isNew: true, sales: 0, trx: 0, last: 'Belum bertransaksi', join: '2 hari lalu' },
+      { id: 308, name: 'Laila Sari', role: 'AGEN_AFF', br: 'semarang', parent: 203, phone: '0812-3002-0308', st: 'Aktif', isNew: false, sales: 2680000, trx: 13, last: 'Kemarin', join: 'Mar 2025' },
+      { id: 309, name: 'Tari Wulandari', role: 'AGEN_AFF', br: 'semarang', parent: 203, phone: '0812-3002-0309', st: 'Aktif', isNew: false, sales: 1940000, trx: 8, last: '4 hari lalu', join: 'Apr 2025' },
+      { id: 204, name: 'Desi Kirana', role: 'LEADER', br: 'semarang', parent: 102, phone: '0812-3002-0204', st: 'Aktif', isNew: false, sales: 5450000, trx: 22, last: 'Kemarin', join: 'Mar 2025' },
+      { id: 310, name: 'Novi Kusuma', role: 'AGEN_AFF', br: 'semarang', parent: 204, phone: '0812-3002-0310', st: 'Aktif', isNew: false, sales: 1750000, trx: 7, last: '2 hari lalu', join: 'Mei 2025' },
+      { id: 311, name: 'Rendi Wijaya', role: 'AGEN_AFF', br: 'semarang', parent: 204, phone: '0812-3002-0311', st: 'Aktif', isNew: false, sales: 1410000, trx: 6, last: '6 hari lalu', join: 'Jun 2025' },
+      { id: 312, name: 'Vina Safitri', role: 'AGEN_AFF', br: 'semarang', parent: 204, phone: '0812-3002-0312', st: 'Arsip', isNew: false, sales: 0, trx: 0, last: 'Arsip · Okt 2025', join: 'Feb 2025' },
+      // YOGYAKARTA
+      { id: 103, name: 'Naufal Hadi', role: 'KC', br: 'yogyakarta', parent: null, phone: '0812-3003-0103', st: 'Aktif', isNew: false, sales: 11400000, trx: 42, last: 'Hari ini · 09:50', join: 'Jan 2025' },
+      { id: 205, name: 'Elma Zahra', role: 'LEADER', br: 'yogyakarta', parent: 103, phone: '0812-3003-0205', st: 'Aktif', isNew: false, sales: 5980000, trx: 24, last: 'Hari ini · 08:30', join: 'Feb 2025' },
+      { id: 313, name: 'Dimas Dewi', role: 'AGEN_AFF', br: 'yogyakarta', parent: 205, phone: '0812-3003-0313', st: 'Aktif', isNew: false, sales: 2210000, trx: 11, last: 'Kemarin', join: 'Mar 2025' },
+      { id: 314, name: 'Putri Ayu', role: 'AGEN_AFF', br: 'yogyakarta', parent: 205, phone: '0812-3003-0314', st: 'Aktif', isNew: false, sales: 1680000, trx: 8, last: '3 hari lalu', join: 'Apr 2025' },
+      { id: 315, name: 'Yusuf Maulana', role: 'AGEN_AFF', br: 'yogyakarta', parent: 205, phone: '0812-3003-0315', st: 'Aktif', isNew: false, sales: 1320000, trx: 5, last: '4 hari lalu', join: 'Jun 2025' },
+      { id: 206, name: 'Nanda Dewi', role: 'LEADER', br: 'yogyakarta', parent: 103, phone: '0812-3003-0206', st: 'Aktif', isNew: false, sales: 4920000, trx: 19, last: '2 hari lalu', join: 'Apr 2025' },
+      { id: 316, name: 'Sinta Laras', role: 'AGEN_AFF', br: 'yogyakarta', parent: 206, phone: '0812-3003-0316', st: 'Aktif', isNew: false, sales: 1580000, trx: 6, last: '2 hari lalu', join: 'Mei 2025' },
+      { id: 317, name: 'Rizky Akbar', role: 'AGEN_AFF', br: 'yogyakarta', parent: 206, phone: '0812-3003-0317', st: 'Aktif', isNew: false, sales: 1190000, trx: 5, last: '7 hari lalu', join: 'Jul 2025' },
+      { id: 318, name: 'Intan Permata', role: 'AGEN_AFF', br: 'yogyakarta', parent: 206, phone: '0812-3003-0318', st: 'Aktif', isNew: true, sales: 0, trx: 0, last: 'Belum bertransaksi', join: '1 hari lalu' },
+      // BANDUNG
+      { id: 104, name: 'Ayu Pratiwi', role: 'KC', br: 'bandung', parent: null, phone: '0812-3004-0104', st: 'Aktif', isNew: false, sales: 10150000, trx: 38, last: 'Hari ini · 11:10', join: 'Feb 2025' },
+      { id: 207, name: 'Riri Ratna', role: 'LEADER', br: 'bandung', parent: 104, phone: '0812-3004-0207', st: 'Aktif', isNew: false, sales: 5120000, trx: 21, last: 'Kemarin', join: 'Mar 2025' },
+      { id: 319, name: 'Dimas Laras', role: 'AGEN_AFF', br: 'bandung', parent: 207, phone: '0812-3004-0319', st: 'Aktif', isNew: false, sales: 1920000, trx: 9, last: 'Kemarin', join: 'Apr 2025' },
+      { id: 320, name: 'Mega Jaya', role: 'AGEN_AFF', br: 'bandung', parent: 207, phone: '0812-3004-0320', st: 'Aktif', isNew: false, sales: 1540000, trx: 7, last: '3 hari lalu', join: 'Mei 2025' },
+      { id: 321, name: 'Hendra Gunawan', role: 'AGEN_AFF', br: 'bandung', parent: 207, phone: '0812-3004-0321', st: 'Aktif', isNew: false, sales: 1120000, trx: 5, last: '5 hari lalu', join: 'Jul 2025' },
+      { id: 208, name: 'Dian Eka', role: 'LEADER', br: 'bandung', parent: 104, phone: '0812-3004-0208', st: 'Ditangguhkan', isNew: false, sales: 980000, trx: 4, last: '19 hari lalu', join: 'Mar 2025' },
+      { id: 322, name: 'Rani Puspita', role: 'AGEN_AFF', br: 'bandung', parent: 208, phone: '0812-3004-0322', st: 'Aktif', isNew: false, sales: 1460000, trx: 6, last: '4 hari lalu', join: 'Jun 2025' },
+      { id: 323, name: 'Taufik Hidayat', role: 'AGEN_AFF', br: 'bandung', parent: 208, phone: '0812-3004-0323', st: 'Aktif', isNew: false, sales: 1180000, trx: 5, last: '6 hari lalu', join: 'Agu 2025' },
+      // SURABAYA
+      { id: 105, name: 'Indah Lestari', role: 'KC', br: 'surabaya', parent: null, phone: '0812-3005-0105', st: 'Aktif', isNew: false, sales: 9650000, trx: 36, last: 'Hari ini · 09:05', join: 'Feb 2025' },
+      { id: 209, name: 'Tya Sari', role: 'LEADER', br: 'surabaya', parent: 105, phone: '0812-3005-0209', st: 'Aktif', isNew: false, sales: 4650000, trx: 18, last: 'Kemarin', join: 'Mar 2025' },
+      { id: 324, name: 'Dimas Hadi', role: 'AGEN_AFF', br: 'surabaya', parent: 209, phone: '0812-3005-0324', st: 'Aktif', isNew: false, sales: 1840000, trx: 8, last: 'Kemarin', join: 'Apr 2025' },
+      { id: 325, name: 'Fika Pratiwi', role: 'AGEN_AFF', br: 'surabaya', parent: 209, phone: '0812-3005-0325', st: 'Aktif', isNew: false, sales: 1390000, trx: 6, last: '3 hari lalu', join: 'Jun 2025' },
+      { id: 210, name: 'Nur Aini', role: 'LEADER', br: 'surabaya', parent: 105, phone: '0812-3005-0210', st: 'Aktif', isNew: false, sales: 4180000, trx: 17, last: '2 hari lalu', join: 'Apr 2025' },
+      { id: 326, name: 'Bima Saputra', role: 'AGEN_AFF', br: 'surabaya', parent: 210, phone: '0812-3005-0326', st: 'Aktif', isNew: false, sales: 1520000, trx: 7, last: '2 hari lalu', join: 'Mei 2025' },
+      { id: 327, name: 'Zahra Nabila', role: 'AGEN_AFF', br: 'surabaya', parent: 210, phone: '0812-3005-0327', st: 'Aktif', isNew: false, sales: 1210000, trx: 5, last: '5 hari lalu', join: 'Jul 2025' },
+      // MALANG (DALAM PENGELOLAAN PUSAT)
+      { id: 106, name: 'Raka Mahendra', role: 'KC', br: 'malang', parent: null, phone: '0812-3006-0106', st: 'Ditangguhkan', isNew: false, sales: 3200000, trx: 12, last: 'Dialihkan ke Pusat', join: 'Feb 2025' },
+      { id: 211, name: 'Hana Asri', role: 'LEADER', br: 'malang', parent: 106, phone: '0812-3006-0211', st: 'Aktif', isNew: false, sales: 4410000, trx: 18, last: 'Hari ini · 08:45', join: 'Mar 2025' },
+      { id: 328, name: 'Dimas Asri', role: 'AGEN_AFF', br: 'malang', parent: 211, phone: '0812-3006-0328', st: 'Aktif', isNew: false, sales: 1760000, trx: 8, last: 'Kemarin', join: 'Apr 2025' },
+      { id: 329, name: 'Wulan Anjani', role: 'AGEN_AFF', br: 'malang', parent: 211, phone: '0812-3006-0329', st: 'Aktif', isNew: false, sales: 1410000, trx: 6, last: '3 hari lalu', join: 'Jun 2025' },
+      { id: 212, name: 'Ayu Asri', role: 'LEADER', br: 'malang', parent: 106, phone: '0812-3006-0212', st: 'Aktif', isNew: false, sales: 3680000, trx: 15, last: '2 hari lalu', join: 'Apr 2025' },
+      { id: 330, name: 'Farel Pratama', role: 'AGEN_AFF', br: 'malang', parent: 212, phone: '0812-3006-0330', st: 'Aktif', isNew: false, sales: 1290000, trx: 5, last: '4 hari lalu', join: 'Jul 2025' },
+      // AGEN INDEPENDEN (LANGSUNG PUSAT)
+      { id: 401, name: 'Indri Maulida', role: 'AGEN_IND', br: 'pusat', parent: null, phone: '0812-9000-0401', st: 'Aktif', isNew: false, sales: 4850000, trx: 19, last: 'Hari ini · 10:15', join: 'Jan 2025' },
+      { id: 402, name: 'Kurnia Wibowo', role: 'AGEN_IND', br: 'pusat', parent: null, phone: '0812-9000-0402', st: 'Aktif', isNew: false, sales: 3120000, trx: 13, last: '2 hari lalu', join: 'Mei 2025' },
+      { id: 403, name: 'Nadira Salsabila', role: 'AGEN_IND', br: 'pusat', parent: null, phone: '0812-9000-0403', st: 'Aktif', isNew: true, sales: 0, trx: 0, last: 'Belum bertransaksi', join: '4 hari lalu' }
+    ];
+
+    const RM = {
+      KC: { label: 'Kepala Cabang', short: 'KC', b: 'b-kc', av: 'av-kc' },
+      LEADER: { label: 'Leader', short: 'Leader', b: 'b-ld', av: 'av-ld' },
+      AGEN_AFF: { label: 'Agen Terafiliasi', short: 'Agen', b: 'b-ag', av: 'av-ag' },
+      AGEN_IND: { label: 'Agen Independen', short: 'Independen', b: 'b-ind', av: 'av-ind' }
+    };
+
+    const VER_META = {
+      v1: {
+        title: 'V1 · Pohon Cabang Terpadu',
+        ref: 'Salesforce Hierarchy · ERPNext Tree · Stripe Filter Bar',
+        desc: 'Semua cabang + angka terlihat di 1 layar tabel, klik cabang untuk buka KC → Leader → Agen. Kontrol diringkas jadi 2 baris (di HP pakai Bottom Sheet).'
+      },
+      v2: {
+        title: 'V2 · Penjelajah 3 Kolom',
+        ref: 'macOS Finder · Shopify B2B · Portal Keagenan',
+        desc: 'Baca kiri ke kanan: Kolom 1 Cabang → Kolom 2 Kartu KC & Leader → Kolom 3 Agen di bawah Leader. Di HP 390px otomatis menjadi Drill-Down ber-breadcrumb.'
+      },
+      v3: {
+        title: 'V3 · Kartu Cabang & Akordeon Tim',
+        ref: 'GoBiz · Majoo · V11 Nadia V3',
+        desc: 'Lega dan hangat (tidak kaku seperti tabel ERP). Klik kartu cabang untuk melihat blok per Leader beserta deretan Agen tepat di dalam kartu Leader.'
+      },
+      v4: {
+        title: 'V4 · Peta Jaringan Kiri + Ruang Kerja Kanan',
+        ref: 'Notion · Linear · Mekari Talenta',
+        desc: 'Sidebar kiri permanen untuk pindah cepat antara Seluruh Mitra, tiap Cabang, tiap Leader, atau Independen; kanan menampilkan detail penuhnya.'
+      },
+      v5: {
+        title: 'V5 · Bagan Visual Jaringan',
+        ref: 'BambooHR · Rippling Org Chart',
+        desc: 'Bagan kotak & garis penghubung nyata dari Kepala Cabang → Leader → Agen per cabang, plus ringkasan semua cabang dan tombol daftar cepat.'
+      }
+    };
+
+    const state = {
+      ver: 'v1',          // v1..v5
+      persona: 'admin',   // admin | kc | leader
+      mobile: false,
+      dark: false,
+      q: '',
+      branch: '',         // '' | solo..malang | pusat
+      role: '',           // '' | KC | LEADER | AGEN_ALL | AGEN_AFF | AGEN_IND
+      status: '',         // '' | Aktif | Baru | Ditangguhkan | Arsip
+      // V1
+      v1Mode: 'tree',     // tree | flat
+      v1ExpBr: new Set(['solo']),
+      v1ExpLd: new Set([201]),
+      v1Depth: 'custom',
+      v1Select: false,
+      v1Picked: new Set(),
+      // V2
+      v2ShowAll: false,
+      v2Br: 'solo',
+      v2Ld: 201,
+      v2Step: 0,
+      // V3
+      v3Tab: 'branches',  // branches | all
+      v3Open: new Set(['solo']),
+      // V4
+      v4Scope: { type: 'branch', id: 'solo' }, // all | branch | leader | ind
+      v4RailOpen: new Set(['solo']),
+      // V5
+      v5Scope: 'solo',    // all | solo..malang | ind
+      v5ShowDir: false,
+      // Inspector & Sheet
+      inspector: null,
+      sheetMode: null     // null | filter | scope
+    };
+
+    /* === HELPERS === */
+    const rp = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
+    const rpShort = (n) => n >= 1e6 ? 'Rp' + (n / 1e6).toFixed(1).replace('.', ',') + ' jt' : rp(n);
+    const ini = (s) => s.split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const mById = (id) => MEMBERS.find(m => m.id === id);
+    const bById = (id) => BRANCHES.find(b => b.id === id);
+    const seeMoney = () => state.persona !== 'leader';
+    const seePhone = () => state.persona !== 'leader';
+
+    const hi = (txt) => {
+      const s = esc(txt);
+      const q = state.q.trim();
+      if (!q) return s;
+      return s.replace(new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>');
+    };
+
+    const stHtml = (m) => {
+      if (m.st === 'Ditangguhkan') return `<span class="st-pill st-off"><span class="st-dot"></span>Ditangguhkan</span>`;
+      if (m.st === 'Arsip') return `<span class="st-pill st-arch"><span class="st-dot"></span>Arsip</span>`;
+      if (m.isNew) return `<span class="badge b-new">Baru bergabung</span>`;
+      return `<span class="st-pill st-ok"><span class="st-dot"></span>Aktif</span>`;
+    };
+
+    const chevSvg = () => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="m9 18 6-6-6-6"/></svg>`;
+    const searchSvg = () => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`;
+    const filterSvg = () => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M7 12h10M10 18h4"/></svg>`;
+
+    function scopedBranches() {
+      return state.persona === 'admin' ? BRANCHES : BRANCHES.filter(b => b.id === 'solo');
+    }
+    function scopedMembers() {
+      if (state.persona === 'admin') return MEMBERS;
+      if (state.persona === 'kc') return MEMBERS.filter(m => m.br === 'solo');
+      return MEMBERS.filter(m => m.parent === 201);
+    }
+    function matches(m) {
+      if (state.branch && m.br !== state.branch) return false;
+      if (state.role === 'AGEN_ALL') {
+        if (m.role !== 'AGEN_AFF' && m.role !== 'AGEN_IND') return false;
+      } else if (state.role && m.role !== state.role) return false;
+      if (state.status === 'Baru') { if (!m.isNew) return false; }
+      else if (state.status && m.st !== state.status) return false;
+      const q = state.q.trim().toLowerCase();
+      if (q) {
+        const b = bById(m.br), p = mById(m.parent);
+        const hay = [m.name, RM[m.role].label, b ? b.name : 'Pusat Independen', p ? p.name : '', seePhone() ? m.phone : '', String(m.id)].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }
+    function activeFilterCount() {
+      let n = 0;
+      if (state.branch) n++;
+      if (state.status) n++;
+      if (state.role === 'AGEN_AFF' || state.role === 'AGEN_IND') n++;
+      return n;
+    }
+    function resetFilters() {
+      state.q = ''; state.branch = ''; state.role = ''; state.status = '';
+      render();
+    }
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2300);
+    }
+    function roleNoticeHtml() {
+      if (state.persona === 'admin') return '';
+      if (state.persona === 'kc') return `<div class="role-notice"><span><strong>Mode Kepala Cabang (Nina Marlina · Solo):</strong> Hanya menampilkan tim Cabang Solo sesuai PRD 3.2.</span></div>`;
+      return `<div class="role-notice"><span><strong>Mode Leader (Amelia Rani · Solo):</strong> Hanya menampilkan Agen binaan langsung tanpa nominal uang &amp; nomor HP (PRD 3.2).</span></div>`;
+    }
+
+    function activeChipsHtml() {
+      const tags = [];
+      if (state.branch) tags.push({ k: 'branch', l: state.branch === 'pusat' ? 'Pusat (Independen)' : 'Cabang ' + bById(state.branch).name });
+      if (state.role === 'AGEN_AFF') tags.push({ k: 'role', l: 'Agen Terafiliasi' });
+      if (state.role === 'AGEN_IND') tags.push({ k: 'role', l: 'Agen Independen' });
+      if (state.status) tags.push({ k: 'status', l: state.status === 'Baru' ? 'Baru bergabung' : state.status });
+      if (state.q.trim()) tags.push({ k: 'q', l: `Cari: "${state.q.trim()}"` });
+      if (!tags.length) return '';
+      return `
+        <div class="v1-chips-scroll" style="padding-top:2px">
+          ${tags.map(t => `<button type="button" class="chip chip-on" data-clr="${t.k}">${esc(t.l)} &times;</button>`).join('')}
+          <button type="button" class="btn-ghost" data-reset-all>Hapus filter</button>
+        </div>
+      `;
+    }
+
+    function renderFlatTableHtml(list, opts = {}) {
+      if (!list.length) return `<div class="empty"><strong>Tidak ada mitra yang cocok dengan filter ini.</strong><button type="button" class="btn" data-reset-all>Hapus semua filter</button></div>`;
+      const order = { KC: 1, LEADER: 2, AGEN_AFF: 3, AGEN_IND: 4 };
+      const sorted = [...list].sort((a, b) => {
+        if (a.br !== b.br) {
+          if (a.br === 'pusat') return 1;
+          if (b.br === 'pusat') return -1;
+          return BRANCHES.findIndex(x => x.id === a.br) - BRANCHES.findIndex(x => x.id === b.br);
+        }
+        return order[a.role] - order[b.role] || a.name.localeCompare(b.name);
+      });
+      const groups = new Map();
+      sorted.forEach(m => { if (!groups.has(m.br)) groups.set(m.br, []); groups.get(m.br).push(m); });
+
+      let rows = '';
+      for (const [bid, items] of groups.entries()) {
+        const b = bById(bid);
+        const kc = MEMBERS.find(x => x.br === bid && x.role === 'KC');
+        if (state.persona === 'admin' && !opts.noGroup) {
+          rows += `<div style="padding:8px 15px;background:var(--paper-2);border-bottom:1px solid var(--line);font-size:12px;font-weight:700;display:flex;justify-content:space-between">
+            <span>${b ? `Cabang ${esc(b.name)}${kc ? ' · KC: ' + esc(kc.name) : ''}${b.hq ? ' (Dikelola Pusat)' : ''}` : 'Pusat · Agen Independen (Tanpa Cabang)'}</span>
+            <span class="num" style="color:var(--muted)">${items.length} mitra</span>
+          </div>`;
+        }
+        for (const m of items) {
+          const rm = RM[m.role], bObj = bById(m.br), pObj = mById(m.parent);
+          const subCtx = m.role === 'KC' ? 'Penanggung jawab cabang' : m.role === 'AGEN_IND' ? 'Langsung di bawah Pusat' : `Di bawah ${pObj ? pObj.name : '—'}`;
+          const childrenCnt = MEMBERS.filter(x => x.parent === m.id).length;
+          rows += `
+            <div class="t-row" data-open-m="${m.id}">
+              <div class="t-main">
+                ${opts.check ? `<input type="checkbox" data-chk="${m.id}" ${state.v1Picked.has(m.id) ? 'checked' : ''} aria-label="Pilih ${esc(m.name)}" />` : ''}
+                <div class="av ${rm.av}">${ini(m.name)}</div>
+                <div class="e-txt">
+                  <div class="e-name">${hi(m.name)} <span class="badge ${rm.b} m-only">${rm.short}</span></div>
+                  <div class="e-sub">${seePhone() ? esc(m.phone) : 'ID #' + m.id} &middot; ${esc(subCtx)}</div>
+                </div>
+              </div>
+              <div class="d-only"><span class="badge ${rm.b}">${rm.label}</span></div>
+              <div class="t-meta d-only"><strong>${bObj ? 'Cabang ' + esc(bObj.name) : 'Pusat'}</strong><small>${esc(subCtx)}</small></div>
+              <div class="t-num num">${m.role === 'KC' || m.role === 'LEADER' ? `${childrenCnt} binaan<small>${seeMoney() ? rp(m.sales) : m.trx + ' trx'}</small>` : `${seeMoney() ? rp(m.sales) : m.trx + ' pesanan'}<small>${esc(m.last)}</small>`}</div>
+              <div>${stHtml(m)}</div>
+            </div>
+          `;
+        }
+      }
+      return `
+        <div class="t-head"><span>Mitra</span><span>Jenjang</span><span>Cabang &amp; Pemantau</span><span class="r">Tim / Transaksi</span><span>Status</span></div>
+        ${rows}
+      `;
+    }
+
+    /* =========================================================================
+       V1 · POHON CABANG TERPADU (STRIPE 2-ROW TOOLBAR + TREE TABLE)
+       ========================================================================= */
+    function renderV1(app) {
+      const all = scopedMembers();
+      const branches = scopedBranches();
+      const matched = new Set(all.filter(matches).map(m => m.id));
+      const hasFilter = Boolean(state.q.trim() || state.role || state.status || state.branch);
+      const isAgentRole = state.role === 'AGEN_ALL' || state.role === 'AGEN_AFF' || state.role === 'AGEN_IND';
+      const cnt = activeFilterCount();
+
+      const header = `
+        ${roleNoticeHtml()}
+        <div class="v1-head">
+          <div>
+            <h1>${state.persona === 'admin' ? 'Semua Mitra & Cabang' : state.persona === 'kc' ? 'Tim Cabang Solo' : 'Agen Langsung · Amelia Rani'}</h1>
+            <div class="v1-pills num">
+              ${state.persona !== 'leader' ? `<span><strong>${branches.length}</strong> Cabang</span><span><strong>${all.filter(m => m.role === 'KC').length}</strong> KC</span><span><strong>${all.filter(m => m.role === 'LEADER').length}</strong> Leader</span>` : ''}
+              <span><strong>${all.filter(m => m.role === 'AGEN_AFF').length}</strong> Agen Terafiliasi</span>
+              ${state.persona === 'admin' ? `<span><strong>${all.filter(m => m.role === 'AGEN_IND').length}</strong> Independen</span>` : ''}
+            </div>
+          </div>
+          <button type="button" class="btn-primary" data-toast="Simulasi: buka form Ajukan Mitra">+ Ajukan Mitra</button>
+        </div>
+      `;
+
+      const roleChips = state.persona === 'leader' ? '' : `
+        <div class="v1-chips-scroll" role="group" aria-label="Filter peran">
+          <button type="button" class="chip" data-set-role="" aria-pressed="${!state.role}">Semua (${all.length})</button>
+          <button type="button" class="chip" data-set-role="KC" aria-pressed="${state.role === 'KC'}">Kepala Cabang (${all.filter(m => m.role === 'KC').length})</button>
+          <button type="button" class="chip" data-set-role="LEADER" aria-pressed="${state.role === 'LEADER'}">Leader (${all.filter(m => m.role === 'LEADER').length})</button>
+          <button type="button" class="chip" data-set-role="AGEN_ALL" aria-pressed="${isAgentRole}">Agen (${all.filter(m => m.role === 'AGEN_AFF' || m.role === 'AGEN_IND').length})</button>
+        </div>
+      `;
+
+      const toolbar = `
+        <section class="v1-bar">
+          <!-- BARIS 1: SEARCH + FILTER RINGKAS + TOGGLE -->
+          <div class="v1-row">
+            <div class="search-box">
+              ${searchSvg()}
+              <input type="search" data-search value="${esc(state.q)}" placeholder="Cari cabang, KC, Leader, Agen..." />
+              <button type="button" class="clr" data-clr="q" ${state.q ? '' : 'hidden'} aria-label="Hapus pencarian">&times;</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              ${state.persona === 'admin' ? `
+                <select class="sel d-only" data-sel-branch aria-label="Cabang">
+                  <option value="">Semua cabang + Pusat</option>
+                  ${BRANCHES.map(b => `<option value="${b.id}" ${state.branch === b.id ? 'selected' : ''}>Cabang ${b.name}${b.hq ? ' (Pusat)' : ''}</option>`).join('')}
+                  <option value="pusat" ${state.branch === 'pusat' ? 'selected' : ''}>Pusat · Independen</option>
+                </select>
+              ` : ''}
+              ${isAgentRole && state.persona === 'admin' ? `
+                <select class="sel d-only" data-sel-aff aria-label="Afiliasi agen">
+                  <option value="AGEN_ALL" ${state.role === 'AGEN_ALL' ? 'selected' : ''}>Semua agen</option>
+                  <option value="AGEN_AFF" ${state.role === 'AGEN_AFF' ? 'selected' : ''}>Terafiliasi</option>
+                  <option value="AGEN_IND" ${state.role === 'AGEN_IND' ? 'selected' : ''}>Independen</option>
+                </select>
+              ` : ''}
+              <select class="sel d-only" data-sel-status aria-label="Status">
+                <option value="">Semua status</option>
+                <option value="Aktif" ${state.status === 'Aktif' ? 'selected' : ''}>Aktif</option>
+                <option value="Baru" ${state.status === 'Baru' ? 'selected' : ''}>Baru bergabung</option>
+                <option value="Ditangguhkan" ${state.status === 'Ditangguhkan' ? 'selected' : ''}>Ditangguhkan</option>
+                <option value="Arsip" ${state.status === 'Arsip' ? 'selected' : ''}>Arsip</option>
+              </select>
+              <button type="button" class="btn mob-filter-trigger" data-open-sheet="filter">${filterSvg()} Filter${cnt ? ` (${cnt})` : ''}</button>
+              ${state.persona !== 'leader' ? `
+                <div class="seg" role="group" aria-label="Tampilan">
+                  <button type="button" data-v1-mode="tree" aria-pressed="${state.v1Mode === 'tree'}">Pohon</button>
+                  <button type="button" data-v1-mode="flat" aria-pressed="${state.v1Mode === 'flat'}">Daftar</button>
+                </div>
+              ` : ''}
+              ${state.persona === 'admin' && state.v1Mode === 'flat' ? `<button type="button" class="btn d-only" data-v1-select>${state.v1Select ? 'Selesai pilih' : 'Pilih massal'}</button>` : ''}
+            </div>
+          </div>
+          <!-- BARIS 2: PIL PERAN (+ CHIP AKTIF) -->
+          ${roleChips ? `<div class="v1-row">${roleChips}</div>` : ''}
+          ${activeChipsHtml()}
+        </section>
+      `;
+
+      let body = '';
+      if (state.persona === 'leader' || state.v1Mode === 'flat') {
+        const list = all.filter(matches);
+        body = `
+          <section class="surface">
+            ${state.v1Select && state.v1Picked.size ? `
+              <div style="padding:9px 15px;background:var(--tint);border-bottom:1px solid var(--kc-bd);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px">
+                <strong>${state.v1Picked.size} mitra dipilih</strong>
+                <div style="display:flex;gap:6px">
+                  <button type="button" class="btn btn-sm" data-toast="Simulasi: aktifkan ${state.v1Picked.size} akun">Aktifkan</button>
+                  <button type="button" class="btn btn-sm" data-toast="Simulasi: tangguhkan ${state.v1Picked.size} akun">Tangguhkan</button>
+                </div>
+              </div>
+            ` : ''}
+            ${renderFlatTableHtml(list, { check: state.persona === 'admin' && state.v1Select })}
+          </section>
+        `;
+      } else {
+        const rows = [];
+        let visCount = 0;
+        const visBranches = branches.filter(b => !state.branch || state.branch === b.id);
+        const q = state.q.trim().toLowerCase();
+
+        for (const b of visBranches) {
+          const bm = all.filter(m => m.br === b.id);
+          const kc = bm.find(m => m.role === 'KC');
+          const lds = bm.filter(m => m.role === 'LEADER');
+          const ags = bm.filter(m => m.role === 'AGEN_AFF');
+          const brHit = q && (b.name.toLowerCase().includes(q) || b.city.toLowerCase().includes(q));
+          const anyHit = bm.some(m => matched.has(m.id));
+          if (hasFilter && !anyHit && !(brHit && !state.role && !state.status)) continue;
+          const openBr = hasFilter ? true : state.v1ExpBr.has(b.id);
+          visCount += hasFilter && !brHit ? bm.filter(m => matched.has(m.id)).length : bm.length;
+
+          rows.push(`
+            <div class="t-row lvl-br ${b.hq ? 'managed' : ''}" data-open-br="${b.id}">
+              <div class="t-main">
+                <button type="button" class="exp" data-v1-br="${b.id}" aria-expanded="${openBr}" aria-label="Buka Cabang ${b.name}">${chevSvg()}</button>
+                <div class="av av-br">${b.name.slice(0, 2).toUpperCase()}</div>
+                <div class="e-txt">
+                  <div class="e-name">Cabang ${hi(b.name)} ${b.hq ? `<span class="badge b-warn">Dikelola Pusat</span>` : ''}</div>
+                  <div class="e-sub">KC: <strong>${kc ? hi(kc.name) : '—'}</strong> &middot; ${lds.length} Leader &middot; ${ags.length} Agen</div>
+                </div>
+              </div>
+              <div class="t-meta num d-only"><strong>${lds.length} Leader &middot; ${ags.length} Agen</strong><small>${bm.filter(x => x.st === 'Aktif').length} dari ${bm.length} aktif</small></div>
+              <div class="t-meta d-only">${kc ? hi(kc.name) : '—'}<small>${b.hq ? 'Akses KC nonaktif' : 'Kepala Cabang'}</small></div>
+              <div class="t-num num">${rp(b.rev)}<small>${b.orders} pesanan &middot; ${b.growth}</small></div>
+              <div>${b.hq ? `<span class="st-pill st-warn"><span class="st-dot"></span>Transisi</span>` : `<span class="st-pill st-ok"><span class="st-dot"></span>Aktif</span>`}</div>
+            </div>
+          `);
+          if (!openBr) continue;
+
+          if (kc && (!hasFilter || brHit || matched.has(kc.id))) {
+            rows.push(`
+              <div class="t-row lvl-kc" data-open-m="${kc.id}">
+                <div class="t-main ind1">
+                  <span class="exp-sp"></span>
+                  <div class="av av-kc">${ini(kc.name)}</div>
+                  <div class="e-txt">
+                    <div class="e-name">${hi(kc.name)} <span class="badge b-kc m-only">Kepala Cabang</span></div>
+                    <div class="e-sub">${esc(kc.phone)} &middot; Memimpin ${lds.length} Leader &amp; ${ags.length} Agen</div>
+                  </div>
+                </div>
+                <div class="d-only"><span class="badge b-kc">Kepala Cabang</span></div>
+                <div class="t-meta d-only">Cabang ${esc(b.name)}<small>Kepala unit</small></div>
+                <div class="t-num num">${rp(kc.sales)}<small>${kc.trx} transaksi</small></div>
+                <div>${stHtml(kc)}</div>
+              </div>
+            `);
+          }
+
+          for (const ld of lds) {
+            const ldAgs = ags.filter(a => a.parent === ld.id);
+            const ldHit = matched.has(ld.id);
+            const agHits = ldAgs.filter(a => matched.has(a.id));
+            if (hasFilter && !brHit && !ldHit && !agHits.length) continue;
+            const openLd = hasFilter ? (agHits.length > 0 || isAgentRole) : state.v1ExpLd.has(ld.id);
+            const showAgs = (hasFilter && !brHit && !ldHit) ? agHits : ldAgs;
+
+            rows.push(`
+              <div class="t-row" data-open-m="${ld.id}">
+                <div class="t-main ind2">
+                  <button type="button" class="exp" data-v1-ld="${ld.id}" aria-expanded="${openLd}" aria-label="Buka Agen di bawah ${ld.name}">${chevSvg()}</button>
+                  <div class="av av-ld">${ini(ld.name)}</div>
+                  <div class="e-txt">
+                    <div class="e-name">${hi(ld.name)} <span class="badge b-ld m-only">Leader · ${ldAgs.length} Agen</span></div>
+                    <div class="e-sub">${esc(ld.phone)} &middot; Di bawah ${kc ? esc(kc.name) : b.name}</div>
+                  </div>
+                </div>
+                <div class="d-only"><span class="badge b-ld">Leader &middot; ${ldAgs.length} Agen</span></div>
+                <div class="t-meta d-only">Di bawah ${kc ? esc(kc.name) : 'Pusat'}<small>Cabang ${esc(b.name)}</small></div>
+                <div class="t-num num">${rp(ld.sales)}<small>${ld.trx} transaksi</small></div>
+                <div>${stHtml(ld)}</div>
+              </div>
+            `);
+            if (!openLd) continue;
+            for (const ag of showAgs) {
+              rows.push(`
+                <div class="t-row lvl-ag" data-open-m="${ag.id}">
+                  <div class="t-main ind3">
+                    <span class="exp-sp"></span>
+                    <div class="av av-ag">${ini(ag.name)}</div>
+                    <div class="e-txt">
+                      <div class="e-name">${hi(ag.name)} <span class="badge b-ag m-only">Agen</span></div>
+                      <div class="e-sub">${esc(ag.phone)} &middot; ${esc(ag.last)}</div>
+                    </div>
+                  </div>
+                  <div class="d-only"><span class="badge b-ag">Agen Terafiliasi</span></div>
+                  <div class="t-meta d-only">Di bawah ${esc(ld.name)}<small>Cabang ${esc(b.name)}</small></div>
+                  <div class="t-num num">${rp(ag.sales)}<small>${ag.trx} transaksi</small></div>
+                  <div>${stHtml(ag)}</div>
+                </div>
+              `);
+            }
+          }
+        }
+
+        // Grup Agen Independen
+        if (state.persona === 'admin' && (!state.branch || state.branch === 'pusat')) {
+          const inds = all.filter(m => m.role === 'AGEN_IND');
+          const indHits = hasFilter ? inds.filter(m => matched.has(m.id)) : inds;
+          if (!hasFilter || indHits.length) {
+            const openInd = hasFilter ? true : state.v1ExpBr.has('pusat');
+            visCount += indHits.length;
+            rows.push(`
+              <div class="t-row lvl-br ind" data-v1-br-row="pusat">
+                <div class="t-main">
+                  <button type="button" class="exp" data-v1-br="pusat" aria-expanded="${openInd}" aria-label="Buka Agen Independen">${chevSvg()}</button>
+                  <div class="av av-ind">PS</div>
+                  <div class="e-txt">
+                    <div class="e-name">Agen Independen <span class="badge b-ind">Langsung Pusat</span></div>
+                    <div class="e-sub">Tidak terikat Cabang atau Leader &middot; ${inds.length} agen</div>
+                  </div>
+                </div>
+                <div class="t-meta num d-only"><strong>${inds.length} Agen Independen</strong><small>Jalur langsung pusat</small></div>
+                <div class="t-meta d-only">Admin Pusat<small>Nadia Putri</small></div>
+                <div class="t-num num">${rp(inds.reduce((s, x) => s + x.sales, 0))}<small>${inds.reduce((s, x) => s + x.trx, 0)} transaksi</small></div>
+                <div><span class="st-pill st-ok"><span class="st-dot"></span>Aktif</span></div>
+              </div>
+            `);
+            if (openInd) {
+              for (const ag of indHits) {
+                rows.push(`
+                  <div class="t-row lvl-ag" data-open-m="${ag.id}">
+                    <div class="t-main ind1">
+                      <span class="exp-sp"></span>
+                      <div class="av av-ind">${ini(ag.name)}</div>
+                      <div class="e-txt">
+                        <div class="e-name">${hi(ag.name)} <span class="badge b-ind m-only">Independen</span></div>
+                        <div class="e-sub">${esc(ag.phone)} &middot; ${esc(ag.last)}</div>
+                      </div>
+                    </div>
+                    <div class="d-only"><span class="badge b-ind">Agen Independen</span></div>
+                    <div class="t-meta d-only">Langsung Pusat<small>Tanpa cabang</small></div>
+                    <div class="t-num num">${rp(ag.sales)}<small>${ag.trx} transaksi</small></div>
+                    <div>${stHtml(ag)}</div>
+                  </div>
+                `);
+              }
+            }
+          }
+        }
+
+        body = `
+          <section class="surface">
+            <div class="t-footbar">
+              <div style="display:flex;gap:5px;flex-wrap:wrap">
+                <button type="button" class="btn btn-sm" data-v1-depth="1" style="${state.v1Depth === '1' ? 'border-color:var(--green);background:var(--tint);color:var(--green)' : ''}">Cabang saja</button>
+                <button type="button" class="btn btn-sm" data-v1-depth="2" style="${state.v1Depth === '2' ? 'border-color:var(--green);background:var(--tint);color:var(--green)' : ''}">+ KC &amp; Leader</button>
+                <button type="button" class="btn btn-sm" data-v1-depth="3" style="${state.v1Depth === '3' ? 'border-color:var(--green);background:var(--tint);color:var(--green)' : ''}">Buka Semua</button>
+              </div>
+              <span class="num" style="color:var(--muted)"><strong>${visCount}</strong> mitra &middot; klik baris untuk detail</span>
+            </div>
+            ${rows.length ? `<div class="t-head"><span>Cabang &rarr; Kepala Cabang &rarr; Leader &rarr; Agen</span><span>Jenjang / Tim</span><span>Atasan / Lingkup</span><span class="r">Distribusi</span><span>Status</span></div>${rows.join('')}` : `<div class="empty"><strong>Tidak ada data yang cocok.</strong><button type="button" class="btn" data-reset-all>Hapus filter</button></div>`}
+          </section>
+        `;
+      }
+
+      app.innerHTML = header + toolbar + body;
+      wireV1(app);
+    }
+
+    function wireV1(app) {
+      wireShared(app);
+      app.querySelectorAll('[data-v1-mode]').forEach(b => b.addEventListener('click', () => { state.v1Mode = b.dataset.v1Mode; render(); }));
+      app.querySelectorAll('[data-v1-select]').forEach(b => b.addEventListener('click', () => { state.v1Select = !state.v1Select; if (!state.v1Select) state.v1Picked.clear(); render(); }));
+      app.querySelectorAll('[data-v1-br]').forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation(); state.v1Depth = 'custom';
+        const id = b.dataset.v1Br;
+        state.v1ExpBr.has(id) ? state.v1ExpBr.delete(id) : state.v1ExpBr.add(id);
+        render();
+      }));
+      app.querySelectorAll('[data-v1-br-row]').forEach(r => r.addEventListener('click', () => {
+        const id = r.dataset.v1BrRow; state.v1Depth = 'custom';
+        state.v1ExpBr.has(id) ? state.v1ExpBr.delete(id) : state.v1ExpBr.add(id);
+        render();
+      }));
+      app.querySelectorAll('[data-v1-ld]').forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation(); state.v1Depth = 'custom';
+        const id = Number(b.dataset.v1Ld);
+        state.v1ExpLd.has(id) ? state.v1ExpLd.delete(id) : state.v1ExpLd.add(id);
+        render();
+      }));
+      app.querySelectorAll('[data-v1-depth]').forEach(b => b.addEventListener('click', () => {
+        const d = b.dataset.v1Depth; state.v1Depth = d;
+        state.v1ExpBr.clear(); state.v1ExpLd.clear();
+        if (d === '2' || d === '3') { scopedBranches().forEach(x => state.v1ExpBr.add(x.id)); if (state.persona === 'admin') state.v1ExpBr.add('pusat'); }
+        if (d === '3') scopedMembers().filter(m => m.role === 'LEADER').forEach(l => state.v1ExpLd.add(l.id));
+        render();
+      }));
+      app.querySelectorAll('[data-chk]').forEach(cb => {
+        cb.addEventListener('click', e => e.stopPropagation());
+        cb.addEventListener('change', () => { const id = Number(cb.dataset.chk); cb.checked ? state.v1Picked.add(id) : state.v1Picked.delete(id); render(); });
+      });
+    }
+
+    /* =========================================================================
+       V2 · PENJELAJAH 3 KOLOM (MILLER COLUMNS / MOBILE DRILL-DOWN)
+       ========================================================================= */
+    function renderV2(app) {
+      const all = scopedMembers();
+      const branches = scopedBranches();
+      if (state.persona === 'leader') {
+        app.innerHTML = `${roleNoticeHtml()}<div class="v2-top"><h1>Agen di bawah Amelia Rani</h1></div><section class="surface">${renderFlatTableHtml(all.filter(matches), { noGroup: true })}</section>`;
+        wireShared(app); return;
+      }
+
+      const valid = [...branches.map(b => b.id), ...(state.persona === 'admin' ? ['pusat'] : [])];
+      if (!valid.includes(state.v2Br)) state.v2Br = valid[0];
+      const isPusat = state.v2Br === 'pusat';
+      const curBr = bById(state.v2Br);
+      const bm = all.filter(m => m.br === state.v2Br);
+      const kc = bm.find(m => m.role === 'KC');
+      const lds = bm.filter(m => m.role === 'LEADER');
+      if (!isPusat && !lds.some(l => l.id === state.v2Ld)) state.v2Ld = lds[0] ? lds[0].id : null;
+      const curLd = lds.find(l => l.id === state.v2Ld);
+      const ags = isPusat ? bm : bm.filter(m => m.role === 'AGEN_AFF' && m.parent === state.v2Ld);
+
+      const q = state.q.trim();
+      const quickHits = q ? all.filter(matches).slice(0, 6) : [];
+      const step = isPusat && state.v2Step === 1 ? 2 : state.v2Step;
+
+      app.innerHTML = `
+        ${roleNoticeHtml()}
+        <div class="v2-top">
+          <div>
+            <h1>Penjelajah Jaringan Mitra</h1>
+            <div style="font-size:12.5px;color:var(--muted)">Pilih Cabang di kiri &rarr; lihat Kepala Cabang &amp; Leader di tengah &rarr; lihat Agen di kanan.</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <div class="search-box" style="width:240px">
+              ${searchSvg()}
+              <input type="search" data-search value="${esc(state.q)}" placeholder="Lompat cepat ke mitra..." />
+              <button type="button" class="clr" data-clr="q" ${state.q ? '' : 'hidden'}>&times;</button>
+            </div>
+            <div class="seg">
+              <button type="button" data-v2-all="0" aria-pressed="${!state.v2ShowAll}">3 Kolom</button>
+              <button type="button" data-v2-all="1" aria-pressed="${state.v2ShowAll}">Semua (${all.length})</button>
+            </div>
+          </div>
+        </div>
+
+        ${state.v2ShowAll ? `
+          <section class="surface">${renderFlatTableHtml(all.filter(matches))}</section>
+        ` : `
+          <section class="surface">
+            ${q ? `
+              <div class="v2-search-hits">
+                <strong>Hasil "${esc(q)}":</strong>
+                ${quickHits.length ? quickHits.map(m => `<button type="button" class="chip" data-v2-jump="${m.id}">${esc(m.name)} (${RM[m.role].short}${bById(m.br) ? ' · ' + bById(m.br).name : ''})</button>`).join('') : '<span>Tidak ditemukan.</span>'}
+              </div>
+            ` : ''}
+
+            <div class="v2-crumb">
+              ${step > 0 ? `<button type="button" class="btn btn-sm mob-back" data-v2-back>&larr; Kembali</button>` : ''}
+              <button type="button" class="crumb" data-v2-step="0">Semua Cabang</button>
+              <span style="color:var(--muted)">&rsaquo;</span>
+              ${isPusat ? `<strong>Agen Independen (Pusat)</strong>` : `<button type="button" class="crumb" data-v2-step="1">Cabang ${esc(curBr.name)}</button>`}
+              ${!isPusat && curLd ? `<span style="color:var(--muted)">&rsaquo;</span><strong>Leader ${esc(curLd.name)}</strong>` : ''}
+            </div>
+
+            <div class="v2-cols">
+              <!-- KOLOM 1: CABANG -->
+              <div class="v2-col" data-m-hide="${step !== 0}">
+                <div class="v2-col-h"><h2>1. Daftar Cabang</h2><span class="num" style="font-size:11.5px;color:var(--muted)">${branches.length} unit</span></div>
+                <div class="v2-list">
+                  ${branches.map(b => {
+                    const list = all.filter(m => m.br === b.id);
+                    const head = list.find(x => x.role === 'KC');
+                    return `
+                      <button type="button" class="v2-item" data-v2-br="${b.id}" aria-selected="${state.v2Br === b.id}">
+                        <div class="av av-br">${b.name.slice(0, 2).toUpperCase()}</div>
+                        <div class="e-txt" style="flex:1">
+                          <div class="e-name">${esc(b.name)} ${b.hq ? `<span class="badge b-warn">Pusat</span>` : ''}</div>
+                          <div class="e-sub">KC: ${head ? esc(head.name) : '—'}</div>
+                          <div class="e-sub num">${list.filter(x => x.role === 'LEADER').length} Leader &middot; ${list.filter(x => x.role === 'AGEN_AFF').length} Agen</div>
+                        </div>
+                        <span class="num" style="font-size:12px;font-weight:700">${list.length}</span>${chevSvg()}
+                      </button>
+                    `;
+                  }).join('')}
+                  ${state.persona === 'admin' ? `
+                    <div class="v2-div">Langsung di bawah Pusat</div>
+                    <button type="button" class="v2-item" data-v2-br="pusat" aria-selected="${isPusat}">
+                      <div class="av av-ind">PS</div>
+                      <div class="e-txt" style="flex:1">
+                        <div class="e-name">Agen Independen</div>
+                        <div class="e-sub">Tanpa cabang &amp; leader</div>
+                      </div>
+                      <span class="num" style="font-size:12px;font-weight:700">${all.filter(m => m.role === 'AGEN_IND').length}</span>${chevSvg()}
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+
+              <!-- KOLOM 2: KEPALA CABANG & LEADER -->
+              <div class="v2-col" data-m-hide="${step !== 1}">
+                <div class="v2-col-h"><h2>2. Kepala Cabang &amp; Leader</h2><span style="font-size:12px;font-weight:650">${isPusat ? 'Pusat' : curBr.name}</span></div>
+                ${isPusat ? `
+                  <div class="v2-kc-box" style="background:var(--ind-bg);border-color:var(--ind-bd)">
+                    <div style="display:flex;align-items:center;gap:10px">
+                      <div class="av av-ind">NP</div>
+                      <div><span class="badge b-ind">Langsung Pusat</span><div style="font-weight:720;margin-top:2px">Admin Pusat · Nadia Putri</div></div>
+                    </div>
+                    <div style="font-size:12px;color:var(--muted)">Agen Independen bertransaksi langsung ke Pusat tanpa Kepala Cabang/Leader. Daftar tampil di kolom kanan.</div>
+                  </div>
+                ` : `
+                  <div class="v2-kc-box ${curBr.hq ? 'managed' : ''}">
+                    <div style="display:flex;align-items:center;gap:10px">
+                      <div class="av av-kc">${kc ? ini(kc.name) : '?'}</div>
+                      <div style="flex:1;min-width:0">
+                        <span class="badge ${curBr.hq ? 'b-warn' : 'b-kc'}">${curBr.hq ? 'Dikelola Pusat' : 'Kepala Cabang'}</span>
+                        <div style="font-weight:720;font-size:14.5px;margin-top:2px">${kc ? esc(kc.name) : '—'}</div>
+                        <div style="font-size:12px;color:var(--muted)">${kc ? esc(kc.phone) : ''}</div>
+                      </div>
+                      ${kc ? `<button type="button" class="btn btn-sm" data-open-m="${kc.id}">Profil</button>` : ''}
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:12px;padding-top:6px;border-top:1px dashed var(--kc-bd)" class="num">
+                      <span>Distribusi: <strong>${rp(curBr.rev)}</strong></span>
+                      <button type="button" class="btn-ghost" style="min-height:auto;padding:0" data-open-br="${curBr.id}">Detail Cabang &rarr;</button>
+                    </div>
+                  </div>
+                  <div class="v2-div">Leader di bawah ${kc ? esc(kc.name) : curBr.name} (${lds.length})</div>
+                  <div class="v2-list">
+                    ${lds.map(l => {
+                      const cnt = bm.filter(x => x.parent === l.id).length;
+                      return `
+                        <button type="button" class="v2-item" data-v2-ld="${l.id}" aria-selected="${state.v2Ld === l.id}">
+                          <div class="av av-ld">${ini(l.name)}</div>
+                          <div class="e-txt" style="flex:1">
+                            <div class="e-name">${esc(l.name)} ${l.st !== 'Aktif' ? `<span class="badge b-off">${l.st}</span>` : ''}</div>
+                            <div class="e-sub">${esc(l.phone)}</div>
+                            <div class="e-sub num">${rp(l.sales)} &middot; ${l.trx} trx</div>
+                          </div>
+                          <span class="badge b-ld num">${cnt} Agen</span>${chevSvg()}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                `}
+              </div>
+
+              <!-- KOLOM 3: AGEN DI BAWAH LEADER -->
+              <div class="v2-col" data-m-hide="${step !== 2}">
+                <div class="v2-col-h">
+                  <h2>3. ${isPusat ? `Agen Independen (${ags.length})` : curLd ? `Agen · ${esc(curLd.name)}` : 'Agen'}</h2>
+                  ${!isPusat && curLd ? `<button type="button" class="btn btn-sm" data-open-m="${curLd.id}">Profil Leader</button>` : ''}
+                </div>
+                <div class="v2-list">
+                  ${ags.map(a => `
+                    <button type="button" class="v2-item" data-open-m="${a.id}">
+                      <div class="av ${isPusat ? 'av-ind' : 'av-ag'}">${ini(a.name)}</div>
+                      <div class="e-txt" style="flex:1">
+                        <div class="e-name">${hi(a.name)}</div>
+                        <div class="e-sub">${esc(a.phone)} &middot; ${esc(a.last)}</div>
+                      </div>
+                      <div style="text-align:right" class="num">
+                        <div style="font-weight:700;font-size:12.5px">${rp(a.sales)}</div>
+                        <div style="margin-top:2px">${stHtml(a)}</div>
+                      </div>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </section>
+        `}
+      `;
+
+      wireShared(app);
+      app.querySelectorAll('[data-v2-all]').forEach(b => b.addEventListener('click', () => { state.v2ShowAll = b.dataset.v2All === '1'; render(); }));
+      app.querySelectorAll('[data-v2-br]').forEach(b => b.addEventListener('click', () => { state.v2Br = b.dataset.v2Br; state.v2Step = state.v2Br === 'pusat' ? 2 : 1; render(); }));
+      app.querySelectorAll('[data-v2-ld]').forEach(b => b.addEventListener('click', () => { state.v2Ld = Number(b.dataset.v2Ld); state.v2Step = 2; render(); }));
+      app.querySelectorAll('[data-v2-step]').forEach(b => b.addEventListener('click', () => { state.v2Step = Number(b.dataset.v2Step); render(); }));
+      app.querySelectorAll('[data-v2-back]').forEach(b => b.addEventListener('click', () => { state.v2Step = isPusat ? 0 : Math.max(0, state.v2Step - 1); render(); }));
+      app.querySelectorAll('[data-v2-jump]').forEach(b => b.addEventListener('click', () => {
+        const m = mById(Number(b.dataset.v2Jump));
+        if (!m) return;
+        state.v2Br = m.br;
+        if (m.role === 'LEADER') { state.v2Ld = m.id; state.v2Step = 2; }
+        else if (m.role === 'AGEN_AFF') { state.v2Ld = m.parent; state.v2Step = 2; }
+        else if (m.role === 'AGEN_IND') { state.v2Step = 2; }
+        else { state.v2Step = 1; }
+        render();
+        openInspector('member', m.id);
+      }));
+    }
+
+    /* =========================================================================
+       V3 · KARTU CABANG & AKORDEON TIM (EDITORIAL CARDS — GOBIZ / MAJOO / NADIA)
+       ========================================================================= */
+    function renderV3(app) {
+      const all = scopedMembers();
+      const branches = scopedBranches();
+      if (state.persona === 'leader') {
+        app.innerHTML = `${roleNoticeHtml()}<div class="v3-hero"><h1>Tim Langsung Amelia Rani</h1></div><section class="surface">${renderFlatTableHtml(all.filter(matches), { noGroup: true })}</section>`;
+        wireShared(app); return;
+      }
+
+      const q = state.q.trim().toLowerCase();
+      const matched = new Set(all.filter(matches).map(m => m.id));
+      const hasFilter = Boolean(q || state.status || state.role);
+
+      let content = '';
+      if (state.v3Tab === 'all') {
+        content = `<section class="surface">${renderFlatTableHtml(all.filter(matches))}</section>`;
+      } else {
+        const cards = [];
+        for (const b of branches) {
+          const bm = all.filter(m => m.br === b.id);
+          const kc = bm.find(m => m.role === 'KC');
+          const lds = bm.filter(m => m.role === 'LEADER');
+          const ags = bm.filter(m => m.role === 'AGEN_AFF');
+          const brHit = q && (b.name.toLowerCase().includes(q) || b.city.toLowerCase().includes(q));
+          if (hasFilter && !brHit && !bm.some(m => matched.has(m.id))) continue;
+          const isOpen = hasFilter ? true : state.v3Open.has(b.id);
+
+          cards.push(`
+            <article class="v3-card ${b.hq ? 'managed' : ''}">
+              <button type="button" class="v3-card-top" data-v3-toggle="${b.id}" aria-expanded="${isOpen}">
+                <div class="v3-br-id">
+                  <div class="av av-br" style="width:42px;height:42px;font-size:14px">${b.name.slice(0, 2).toUpperCase()}</div>
+                  <div>
+                    <div class="v3-br-title">Cabang ${hi(b.name)} ${b.hq ? `<span class="badge b-warn">Dikelola Pusat</span>` : ''}</div>
+                    <div class="v3-br-sub">Kepala Cabang: <strong>${kc ? hi(kc.name) : '—'}</strong> &middot; ${esc(b.city)}</div>
+                  </div>
+                </div>
+                <div class="v3-metrics num">
+                  <div class="v3-stat-pill"><strong>${lds.length}</strong> Leader</div>
+                  <div class="v3-stat-pill"><strong>${ags.length}</strong> Agen</div>
+                  <div class="v3-stat-pill"><strong>${rpShort(b.rev)}</strong> <span style="color:var(--muted)">${b.growth}</span></div>
+                  <span class="btn btn-sm" style="pointer-events:none">${isOpen ? 'Tutup ▴' : 'Lihat Tim ▾'}</span>
+                </div>
+              </button>
+              ${isOpen ? `
+                <div class="v3-card-body">
+                  ${kc ? `
+                    <div class="v3-kc-strip ${b.hq ? 'managed' : ''}" data-open-m="${kc.id}">
+                      <div style="display:flex;align-items:center;gap:10px">
+                        <div class="av av-kc">${ini(kc.name)}</div>
+                        <div>
+                          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                            <strong>${hi(kc.name)}</strong>
+                            <span class="badge ${b.hq ? 'b-warn' : 'b-kc'}">${b.hq ? 'Kepala Cabang Nonaktif · Dikelola Pusat' : 'Kepala Cabang'}</span>
+                          </div>
+                          <div style="font-size:12px;color:var(--muted)">${esc(kc.phone)} &middot; Distribusi bulan ini ${rp(b.rev)} (${b.orders} pesanan)</div>
+                        </div>
+                      </div>
+                      <div style="display:flex;gap:6px">
+                        <button type="button" class="btn btn-sm" data-open-br="${b.id}">Info Cabang</button>
+                        <button type="button" class="btn btn-sm" data-open-m="${kc.id}">Profil KC</button>
+                      </div>
+                    </div>
+                  ` : ''}
+
+                  <div class="v3-leaders-grid">
+                    ${lds.map(ld => {
+                      const ldAgs = ags.filter(a => a.parent === ld.id);
+                      const showAgs = hasFilter && !brHit && !matched.has(ld.id) ? ldAgs.filter(a => matched.has(a.id)) : ldAgs;
+                      if (hasFilter && !brHit && !matched.has(ld.id) && !showAgs.length) return '';
+                      return `
+                        <div class="v3-ld-box">
+                          <div class="v3-ld-head" data-open-m="${ld.id}">
+                            <div style="display:flex;align-items:center;gap:9px;min-width:0">
+                              <div class="av av-ld">${ini(ld.name)}</div>
+                              <div style="min-width:0">
+                                <div style="font-weight:700;font-size:13.8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                                  <span>${hi(ld.name)}</span>
+                                  <span class="badge b-ld">Leader</span>
+                                  ${ld.st !== 'Aktif' ? `<span class="badge b-off">${ld.st}</span>` : ''}
+                                </div>
+                                <div style="font-size:11.5px;color:var(--muted)" class="num">${esc(ld.phone)} &middot; ${rp(ld.sales)}</div>
+                              </div>
+                            </div>
+                            <span class="badge b-ag num">${ldAgs.length} Agen</span>
+                          </div>
+                          <div class="v3-ag-list">
+                            ${showAgs.map(ag => `
+                              <button type="button" class="v3-ag-row" data-open-m="${ag.id}">
+                                <div style="display:flex;align-items:center;gap:8px;min-width:0">
+                                  <div class="av av-ag">${ini(ag.name)}</div>
+                                  <div class="e-txt">
+                                    <div style="font-weight:620;font-size:13px">${hi(ag.name)}</div>
+                                    <div style="font-size:11.5px;color:var(--muted)">${esc(ag.last)}</div>
+                                  </div>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:8px" class="num">
+                                  <span style="font-size:12px;font-weight:650">${rp(ag.sales)}</span>
+                                  ${stHtml(ag)}
+                                </div>
+                              </button>
+                            `).join('')}
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </article>
+          `);
+        }
+
+        // Kartu Agen Independen
+        if (state.persona === 'admin') {
+          const inds = all.filter(m => m.role === 'AGEN_IND');
+          const showInds = hasFilter ? inds.filter(m => matched.has(m.id)) : inds;
+          if (!hasFilter || showInds.length) {
+            const isOpen = hasFilter ? true : state.v3Open.has('pusat');
+            cards.push(`
+              <article class="v3-card ind">
+                <button type="button" class="v3-card-top" data-v3-toggle="pusat" aria-expanded="${isOpen}">
+                  <div class="v3-br-id">
+                    <div class="av av-ind" style="width:42px;height:42px;font-size:13px">PS</div>
+                    <div>
+                      <div class="v3-br-title">Agen Independen <span class="badge b-ind">Langsung di bawah Pusat</span></div>
+                      <div class="v3-br-sub">Tidak terikat Cabang maupun Leader &middot; Bertransaksi langsung ke Admin Pusat</div>
+                    </div>
+                  </div>
+                  <div class="v3-metrics num">
+                    <div class="v3-stat-pill"><strong>${inds.length}</strong> Agen Independen</div>
+                    <span class="btn btn-sm" style="pointer-events:none">${isOpen ? 'Tutup ▴' : 'Lihat Agen ▾'}</span>
+                  </div>
+                </button>
+                ${isOpen ? `
+                  <div class="v3-card-body">
+                    <div class="v3-ag-list" style="background:var(--paper);border:1px solid var(--line);border-radius:12px">
+                      ${showInds.map(ag => `
+                        <button type="button" class="v3-ag-row" data-open-m="${ag.id}">
+                          <div style="display:flex;align-items:center;gap:9px">
+                            <div class="av av-ind">${ini(ag.name)}</div>
+                            <div><div style="font-weight:650">${hi(ag.name)}</div><div style="font-size:11.5px;color:var(--muted)">${esc(ag.phone)} &middot; ${esc(ag.last)}</div></div>
+                          </div>
+                          <div style="display:flex;align-items:center;gap:8px" class="num"><strong style="font-size:12.5px">${rp(ag.sales)}</strong>${stHtml(ag)}</div>
+                        </button>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
+              </article>
+            `);
+          }
+        }
+        content = cards.length ? `<div class="v3-stack">${cards.join('')}</div>` : `<div class="surface"><div class="empty"><strong>Tidak ada cabang atau mitra yang cocok.</strong><button type="button" class="btn" data-reset-all>Hapus filter</button></div></div>`;
+      }
+
+      app.innerHTML = `
+        ${roleNoticeHtml()}
+        <div class="v3-hero">
+          <div>
+            <h1>Jaringan Cabang &amp; Mitra</h1>
+            <div style="font-size:13px;color:var(--muted)">Buka kartu cabang untuk langsung melihat Kepala Cabang, tiap Leader, dan seluruh Agen di dalamnya.</div>
+          </div>
+          <div class="seg">
+            <button type="button" data-v3-tab="branches" aria-pressed="${state.v3Tab === 'branches'}">Kartu Cabang (${branches.length})</button>
+            <button type="button" data-v3-tab="all" aria-pressed="${state.v3Tab === 'all'}">Seluruh Mitra (${all.length})</button>
+          </div>
+        </div>
+        <div class="v3-controls">
+          <div class="search-box">
+            ${searchSvg()}
+            <input type="search" data-search value="${esc(state.q)}" placeholder="Cari nama cabang, Kepala Cabang, Leader, atau Agen..." />
+            <button type="button" class="clr" data-clr="q" ${state.q ? '' : 'hidden'}>&times;</button>
+          </div>
+          <select class="sel d-only" data-sel-status aria-label="Status">
+            <option value="">Semua status</option>
+            <option value="Aktif" ${state.status === 'Aktif' ? 'selected' : ''}>Aktif</option>
+            <option value="Baru" ${state.status === 'Baru' ? 'selected' : ''}>Baru bergabung</option>
+            <option value="Ditangguhkan" ${state.status === 'Ditangguhkan' ? 'selected' : ''}>Ditangguhkan</option>
+            <option value="Arsip" ${state.status === 'Arsip' ? 'selected' : ''}>Arsip</option>
+          </select>
+          <button type="button" class="btn mob-filter-trigger" data-open-sheet="filter">${filterSvg()} Filter${activeFilterCount() ? ` (${activeFilterCount()})` : ''}</button>
+          ${state.v3Tab === 'branches' ? `<button type="button" class="btn d-only" data-v3-allopen>${state.v3Open.size >= branches.length ? 'Lipat semua' : 'Buka semua cabang'}</button>` : ''}
+        </div>
+        ${activeChipsHtml() ? `<div style="margin-bottom:10px">${activeChipsHtml()}</div>` : ''}
+        ${content}
+      `;
+
+      wireShared(app);
+      app.querySelectorAll('[data-v3-tab]').forEach(b => b.addEventListener('click', () => { state.v3Tab = b.dataset.v3Tab; render(); }));
+      app.querySelectorAll('[data-v3-toggle]').forEach(b => b.addEventListener('click', () => {
+        const id = b.dataset.v3Toggle;
+        state.v3Open.has(id) ? state.v3Open.delete(id) : state.v3Open.add(id);
+        render();
+      }));
+      app.querySelectorAll('[data-v3-allopen]').forEach(b => b.addEventListener('click', () => {
+        if (state.v3Open.size >= branches.length) state.v3Open.clear();
+        else { branches.forEach(x => state.v3Open.add(x.id)); if (state.persona === 'admin') state.v3Open.add('pusat'); }
+        render();
+      }));
+    }
+
+    /* =========================================================================
+       V4 · 2-PANEL WORKSPACE (PETA JARINGAN KIRI + RUANG KERJA KANAN)
+       ========================================================================= */
+    function v4ScopeLabel() {
+      const sc = state.v4Scope;
+      if (sc.type === 'all') return `Seluruh Mitra (${scopedMembers().length})`;
+      if (sc.type === 'ind') return `Agen Independen Pusat (${MEMBERS.filter(m => m.role === 'AGEN_IND').length})`;
+      if (sc.type === 'branch') return `Cabang ${bById(sc.id).name}`;
+      const ld = mById(sc.id);
+      return `Leader ${ld.name} · ${bById(ld.br).name}`;
+    }
+
+    function renderV4(app) {
+      const all = scopedMembers();
+      const branches = scopedBranches();
+      if (state.persona === 'leader') {
+        app.innerHTML = `${roleNoticeHtml()}<section class="surface"><div class="v4-main-h"><h1>Agen di bawah Amelia Rani</h1></div>${renderFlatTableHtml(all.filter(matches), { noGroup: true })}</section>`;
+        wireShared(app); return;
+      }
+      if (state.persona === 'kc' && (state.v4Scope.type === 'ind' || (state.v4Scope.type === 'branch' && state.v4Scope.id !== 'solo'))) {
+        state.v4Scope = { type: 'branch', id: 'solo' };
+      }
+
+      const railHtml = `
+        <aside class="v4-rail" aria-label="Peta navigasi jaringan">
+          <button type="button" class="v4-nav" data-v4-pick="all:" aria-current="${state.v4Scope.type === 'all'}">
+            <span>Seluruh Mitra</span><span class="num" style="color:var(--muted)">${all.length}</span>
+          </button>
+          <div class="v4-rail-sec">Cabang (${branches.length})</div>
+          ${branches.map(b => {
+            const bm = all.filter(m => m.br === b.id);
+            const lds = bm.filter(m => m.role === 'LEADER');
+            const open = state.v4RailOpen.has(b.id);
+            const active = state.v4Scope.type === 'branch' && state.v4Scope.id === b.id;
+            return `
+              <div style="display:flex;align-items:center">
+                <button type="button" class="exp" data-v4-exp="${b.id}" aria-expanded="${open}" aria-label="Buka Leader ${b.name}">${chevSvg()}</button>
+                <button type="button" class="v4-nav" style="flex:1" data-v4-pick="branch:${b.id}" aria-current="${active}">
+                  <span>${esc(b.name)} ${b.hq ? '<span style="color:#d96b1f">●</span>' : ''}</span>
+                  <span class="num" style="font-size:11.5px;color:var(--muted)">${bm.length}</span>
+                </button>
+              </div>
+              ${open ? lds.map(l => {
+                const cnt = bm.filter(a => a.parent === l.id).length;
+                const lAct = state.v4Scope.type === 'leader' && state.v4Scope.id === l.id;
+                return `
+                  <button type="button" class="v4-nav v4-nav-sub" data-v4-pick="leader:${l.id}" aria-current="${lAct}">
+                    <span>↳ ${esc(l.name)}</span>
+                    <span class="num" style="font-size:11px">${cnt}</span>
+                  </button>
+                `;
+              }).join('') : ''}
+            `;
+          }).join('')}
+          ${state.persona === 'admin' ? `
+            <div class="v4-rail-sec">Langsung Pusat</div>
+            <button type="button" class="v4-nav" data-v4-pick="ind:" aria-current="${state.v4Scope.type === 'ind'}">
+              <span>Agen Independen</span><span class="num" style="color:var(--muted)">${all.filter(m => m.role === 'AGEN_IND').length}</span>
+            </button>
+          ` : ''}
+        </aside>
+      `;
+
+      let rightHtml = '';
+      const sc = state.v4Scope;
+      if (sc.type === 'all') {
+        rightHtml = `
+          <div class="v4-main-h">
+            <div><h1>Seluruh Mitra (${all.length})</h1><div style="font-size:12px;color:var(--muted)">Semua cabang &amp; Agen Independen dalam satu tabel terkelompok.</div></div>
+            <div class="search-box" style="max-width:260px">${searchSvg()}<input type="search" data-search value="${esc(state.q)}" placeholder="Cari nama atau HP..." /><button type="button" class="clr" data-clr="q" ${state.q ? '' : 'hidden'}>&times;</button></div>
+          </div>
+          ${renderFlatTableHtml(all.filter(matches))}
+        `;
+      } else if (sc.type === 'ind') {
+        const inds = all.filter(m => m.role === 'AGEN_IND' && matches(m));
+        rightHtml = `
+          <div class="v4-main-h">
+            <div>
+              <span class="badge b-ind">Langsung di bawah Admin Pusat</span>
+              <h1 style="margin-top:4px">Agen Independen (${inds.length})</h1>
+            </div>
+            <button type="button" class="btn-primary" data-toast="Simulasi: tawarkan paket ke Agen Independen">Tawarkan Paket</button>
+          </div>
+          ${renderFlatTableHtml(inds, { noGroup: true })}
+        `;
+      } else if (sc.type === 'branch') {
+        const b = bById(sc.id);
+        const bm = all.filter(m => m.br === b.id);
+        const kc = bm.find(m => m.role === 'KC');
+        const lds = bm.filter(m => m.role === 'LEADER');
+        const ags = bm.filter(m => m.role === 'AGEN_AFF');
+        rightHtml = `
+          <div class="v4-main-h">
+            <div style="display:flex;align-items:center;gap:12px">
+              <div class="av av-br" style="width:40px;height:40px">${b.name.slice(0, 2).toUpperCase()}</div>
+              <div>
+                <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
+                  <h1>Cabang ${esc(b.name)}</h1>
+                  ${b.hq ? `<span class="badge b-warn">Dikelola Pusat</span>` : `<span class="badge b-kc">Aktif</span>`}
+                </div>
+                <div style="font-size:12px;color:var(--muted)" class="num">${esc(b.city)} &middot; Distribusi ${rp(b.rev)} (${b.orders} pesanan · ${b.growth})</div>
+              </div>
+            </div>
+            <button type="button" class="btn" data-open-br="${b.id}">Detail &amp; Stok Cabang</button>
+          </div>
+
+          <div class="v4-section">
+            <h3><span>Kepala Cabang</span></h3>
+            ${kc ? `
+              <div class="v3-kc-strip ${b.hq ? 'managed' : ''}" data-open-m="${kc.id}">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <div class="av av-kc">${ini(kc.name)}</div>
+                  <div><strong>${esc(kc.name)}</strong><div style="font-size:12px;color:var(--muted)">${esc(kc.phone)} &middot; ${lds.length} Leader &middot; ${ags.length} Agen</div></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px" class="num"><strong>${rp(kc.sales)}</strong>${stHtml(kc)}</div>
+              </div>
+            ` : ''}
+          </div>
+
+          ${lds.map(ld => {
+            const ldAgs = ags.filter(a => a.parent === ld.id);
+            return `
+              <div class="v4-section">
+                <h3>
+                  <button type="button" class="btn-ghost" style="padding:0;min-height:auto;font-size:13px" data-v4-pick="leader:${ld.id}">
+                    Leader: ${esc(ld.name)} (${ldAgs.length} Agen) &rarr;
+                  </button>
+                  <span class="num" style="text-transform:none;font-weight:650;color:var(--ink)">${rp(ld.sales)}</span>
+                </h3>
+                ${ldAgs.map(ag => `
+                  <div class="sub-btn" style="cursor:pointer;display:flex;align-items:center" data-open-m="${ag.id}">
+                    <div style="display:flex;align-items:center;gap:9px">
+                      <div class="av av-ag">${ini(ag.name)}</div>
+                      <div><strong style="font-size:13.5px">${esc(ag.name)}</strong><div style="font-size:11.5px;color:var(--muted)">${esc(ag.phone)} &middot; ${esc(ag.last)}</div></div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px" class="num"><strong style="font-size:12.5px">${rp(ag.sales)}</strong>${stHtml(ag)}</div>
+                  </div>
+                `).join('')}
+              </div>
+            `;
+          }).join('')}
+        `;
+      } else {
+        // Leader focus
+        const ld = mById(sc.id);
+        const b = bById(ld.br);
+        const kc = MEMBERS.find(x => x.br === b.id && x.role === 'KC');
+        const ldAgs = all.filter(m => m.parent === ld.id);
+        rightHtml = `
+          <div class="v4-main-h">
+            <div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:3px">
+                <button type="button" class="crumb" style="padding:0" data-v4-pick="branch:${b.id}">Cabang ${esc(b.name)}</button> &rsaquo; KC ${kc ? esc(kc.name) : '—'}
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <h1>${esc(ld.name)}</h1><span class="badge b-ld">Leader</span>${stHtml(ld)}
+              </div>
+              <div style="font-size:12px;color:var(--muted)" class="num">${esc(ld.phone)} &middot; ${rp(ld.sales)} (${ld.trx} transaksi)</div>
+            </div>
+            <button type="button" class="btn" data-open-m="${ld.id}">Kelola Profil</button>
+          </div>
+          <div class="v4-section">
+            <h3><span>Agen di bawah ${esc(ld.name)} (${ldAgs.length})</span></h3>
+            ${ldAgs.map(ag => `
+              <div class="sub-btn" style="cursor:pointer;display:flex;align-items:center" data-open-m="${ag.id}">
+                <div style="display:flex;align-items:center;gap:9px">
+                  <div class="av av-ag">${ini(ag.name)}</div>
+                  <div><strong>${esc(ag.name)}</strong><div style="font-size:11.5px;color:var(--muted)">${esc(ag.phone)} &middot; ${esc(ag.last)}</div></div>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px" class="num"><strong>${rp(ag.sales)}</strong>${stHtml(ag)}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      app.innerHTML = `
+        ${roleNoticeHtml()}
+        <div class="v4-mobile-scope">
+          <button type="button" class="btn" style="width:100%;justify-content:space-between" data-open-sheet="scope">
+            <span>Lingkup: <strong>${esc(v4ScopeLabel())}</strong></span>
+            <span>Ganti ▾</span>
+          </button>
+        </div>
+        <div class="v4-shell">
+          ${railHtml}
+          <section class="v4-main">${rightHtml}</section>
+        </div>
+      `;
+
+      wireShared(app);
+      app.querySelectorAll('[data-v4-exp]').forEach(b => b.addEventListener('click', () => {
+        const id = b.dataset.v4Exp;
+        state.v4RailOpen.has(id) ? state.v4RailOpen.delete(id) : state.v4RailOpen.add(id);
+        render();
+      }));
+      app.querySelectorAll('[data-v4-pick]').forEach(b => b.addEventListener('click', () => {
+        const [type, id] = b.dataset.v4Pick.split(':');
+        state.v4Scope = { type, id: type === 'leader' ? Number(id) : id };
+        if (type === 'branch') state.v4RailOpen.add(id);
+        render();
+      }));
+    }
+
+    /* =========================================================================
+       V5 · BAGAN VISUAL JARINGAN (ORG CHART FIRST — BAMBOOHR / RIPPLING)
+       ========================================================================= */
+    function renderV5(app) {
+      const all = scopedMembers();
+      const branches = scopedBranches();
+      if (state.persona === 'leader') {
+        app.innerHTML = `${roleNoticeHtml()}<section class="surface"><div class="v4-main-h"><h1>Agen di bawah Amelia Rani</h1></div>${renderFlatTableHtml(all.filter(matches), { noGroup: true })}</section>`;
+        wireShared(app); return;
+      }
+      if (state.persona === 'kc' && state.v5Scope !== 'solo') state.v5Scope = 'solo';
+
+      let canvas = '';
+      if (state.v5ShowDir) {
+        canvas = renderFlatTableHtml(all.filter(matches));
+      } else if (state.v5Scope === 'all') {
+        const inds = all.filter(m => m.role === 'AGEN_IND');
+        canvas = `
+          <div class="v5-canvas">
+            <div class="v5-hub">
+              <div class="v5-root">
+                <div style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.18);display:grid;place-items:center;font-weight:750">NP</div>
+                <div><div style="font-size:11px;opacity:0.85;text-transform:uppercase;letter-spacing:0.05em">Kantor Pusat</div><div style="font-weight:740;font-size:15px">Admin Pusat · Nadia Putri (${branches.length} Cabang + ${inds.length} Independen)</div></div>
+              </div>
+              <div class="v5-grid">
+                ${branches.map(b => {
+                  const bm = all.filter(m => m.br === b.id);
+                  const kc = bm.find(m => m.role === 'KC');
+                  const lds = bm.filter(m => m.role === 'LEADER');
+                  return `
+                    <div class="v5-mini ${b.hq ? 'managed' : ''}">
+                      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+                        <div>
+                          <div style="font-weight:740;font-size:15px">Cabang ${esc(b.name)}</div>
+                          <div style="font-size:12px;color:var(--muted)">KC: <strong>${kc ? esc(kc.name) : '—'}</strong></div>
+                        </div>
+                        <button type="button" class="btn btn-sm" data-v5-scope="${b.id}">Buka Bagan</button>
+                      </div>
+                      ${b.hq ? `<span class="badge b-warn" style="align-self:flex-start">Dikelola Pusat</span>` : ''}
+                      <div style="border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:5px">
+                        ${lds.map(l => {
+                          const cnt = bm.filter(a => a.parent === l.id).length;
+                          return `<button type="button" class="sub-btn" style="margin:0" data-open-m="${l.id}"><span><strong>${esc(l.name)}</strong> <span class="badge b-ld">Leader</span></span><span class="num" style="font-size:12px;color:var(--muted)">${cnt} Agen</span></button>`;
+                        }).join('')}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+                <div class="v5-mini ind">
+                  <div><div style="font-weight:740;font-size:15px">Agen Independen</div><div style="font-size:12px;color:var(--muted)">Langsung di bawah Pusat</div></div>
+                  <div style="border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:5px">
+                    ${inds.map(a => `<button type="button" class="sub-btn" style="margin:0" data-open-m="${a.id}"><span><strong>${esc(a.name)}</strong></span><span class="badge b-ind">Independen</span></button>`).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        const b = bById(state.v5Scope);
+        const bm = all.filter(m => m.br === b.id);
+        const kc = bm.find(m => m.role === 'KC');
+        const lds = bm.filter(m => m.role === 'LEADER');
+        canvas = `
+          <div class="v5-canvas">
+            <div class="org-tree">
+              <div class="org-card kc ${b.hq ? 'managed' : ''}" data-open-br="${b.id}">
+                <div style="display:flex;align-items:center;gap:10px">
+                  <div class="av av-br">${b.name.slice(0, 2).toUpperCase()}</div>
+                  <div style="flex:1;min-width:0">
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                      <span class="badge ${b.hq ? 'b-warn' : 'b-kc'}">${b.hq ? 'Dikelola Pusat' : 'Kepala Cabang'}</span>
+                      <span style="font-size:11.5px;color:var(--muted)">Cabang ${esc(b.name)}</span>
+                    </div>
+                    <div style="font-weight:750;font-size:15px;margin-top:2px">${kc ? hi(kc.name) : '—'}</div>
+                  </div>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;padding-top:6px;border-top:1px dashed var(--kc-bd)" class="num">
+                  <span>${lds.length} Leader &middot; ${bm.filter(x => x.role === 'AGEN_AFF').length} Agen</span>
+                  <strong>${rp(b.rev)}</strong>
+                </div>
+              </div>
+              <div class="org-stem"></div>
+              <div class="org-row ${lds.length <= 1 ? 'single' : ''}">
+                ${lds.map(ld => {
+                  const ags = bm.filter(a => a.parent === ld.id);
+                  return `
+                    <div class="org-col">
+                      <div class="org-card ld" data-open-m="${ld.id}">
+                        <div style="display:flex;align-items:center;gap:9px">
+                          <div class="av av-ld">${ini(ld.name)}</div>
+                          <div style="min-width:0">
+                            <span class="badge b-ld">Leader &middot; ${ags.length} Agen</span>
+                            <div style="font-weight:720;font-size:14px;margin-top:2px">${hi(ld.name)}</div>
+                            <div style="font-size:11.5px;color:var(--muted)">${esc(ld.phone)}</div>
+                          </div>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px" class="num">${stHtml(ld)}<strong>${rp(ld.sales)}</strong></div>
+                      </div>
+                      <div class="org-ags">
+                        ${ags.map(ag => `
+                          <div class="org-ag" data-open-m="${ag.id}">
+                            <div class="av av-ag">${ini(ag.name)}</div>
+                            <div class="e-txt" style="flex:1">
+                              <div style="font-weight:650;font-size:13px">${hi(ag.name)}</div>
+                              <div style="font-size:11.5px;color:var(--muted)">${esc(ag.last)}</div>
+                            </div>
+                            <div class="num" style="font-size:11.5px;text-align:right">${ag.isNew ? `<span class="badge b-new">Baru</span>` : `<strong>${rp(ag.sales)}</strong>`}</div>
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      app.innerHTML = `
+        ${roleNoticeHtml()}
+        <div class="v5-head">
+          <div>
+            <h1>Bagan Struktur Jaringan</h1>
+            <div style="font-size:12.5px;color:var(--muted)">Pilih cabang untuk melihat diagram Kepala Cabang &rarr; Leader &rarr; Agen secara visual.</div>
+          </div>
+          <div class="seg">
+            <button type="button" data-v5-dir="0" aria-pressed="${!state.v5ShowDir}">Bagan Visual</button>
+            <button type="button" data-v5-dir="1" aria-pressed="${state.v5ShowDir}">Daftar Semua (${all.length})</button>
+          </div>
+        </div>
+        <section class="surface">
+          ${!state.v5ShowDir ? `
+            <div style="padding:10px 14px;background:var(--paper-2);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <div class="v1-chips-scroll">
+                ${state.persona === 'admin' ? `<button type="button" class="chip" data-v5-scope="all" aria-pressed="${state.v5Scope === 'all'}">Semua Cabang</button>` : ''}
+                ${branches.map(b => `<button type="button" class="chip" data-v5-scope="${b.id}" aria-pressed="${state.v5Scope === b.id}">${esc(b.name)}${b.hq ? ' ⚠' : ''}</button>`).join('')}
+              </div>
+              <span class="d-only" style="font-size:12px;color:var(--muted)">Klik kartu mana saja untuk profil</span>
+            </div>
+          ` : `
+            <div style="padding:10px 14px;background:var(--paper-2);border-bottom:1px solid var(--line);display:flex;gap:8px">
+              <div class="search-box">${searchSvg()}<input type="search" data-search value="${esc(state.q)}" placeholder="Cari di seluruh 51 mitra..." /><button type="button" class="clr" data-clr="q" ${state.q ? '' : 'hidden'}>&times;</button></div>
+            </div>
+          `}
+          ${canvas}
+        </section>
+      `;
+
+      wireShared(app);
+      app.querySelectorAll('[data-v5-scope]').forEach(b => b.addEventListener('click', () => { state.v5Scope = b.dataset.v5Scope; state.v5ShowDir = false; render(); }));
+      app.querySelectorAll('[data-v5-dir]').forEach(b => b.addEventListener('click', () => { state.v5ShowDir = b.dataset.v5Dir === '1'; render(); }));
+    }
+
+    /* =========================================================================
+       SHARED INTERACTIONS, INSPECTOR DRAWER, MOBILE FILTER & SCOPE SHEET
+       ========================================================================= */
+    function wireShared(root) {
+      root.querySelectorAll('[data-search]').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const pos = inp.selectionStart;
+          state.q = inp.value;
+          render();
+          const again = document.querySelector('[data-search]');
+          if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch {} }
+        });
+      });
+      root.querySelectorAll('[data-set-role]').forEach(b => b.addEventListener('click', () => { state.role = b.dataset.setRole; render(); }));
+      root.querySelectorAll('[data-sel-branch]').forEach(s => s.addEventListener('change', () => { state.branch = s.value; render(); }));
+      root.querySelectorAll('[data-sel-aff]').forEach(s => s.addEventListener('change', () => { state.role = s.value; render(); }));
+      root.querySelectorAll('[data-sel-status]').forEach(s => s.addEventListener('change', () => { state.status = s.value; render(); }));
+      root.querySelectorAll('[data-clr]').forEach(b => b.addEventListener('click', () => { state[b.dataset.clr] = ''; render(); }));
+      root.querySelectorAll('[data-reset-all]').forEach(b => b.addEventListener('click', resetFilters));
+      root.querySelectorAll('[data-toast]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); toast(b.dataset.toast); }));
+      root.querySelectorAll('[data-open-sheet]').forEach(b => b.addEventListener('click', () => openSheet(b.dataset.openSheet)));
+      root.querySelectorAll('[data-open-m]').forEach(el => el.addEventListener('click', e => {
+        if (e.target.closest('button[data-v1-ld], input[type="checkbox"]')) return;
+        e.stopPropagation();
+        openInspector('member', Number(el.dataset.openM));
+      }));
+      root.querySelectorAll('[data-open-br]').forEach(el => el.addEventListener('click', e => {
+        if (e.target.closest('button[data-v1-br]')) return;
+        e.stopPropagation();
+        openInspector('branch', el.dataset.openBr);
+      }));
+    }
+
+    function openInspector(type, id) {
+      closeSheet(true);
+      state.inspector = { type, id };
+      renderInspector();
+      document.getElementById('backdrop').classList.add('open');
+      const d = document.getElementById('drawer');
+      d.classList.add('open'); d.setAttribute('aria-hidden', 'false');
+    }
+    function closeInspector() {
+      state.inspector = null;
+      document.getElementById('backdrop').classList.remove('open');
+      const d = document.getElementById('drawer');
+      d.classList.remove('open'); d.setAttribute('aria-hidden', 'true');
+    }
+
+    function renderInspector() {
+      if (!state.inspector) return;
+      const head = document.getElementById('drawerHead');
+      const body = document.getElementById('drawerBody');
+      const foot = document.getElementById('drawerFoot');
+
+      if (state.inspector.type === 'branch') {
+        const b = bById(state.inspector.id);
+        const bm = MEMBERS.filter(m => m.br === b.id);
+        const kc = bm.find(m => m.role === 'KC');
+        const lds = bm.filter(m => m.role === 'LEADER');
+        const ags = bm.filter(m => m.role === 'AGEN_AFF');
+        head.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><div class="av av-br">${b.name.slice(0,2).toUpperCase()}</div><div><div style="font-weight:740;font-size:16px">Cabang ${esc(b.name)}</div><div style="font-size:12px;color:var(--muted)">${esc(b.city)}</div></div></div>`;
+        body.innerHTML = `
+          <div class="lineage"><span>Pusat</span><span>&rsaquo;</span><strong>Cabang ${esc(b.name)}</strong>${b.hq ? `<span class="badge b-warn" style="margin-left:auto">Dikelola Pusat</span>` : ''}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="num">
+            <div style="padding:10px;border-radius:10px;background:var(--paper-2);border:1px solid var(--line)"><div style="font-size:11.5px;color:var(--muted)">Distribusi Bulan Ini</div><strong style="font-size:15.5px">${rp(b.rev)}</strong></div>
+            <div style="padding:10px;border-radius:10px;background:var(--paper-2);border:1px solid var(--line)"><div style="font-size:11.5px;color:var(--muted)">Komposisi Tim</div><strong style="font-size:15.5px">${lds.length} Leader · ${ags.length} Agen</strong></div>
+          </div>
+          <div>
+            <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Kepala Cabang</div>
+            ${kc ? `<button type="button" class="sub-btn" data-jump-m="${kc.id}"><span><strong>${esc(kc.name)}</strong></span>${stHtml(kc)}</button>` : ''}
+          </div>
+          <div>
+            <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Leader (${lds.length})</div>
+            ${lds.map(l => `<button type="button" class="sub-btn" data-jump-m="${l.id}"><span><strong>${esc(l.name)}</strong> <span class="badge b-ld">${bm.filter(x => x.parent === l.id).length} Agen</span></span><span class="num" style="font-size:12px">${rp(l.sales)}</span></button>`).join('')}
+          </div>
+        `;
+        foot.innerHTML = `<button type="button" class="btn-primary" data-toast="Simulasi: buka Detail Cabang ${b.name}">${b.hq ? 'Tunjuk Pengganti KC' : 'Buka Detail Cabang'}</button><button type="button" class="btn" data-toast="Simulasi: lihat Stok Cabang ${b.name}">Lihat Stok</button>`;
+      } else {
+        const m = mById(state.inspector.id);
+        const rm = RM[m.role], b = bById(m.br), kc = b ? MEMBERS.find(x => x.br === b.id && x.role === 'KC') : null;
+        const p = mById(m.parent), kids = MEMBERS.filter(x => x.parent === m.id);
+        const trail = [`<span>Pusat</span>`];
+        if (b) trail.push(`<span>&rsaquo;</span><button type="button" class="crumb" style="padding:0 3px" data-jump-br="${b.id}">Cabang ${esc(b.name)}</button>`);
+        if ((m.role === 'LEADER' || m.role === 'AGEN_AFF') && kc) trail.push(`<span>&rsaquo;</span><button type="button" class="crumb" style="padding:0 3px" data-jump-m="${kc.id}">${esc(kc.name)} (KC)</button>`);
+        if (m.role === 'AGEN_AFF' && p) trail.push(`<span>&rsaquo;</span><button type="button" class="crumb" style="padding:0 3px" data-jump-m="${p.id}">${esc(p.name)} (Leader)</button>`);
+        trail.push(`<span>&rsaquo;</span><strong>${esc(m.name)}</strong>`);
+
+        head.innerHTML = `<div style="display:flex;align-items:center;gap:10px"><div class="av ${rm.av}">${ini(m.name)}</div><div><div style="font-weight:740;font-size:16px">${esc(m.name)}</div><div style="display:flex;gap:5px;margin-top:2px"><span class="badge ${rm.b}">${rm.label}</span>${stHtml(m)}</div></div></div>`;
+        body.innerHTML = `
+          <div class="lineage">${trail.join('')}</div>
+          <div>
+            <div class="kv"><span>Cabang</span><strong>${b ? 'Cabang ' + esc(b.name) : 'Independen (Pusat)'}</strong></div>
+            <div class="kv"><span>Pemantau / Atasan</span><strong>${p ? esc(p.name) : 'Admin Pusat'}</strong></div>
+            ${seePhone() ? `<div class="kv"><span>Nomor HP</span><strong class="num">${esc(m.phone)}</strong></div>` : ''}
+            <div class="kv"><span>${seeMoney() ? 'Transaksi Bulan Ini' : 'Pesanan Terverifikasi'}</span><strong class="num">${seeMoney() ? rp(m.sales) : m.trx + ' pesanan'}</strong></div>
+            <div class="kv"><span>Terakhir Aktif</span><strong>${esc(m.last)}</strong></div>
+          </div>
+          ${kids.length ? `
+            <div>
+              <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;color:var(--muted);margin-bottom:6px">${m.role === 'KC' ? 'Leader di bawah ' + esc(m.name) : 'Agen di bawah ' + esc(m.name)} (${kids.length})</div>
+              ${kids.map(k => `<button type="button" class="sub-btn" data-jump-m="${k.id}"><span><strong>${esc(k.name)}</strong> <span class="badge ${RM[k.role].b}">${RM[k.role].short}</span></span>${stHtml(k)}</button>`).join('')}
+            </div>
+          ` : ''}
+        `;
+        foot.innerHTML = state.persona === 'admin'
+          ? `<button type="button" class="btn-primary" data-toast="Simulasi: buka profil penuh ${m.name}">Profil Penuh</button><button type="button" class="btn" data-toast="Simulasi: ubah pemantau ${m.name}">Ubah Pemantau</button>`
+          : `<button type="button" class="btn-primary" data-toast="Simulasi: lihat aktivitas ${m.name}">Lihat Aktivitas</button>`;
+      }
+
+      body.querySelectorAll('[data-jump-m]').forEach(b => b.addEventListener('click', () => openInspector('member', Number(b.dataset.jumpM))));
+      body.querySelectorAll('[data-jump-br]').forEach(b => b.addEventListener('click', () => openInspector('branch', b.dataset.jumpBr)));
+      foot.querySelectorAll('[data-toast]').forEach(b => b.addEventListener('click', () => toast(b.dataset.toast)));
+    }
+
+    function openSheet(mode) {
+      closeInspector();
+      state.sheetMode = mode;
+      const title = document.getElementById('sheetTitle');
+      const body = document.getElementById('sheetBody');
+      const foot = document.getElementById('sheetFoot');
+
+      if (mode === 'filter') {
+        title.textContent = 'Filter Mitra';
+        body.innerHTML = `
+          ${state.persona === 'admin' ? `
+            <div>
+              <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px">CABANG / LINGKUP</label>
+              <select class="sel" style="width:100%" id="shBranch">
+                <option value="">Semua cabang + Pusat</option>
+                ${BRANCHES.map(b => `<option value="${b.id}" ${state.branch === b.id ? 'selected' : ''}>Cabang ${b.name}${b.hq ? ' (Dikelola Pusat)' : ''}</option>`).join('')}
+                <option value="pusat" ${state.branch === 'pusat' ? 'selected' : ''}>Pusat · Agen Independen</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px">AFILIASI AGEN</label>
+              <select class="sel" style="width:100%" id="shRole">
+                <option value="" ${!state.role ? 'selected' : ''}>Semua peran</option>
+                <option value="KC" ${state.role === 'KC' ? 'selected' : ''}>Kepala Cabang</option>
+                <option value="LEADER" ${state.role === 'LEADER' ? 'selected' : ''}>Leader</option>
+                <option value="AGEN_ALL" ${state.role === 'AGEN_ALL' ? 'selected' : ''}>Semua Agen</option>
+                <option value="AGEN_AFF" ${state.role === 'AGEN_AFF' ? 'selected' : ''}>Agen Terafiliasi</option>
+                <option value="AGEN_IND" ${state.role === 'AGEN_IND' ? 'selected' : ''}>Agen Independen</option>
+              </select>
+            </div>
+          ` : ''}
+          <div>
+            <label style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px">STATUS AKUN</label>
+            <select class="sel" style="width:100%" id="shStatus">
+              <option value="">Semua status</option>
+              <option value="Aktif" ${state.status === 'Aktif' ? 'selected' : ''}>Aktif</option>
+              <option value="Baru" ${state.status === 'Baru' ? 'selected' : ''}>Baru bergabung</option>
+              <option value="Ditangguhkan" ${state.status === 'Ditangguhkan' ? 'selected' : ''}>Ditangguhkan</option>
+              <option value="Arsip" ${state.status === 'Arsip' ? 'selected' : ''}>Arsip</option>
+            </select>
+          </div>
+        `;
+        foot.innerHTML = `<button type="button" class="btn" id="shReset">Reset</button><button type="button" class="btn-primary" style="flex:1" id="shApply">Terapkan Filter</button>`;
+        document.getElementById('shReset').addEventListener('click', () => { resetFilters(); closeSheet(); });
+        document.getElementById('shApply').addEventListener('click', () => {
+          const sb = document.getElementById('shBranch'), sr = document.getElementById('shRole'), ss = document.getElementById('shStatus');
+          if (sb) state.branch = sb.value;
+          if (sr) state.role = sr.value;
+          if (ss) state.status = ss.value;
+          closeSheet(); render();
+        });
+      } else {
+        title.textContent = 'Pilih Lingkup Jaringan';
+        const all = scopedMembers(), branches = scopedBranches();
+        body.innerHTML = `
+          <button type="button" class="sub-btn" data-sc-pick="all:"><strong>Seluruh Mitra</strong><span class="num">${all.length}</span></button>
+          ${branches.map(b => {
+            const bm = all.filter(m => m.br === b.id);
+            const lds = bm.filter(m => m.role === 'LEADER');
+            return `
+              <button type="button" class="sub-btn" data-sc-pick="branch:${b.id}"><span><strong>Cabang ${esc(b.name)}</strong> ${b.hq ? '<span class="badge b-warn">Pusat</span>' : ''}</span><span class="num">${bm.length}</span></button>
+              <div style="padding-left:14px;margin-bottom:6px">
+                ${lds.map(l => `<button type="button" class="sub-btn" data-sc-pick="leader:${l.id}"><span>↳ Leader ${esc(l.name)}</span><span class="num">${bm.filter(x => x.parent === l.id).length} Agen</span></button>`).join('')}
+              </div>
+            `;
+          }).join('')}
+          ${state.persona === 'admin' ? `<button type="button" class="sub-btn" data-sc-pick="ind:"><strong>Agen Independen (Pusat)</strong><span class="num">${all.filter(m => m.role === 'AGEN_IND').length}</span></button>` : ''}
+        `;
+        foot.innerHTML = '';
+        body.querySelectorAll('[data-sc-pick]').forEach(b => b.addEventListener('click', () => {
+          const [type, id] = b.dataset.scPick.split(':');
+          state.v4Scope = { type, id: type === 'leader' ? Number(id) : id };
+          closeSheet(); render();
+        }));
+      }
+
+      document.getElementById('backdrop').classList.add('open');
+      const s = document.getElementById('sheet');
+      s.classList.add('open'); s.setAttribute('aria-hidden', 'false');
+    }
+    function closeSheet(keepBackdrop) {
+      state.sheetMode = null;
+      if (!keepBackdrop) document.getElementById('backdrop').classList.remove('open');
+      const s = document.getElementById('sheet');
+      s.classList.remove('open'); s.setAttribute('aria-hidden', 'true');
+    }
+
+    /* =========================================================================
+       MASTER RENDER & STUDIO CONTROLS
+       ========================================================================= */
+    function render() {
+      document.querySelectorAll('[data-ver]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ver === state.ver)));
+      const vm = VER_META[state.ver];
+      document.getElementById('briefStrip').innerHTML = `
+        <span><strong>${vm.title}:</strong> ${vm.desc}</span>
+        <span class="brief-ref">${vm.ref}</span>
+      `;
+      const app = document.getElementById('app');
+      if (state.ver === 'v1') renderV1(app);
+      else if (state.ver === 'v2') renderV2(app);
+      else if (state.ver === 'v3') renderV3(app);
+      else if (state.ver === 'v4') renderV4(app);
+      else renderV5(app);
+    }
+
+    document.querySelectorAll('[data-ver]').forEach(b => b.addEventListener('click', () => {
+      state.ver = b.dataset.ver;
+      closeInspector(); closeSheet();
+      render();
+    }));
+    document.getElementById('roleSelect').addEventListener('change', e => {
+      state.persona = e.target.value;
+      state.branch = ''; state.role = ''; state.status = '';
+      closeInspector(); closeSheet();
+      render();
+    });
+    document.getElementById('btnDesk').addEventListener('click', () => {
+      state.mobile = false; document.body.classList.remove('preview-mobile');
+      document.getElementById('btnDesk').setAttribute('aria-pressed', 'true');
+      document.getElementById('btnMob').setAttribute('aria-pressed', 'false');
+    });
+    document.getElementById('btnMob').addEventListener('click', () => {
+      state.mobile = true; document.body.classList.add('preview-mobile');
+      document.getElementById('btnDesk').setAttribute('aria-pressed', 'false');
+      document.getElementById('btnMob').setAttribute('aria-pressed', 'true');
+    });
+    function setDark(on) {
+      state.dark = on;
+      document.body.classList.add('no-anim');
+      document.body.classList.toggle('night', on);
+      document.getElementById('btnLight').setAttribute('aria-pressed', String(!on));
+      document.getElementById('btnDark').setAttribute('aria-pressed', String(on));
+      requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('no-anim')));
+    }
+    document.getElementById('btnLight').addEventListener('click', () => setDark(false));
+    document.getElementById('btnDark').addEventListener('click', () => setDark(true));
+    document.getElementById('drawerClose').addEventListener('click', closeInspector);
+    document.getElementById('sheetClose').addEventListener('click', () => closeSheet());
+    document.getElementById('backdrop').addEventListener('click', () => { closeInspector(); closeSheet(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeInspector(); closeSheet(); } });
+
+    render();
+  </script>
+</body>
+</html>

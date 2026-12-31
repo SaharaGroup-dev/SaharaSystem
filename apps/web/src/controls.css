@@ -1,0 +1,505 @@
+/*
+  Kontrol yang biasanya digambar peramban: gulir, unggah, tanggal, saran, centang, geser, dan pilihan.
+  Satu bentuk untuk semua role, terang dan gelap. Perilakunya ada di controls.tsx.
+*/
+:root {
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5l5 5 5-5'/%3E%3C/svg%3E");
+  --cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5.5 5.5l9 9m0-9l-9 9'/%3E%3C/svg%3E");
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 10.5l3.6 3.6 7.4-8'/%3E%3C/svg%3E");
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+/* Gulir */
+::-webkit-scrollbar {
+  width: 11px;
+  height: 11px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  min-height: 48px;
+  border: 3px solid transparent;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--muted) 38%, transparent) content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--muted) 72%, transparent);
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
+  }
+}
+/* Baris yang digeser ke samping cukup memudar di tepinya. */
+.tabs,
+.pos-categories,
+.member-choices {
+  scrollbar-width: none;
+}
+.pos-categories.more-right {
+  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+}
+.pos-categories.more-left {
+  mask-image: linear-gradient(to right, transparent, #000 20px);
+}
+.pos-categories.more-left.more-right {
+  mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+}
+
+/* Unggah */
+.file-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 68px;
+  padding: 10px 12px;
+  border: 1.5px dashed var(--edge);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--tint) 45%, var(--paper));
+  color: var(--ink);
+  font-weight: 450;
+  text-align: left;
+}
+.file-box[data-filled] {
+  border-style: solid;
+  background: var(--paper);
+}
+.file-box[data-over] {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.file-box:has([aria-invalid='true']) {
+  border-color: #bd4b3b;
+}
+.file-box:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.file-box > img,
+.file-mark {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+}
+.file-mark {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: var(--tint);
+}
+.file-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  line-height: 1.35;
+}
+.file-text b {
+  font-size: 14px;
+  font-weight: 620;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-text small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.file-text small.warn-text {
+  color: #a3341f;
+}
+.night .file-text small.warn-text {
+  color: #ffb4a3;
+}
+body .file-box input[type='file'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.file-box button {
+  position: relative;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  margin-right: -6px;
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+/* Tanggal dan bulan */
+.date-box {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 164px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 450;
+  cursor: pointer;
+}
+form label .date-box {
+  width: 100%;
+}
+.date-box:has(> [aria-invalid='true']) {
+  border-color: #bd4b3b;
+}
+.date-box:has(> input:focus-visible),
+.date-box:has(> [aria-expanded='true']) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.date-box > svg {
+  color: var(--muted);
+}
+.date-text {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.date-box[data-empty] .date-text {
+  color: var(--muted);
+}
+body .date-box > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.date-pop,
+.suggest-list {
+  position: fixed;
+  margin: 0;
+  padding: 10px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 14px 36px rgb(42 33 27 / 18%);
+  font-size: 14px;
+  font-weight: 450;
+  cursor: default;
+}
+.date-pop button {
+  min-height: 40px;
+  border-radius: 6px;
+}
+.date-head,
+.date-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.date-head {
+  margin-bottom: 4px;
+}
+.date-head b {
+  font-weight: 650;
+}
+.date-head button {
+  width: 44px;
+  color: var(--accent);
+}
+.date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px 0;
+}
+.date-grid.monthly {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.date-grid.monthly button {
+  min-height: 46px;
+}
+.date-grid small {
+  padding: 6px 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+.date-grid button {
+  font-variant-numeric: tabular-nums;
+}
+.date-grid button[data-now] {
+  color: var(--accent);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.date-grid button[aria-pressed='true'] {
+  color: var(--on-fill);
+  background: var(--fill);
+  font-weight: 650;
+  box-shadow: none;
+}
+.date-foot {
+  margin-top: 6px;
+  padding: 4px 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+/* Saran */
+.suggest {
+  position: relative;
+  display: block;
+}
+.suggest > input {
+  padding-right: 38px;
+}
+.suggest > svg {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--muted);
+  pointer-events: none;
+}
+.suggest-list {
+  padding: 6px;
+  border-radius: 10px;
+  max-height: 236px;
+  overflow-y: auto;
+}
+.suggest-list [role='option'] {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.suggest-list [role='option'][aria-selected='true'] {
+  color: var(--accent);
+  background: var(--tint);
+}
+
+/* Centang dan pilihan */
+body input:is([type='checkbox'], [type='radio']) {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--edge);
+  border-radius: 7px;
+  background: var(--paper);
+  color: var(--on-fill);
+  cursor: pointer;
+}
+body input[type='radio'] {
+  border-radius: 50%;
+}
+body input:is([type='checkbox'], [type='radio'])::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: var(--tick) center / contain no-repeat;
+  scale: 0;
+}
+body input[type='radio']::before {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  mask: none;
+}
+body input:is([type='checkbox'], [type='radio']):checked {
+  border-color: var(--fill);
+  background: var(--fill);
+}
+.night input:is([type='checkbox'], [type='radio']):checked {
+  border-color: var(--accent);
+}
+body input:is([type='checkbox'], [type='radio']):checked::before {
+  scale: 1;
+}
+body input:is([type='checkbox'], [type='radio']):disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Geser dan kemajuan */
+body input[type='range'] {
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 6px;
+  background: var(--edge);
+}
+input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 6px;
+  background: var(--edge);
+}
+input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border: 3px solid var(--paper);
+  border-radius: 50%;
+  background: var(--fill);
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+input[type='range']::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--paper);
+  border-radius: 50%;
+  background: var(--fill);
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+progress {
+  appearance: none;
+  border: 0;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--tint);
+}
+progress::-webkit-progress-bar {
+  background: var(--tint);
+}
+progress::-webkit-progress-value {
+  border-radius: 9px;
+  background: var(--accent);
+}
+progress::-moz-progress-bar {
+  border-radius: 9px;
+  background: var(--accent);
+}
+
+/* Isian */
+input[type='number'] {
+  appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+input[type='search']::-webkit-search-cancel-button {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  background: var(--muted);
+  mask: var(--cross) center / contain no-repeat;
+  cursor: pointer;
+}
+@supports (field-sizing: content) {
+  body textarea {
+    field-sizing: content;
+    resize: none;
+    max-height: 45dvh;
+  }
+}
+@supports (appearance: base-select) {
+  body select {
+    align-items: center;
+  }
+  body select::picker-icon {
+    content: '';
+    flex: none;
+    width: 16px;
+    height: 16px;
+    background: var(--muted);
+    mask: var(--chevron) center / contain no-repeat;
+  }
+  body option::checkmark {
+    content: '';
+    width: 16px;
+    height: 16px;
+    background: var(--accent);
+    mask: var(--tick) center / contain no-repeat;
+  }
+}
+/* Penanda buka tutup. Tombol dan ringkasan yang sudah punya ikon dilewati. */
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary:not(.btn, :has(svg))::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -3px;
+  background: currentColor;
+  mask: var(--chevron) center / contain no-repeat;
+  rotate: -90deg;
+}
+details[open] > summary:not(.btn, :has(svg))::before {
+  rotate: none;
+}
+/* Galat isian cukup tulisan di bawahnya. Kotak merah hanya untuk galat seluruh formulir. */
+body form small[role='alert'] {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #a3341f;
+  font-weight: 600;
+}
+body.night form small[role='alert'] {
+  color: #ffb4a3;
+}
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin: 0;
+  cursor: pointer;
+}
+.sure {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0;
+  padding: 14px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+.sure p {
+  margin: 0;
+}

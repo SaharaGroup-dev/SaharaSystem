@@ -1,0 +1,269 @@
+/*
+  Gerak klik dan sorot untuk semua role. Satu irama, diatur dari token di bawah.
+  - Tekan: cepat masuk, lalu kembali halus seperti pegas (press.ts).
+  - Sorot: hanya untuk mouse. Yang bergerak isi tombol, bukan bidang kliknya, jadi tidak bergetar di tepi.
+  - Hanya scale, translate, warna dan bayangan. Tata letak tidak pernah berubah.
+*/
+:root {
+  --sheet: 12px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: linear(0, 0.21 8%, 0.62 20%, 0.93 32%, 1.055 43%, 1.07 51%, 1.03 66%, 0.995 82%, 1);
+  --quick: 0.09s;
+  --hover: 0.2s;
+  --settle: 0.42s;
+  --shade: 0 6px 18px rgb(61 43 31 / 13%);
+  --shade-strong: 0 7px 18px rgb(61 43 31 / 30%);
+}
+body.night {
+  --shade: 0 8px 22px rgb(0 0 0 / 34%);
+  --shade-strong: 0 8px 22px rgb(0 0 0 / 42%);
+}
+
+/*
+  Tekan. Tombol mengecil dan warnanya bergeser sedikit, tanpa bentuk tambahan di atasnya.
+  Baris daftar berbagi garis pemisah, jadi cukup berubah warna.
+*/
+button[data-press='down']:not(.primary, .tray, .reflection, .quick-action, .d20-close, [aria-pressed='true']),
+:is(summary, a[href])[data-press='down'] {
+  background-color: color-mix(in srgb, var(--accent) 11%, var(--paper));
+}
+:is(.row, .order-line, .notification-item)[data-press='down'] {
+  --press-row: color-mix(in srgb, var(--accent) 11%, var(--paper));
+  box-shadow:
+    -8px 0 0 var(--press-row),
+    8px 0 0 var(--press-row);
+}
+.d20-actions button[data-press='down'] {
+  background: #ffffff24;
+}
+:is(.primary, .tray, .reflection, .d20-close, [aria-pressed='true'])[data-press='down'],
+.quick-action[data-press='down'] span {
+  filter: brightness(0.88);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  summary,
+  a[href],
+  select,
+  input,
+  textarea {
+    transition:
+      background-color var(--hover) var(--ease),
+      color var(--hover) var(--ease),
+      border-color var(--hover) var(--ease),
+      box-shadow var(--hover) var(--ease),
+      text-decoration-color var(--hover) var(--ease),
+      filter var(--hover) var(--ease),
+      scale var(--settle) var(--spring);
+  }
+  :is(button, summary, a[href]) :is(svg, img) {
+    transition:
+      translate var(--settle) var(--spring),
+      scale var(--settle) var(--spring),
+      transform var(--hover) var(--ease);
+  }
+  [data-press='down'] {
+    scale: var(--press);
+    transition-duration: var(--quick);
+    transition-timing-function: ease-out;
+  }
+  /* Kapsul Cepat bertukar tempat dengan tombolnya, jadi keduanya juga tidak mengecil. */
+  :is(.row, .order-line, .notification-item, .sub, summary, .link.wide, .quick-action, .d20-close)[data-press] {
+    scale: none;
+  }
+  input:is([type='checkbox'], [type='radio']):active {
+    scale: 0.86;
+    transition-duration: var(--quick);
+  }
+
+  /* Menu bawah: ikon yang baru dipilih memantul sekali. */
+  .d20 nav button[aria-current] > svg {
+    animation: chosen 0.44s var(--spring);
+  }
+  .d20 nav button[aria-current]::before {
+    animation: marker 0.32s var(--ease);
+  }
+  /* Jumlah di keranjang memantul setiap kali bertambah, jadi kasir tahu ketukannya masuk. */
+  .pos-in-cart {
+    animation: chosen 0.44s var(--spring);
+  }
+  .toast {
+    animation: rise 0.3s var(--ease);
+  }
+  /* Lembar masuk dan pergi lewat jalur yang sama. Salinan yang pergi dibuat leave.ts. */
+  dialog[open]:not(.d20-tray) {
+    animation: sheet-in 0.28s var(--ease);
+  }
+  dialog[open]:not(.d20-tray)::backdrop {
+    animation: veil 0.22s ease-out;
+  }
+  dialog.leaving {
+    animation: sheet-out 0.18s cubic-bezier(0.4, 0, 0.9, 0.6) both;
+  }
+  dialog.leaving::backdrop {
+    animation: veil-out 0.18s ease-in both;
+  }
+  .leaving * {
+    animation: none !important;
+    transition: none !important;
+  }
+  /* Panel kecil memudar saat dibuka dan saat ditutup. */
+  :is(.d20-profile, .d20-options [popover], .date-pop, .suggest-list) {
+    opacity: 0;
+    translate: 0 -8px;
+    transition:
+      opacity 0.16s ease-out,
+      translate 0.2s var(--ease),
+      display 0.2s allow-discrete,
+      overlay 0.2s allow-discrete;
+  }
+  :is(.d20-profile, .d20-options [popover], .date-pop, .suggest-list):popover-open {
+    opacity: 1;
+    translate: none;
+  }
+  @starting-style {
+    :is(.d20-profile, .d20-options [popover], .date-pop, .suggest-list):popover-open {
+      opacity: 0;
+      translate: 0 -8px;
+    }
+  }
+  input:is([type='checkbox'], [type='radio'])::before {
+    transition: scale 0.26s var(--spring);
+  }
+  summary::before {
+    transition: rotate var(--hover) var(--ease);
+  }
+  /* Putaran silang digerakkan kapsul setiap bingkai. Transisi di sini membuatnya tertinggal. */
+  .d20-close svg {
+    transition: none;
+  }
+  .quick-action span,
+  .d20-close {
+    transition: filter var(--hover) var(--ease);
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--sheet, 12px);
+  }
+}
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+    translate: 0 var(--sheet, 12px);
+  }
+}
+@keyframes veil-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes chosen {
+  from {
+    scale: 0.78;
+    translate: 0 2px;
+  }
+}
+@keyframes marker {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+@keyframes veil {
+  from {
+    opacity: 0;
+  }
+}
+
+.link {
+  text-decoration: underline transparent;
+  text-underline-offset: 4px;
+}
+
+/* Sorot. Layar sentuh dilewati supaya warna tidak tertinggal setelah diketuk. */
+@media (hover: hover) and (pointer: fine) {
+  .link:not(:disabled):hover {
+    text-decoration-color: currentColor;
+  }
+  :is(.btn, .square, .role):not(:disabled):hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    box-shadow: var(--shade);
+  }
+  .primary:not(:disabled):hover {
+    border-color: transparent;
+    box-shadow: var(--shade-strong);
+  }
+  :is(input, select, textarea):not(:disabled, :focus, [aria-invalid='true']):hover {
+    --rim: var(--accent);
+    border-color: var(--accent);
+  }
+  .d20 :is(.product-entry, .branch-entry),
+  .pos-grid button {
+    &:not(:disabled):hover {
+      border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+      box-shadow: var(--shade);
+    }
+  }
+  .reflection:hover {
+    box-shadow: var(--shade);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* Ikon dan foto menjawab lebih dulu, bidang kliknya diam. */
+    :is(button, a[href]):not(:disabled, .d20-close):hover > svg {
+      scale: 1.12;
+    }
+    :is(button, summary, a[href]):not(:disabled):hover svg[data-icon='ChevronRight'] {
+      scale: none;
+      translate: 4px 0;
+    }
+    :is(button, a[href]):not(:disabled):hover svg[data-icon='ChevronLeft'] {
+      scale: none;
+      translate: -4px 0;
+    }
+    :is(button, summary):hover svg[data-icon='ChevronDown'] {
+      scale: none;
+      translate: 0 2px;
+    }
+    :is(button, a[href]):hover > svg[data-icon='Download'] {
+      translate: 0 2px;
+    }
+    :is(button, a[href]):hover > svg[data-icon='Upload'] {
+      translate: 0 -2px;
+    }
+    .pos-grid button:not(:disabled):hover img,
+    .product > button:first-child:hover img,
+    .d20 :is(.product-entry, .branch-entry, .stock-item):hover img {
+      scale: 1.045;
+    }
+    .d20 :is(.d20-grid, .module-home, .d20-actions) button:hover img {
+      scale: 1.1;
+      translate: 0 -3px;
+    }
+  }
+}
+
+/* Lembar yang menghilang tetap di tempatnya, apa pun ukuran layarnya. */
+dialog.leaving {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Lembar HP naik dari tepi bawah, jadi jaraknya lebih panjang. */
+@media (max-width: 640px) {
+  :root {
+    --sheet: 36px;
+  }
+}

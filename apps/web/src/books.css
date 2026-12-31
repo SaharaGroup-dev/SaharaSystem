@@ -1,0 +1,134 @@
+/* Jurnal, neraca saldo, tutup bulan, dan jejak audit (D29 tahap 8). */
+.balance-mark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ok);
+  font-weight: 560;
+}
+.balance-mark[data-ok='false'] {
+  color: #bb4912;
+}
+.night .balance-mark[data-ok='false'] {
+  color: #ffb981;
+}
+.entry {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.entry header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  margin-bottom: 8px;
+}
+.entry header small {
+  grid-row: 2;
+}
+.entry header .link {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  min-height: 44px;
+}
+:is(.entry table, .trial) {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+:is(.entry, .trial) :is(th, td) {
+  padding: 5px 0;
+  text-align: right;
+  font-weight: 450;
+  white-space: nowrap;
+}
+:is(.entry, .trial) th:first-child {
+  text-align: left;
+  white-space: normal;
+}
+.entry td {
+  width: 30%;
+}
+.entry [data-credit] th {
+  padding-left: 20px;
+}
+.trial :is(th, td) {
+  padding: 11px 0 11px 14px;
+}
+.trial :is(th, td):first-child {
+  padding-left: 0;
+}
+.trial thead th {
+  color: var(--muted);
+  font-size: 12px;
+}
+.trial tbody tr {
+  border-top: 1px solid var(--line);
+}
+.trial tfoot :is(th, td) {
+  border-top: 2px solid var(--ink);
+  font-weight: 680;
+}
+.audit-tools {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) 180px 170px auto;
+  align-items: end;
+  gap: 12px;
+}
+.audit-tools input,
+.audit-tools select {
+  min-height: 44px;
+}
+.audit {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.audit li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) auto;
+  gap: 2px 20px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.audit li > small {
+  grid-column: 1;
+}
+.audit q {
+  grid-column: 2;
+  color: var(--muted);
+}
+.audit .link {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  align-self: center;
+  min-height: 44px;
+}
+@container portal (max-width: 899px) {
+  .trial .wide {
+    display: none;
+  }
+  :is(.entry, .trial) :is(th, td) {
+    font-size: 13px;
+  }
+  .trial :is(th, td) {
+    padding-left: 8px;
+  }
+  .audit-tools {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .audit-tools > :is(input, .btn) {
+    grid-column: 1 / -1;
+  }
+  .audit li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .audit li > :is(span, q, small) {
+    grid-column: 1;
+  }
+  .audit .link {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}

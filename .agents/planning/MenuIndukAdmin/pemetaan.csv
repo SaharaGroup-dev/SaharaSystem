@@ -1,0 +1,50 @@
+﻿Menu sekarang,Rute sekarang,Induk usulan,Lokasi usulan,Bentuk,Keterangan
+Cek pembayaran,orders?tab=5&queue=proof,Pesanan,Bukti pembayaran → Perlu diperiksa,Antrean,Kartu Beranda tetap langsung membuka bukti pesanan. Bedakan dari pemeriksaan mutasi bank.
+Tinjau pesanan,orders?tab=1&queue=review,Pesanan,Pesanan masuk → Perlu ditinjau,Antrean,Pertahankan kondisi antrean khusus dari Beranda.
+Pengajuan Masuk,members?tab=5,Mitra,Pengajuan masuk,Halaman,Menunggu dan Selesai dalam satu daftar. Kartu Beranda membatasi jenis ke pengajuan mitra.
+Beranda,home,Beranda,Beranda,Navigasi,Gunakan bilah bawah dan pencarian. Kembali mengikuti halaman asal.
+Pesanan,orders,Pesanan,Semua pesanan,Daftar,Langsung ke daftar. Pertahankan kategori bawaan Semua pesanan.
+Pesanan Masuk,orders?tab=1,Pesanan,Pesanan masuk,Filter,"Semua pesanan non-POS, termasuk yang sudah ditinjau."
+POS,pos,POS,Kasir,Langsung,Mulai transaksi tanpa halaman perantara.
+Jurnal,ledger,Aktivitas,Aktivitas,Alias,Jurnal dan Riwayat di Beranda membuka umpan aktivitas yang sama.
+Riwayat POS,history,POS,Riwayat POS,Halaman,Riwayat transaksi kasir dan struk tersedia dari POS.
+Pengalihan,orders?tab=4,Pesanan,Pengalihan,Filter,Tampilkan pesanan yang menunggu persetujuan pengalihan.
+Pengiriman,orders?tab=6,Pesanan,Pengiriman,Filter,Pertahankan cakupan pesanan untuk pengiriman.
+Refund,orders?tab=7,Pesanan,Refund,Filter,Keuangan dapat menautkan dana tertunda ke daftar yang sama dengan konteksnya.
+Riwayat,orders?tab=8,Pesanan,Riwayat pesanan,Filter,Bedakan dari Riwayat POS dan aktivitas lintas fitur.
+Semua Mitra,members?tab=4,Mitra,Semua Mitra,Halaman,Peran adalah filter daftar. Alihkan Daftar dan Hierarki lewat pemilih tampilan.
+Cabang,members?tab=0,Mitra,Cabang,Halaman,"Pilih unit lalu Ringkasan, Tim, Stok atau Pengalihan. Kepala Cabang adalah filter orang."
+Ajukan Mitra,newInvite,Mitra,Ajukan Mitra,Tindakan,Tombol di ringkasan dan pintasan Cepat menuju formulir yang sama.
+Paket mitra,packs,Mitra,Paket mitra,Halaman,Pantau paket. Tawarkan paket dari sini sesuai izin.
+Daftar produk,products?tab=0,Produk,Daftar produk,Halaman,Grid dan daftar berbagi pencarian serta filter.
+Persediaan,inventory?tab=0,Inventori,Persediaan,Halaman,Simpan akses dari stok menipis ke SKU terkait.
+Mutasi stok,inventory?tab=1,Inventori,Mutasi stok → Riwayat,Halaman,Tampilkan jurnal pergerakan stok.
+Stok opname,inventory?tab=2,Inventori,Stok opname,Halaman,Penghitungan fisik tetap terpisah.
+Karantina,inventory?tab=3,Inventori,Karantina,Halaman,Pisahkan stok bermasalah dari stok siap jual.
+Stok masuk,inventory?tab=4,Inventori,Mutasi stok → Catat barang masuk,Tindakan,Pertahankan jenis masuk dan konfirmasi.
+Stok keluar,inventory?tab=5,Inventori,Mutasi stok → Catat barang keluar,Tindakan,Pertahankan jenis keluar dan konfirmasi.
+Restok Cabang,orders?tab=2,Pesanan,Restok cabang,Filter,"Dokumen pesanan restok, terpisah dari mutasi fisik."
+Retur,orders?tab=3,Pesanan,Retur,Filter,Buka pesanan terkait. Stok mengikuti penyelesaian retur.
+Impor produk,import,Produk,Impor produk,Tindakan,"Pertahankan templat, pratinjau dan validasi."
+Riwayat harga,products?tab=1,Produk,Riwayat harga,Halaman,Tampilkan perubahan harga di konteks produk.
+Daftar Supplier,suppliers?tab=0,Supplier,Daftar supplier,Halaman,Pilih supplier untuk melihat profil dan histori.
+Penawaran Masuk,suppliers?tab=1,Supplier,Penawaran masuk,Halaman,Teruskan penawaran ke pembelian.
+Buat pesanan pembelian,suppliers?tab=2,Supplier,Buat PO,Tindakan,Formulir pesanan pembelian tersedia langsung dari induk.
+Pesanan PO,suppliers?tab=3,Supplier,Pembelian → Aktif,Tab,Daftar PO yang belum ditutup.
+Riwayat PO,suppliers?tab=4,Supplier,Pembelian → Selesai,Tab,"Semua PO yang ditutup, termasuk yang dibatalkan. Tampilkan status asli."
+Komunikasi,communication,Komunikasi,Chat,Langsung,Langsung ke daftar percakapan. Pertahankan aksi Siaran baru.
+Riwayat siaran,communication?tab=1,Komunikasi,Riwayat siaran,Halaman,Gunakan tombol yang sudah ada di Komunikasi.
+Notifikasi,activity?tab=0,Aktivitas,Notifikasi,Tab,Bilah bawah HP. Di desktop pertahankan pop-up lonceng.
+Aktivitas,activity?tab=1,Aktivitas,Aktivitas,Tab,Satu umpan bersama Jurnal. Tautan dari Beranda desktop tetap berfungsi.
+Promo,promo,Promo,Daftar promo,Langsung,Pembuatan dan pengelolaan tetap di sini.
+Riwayat promo,promolog,Promo,Riwayat promo,Halaman,Gunakan akses yang sudah ada dari Promo.
+Keuangan,finance,Keuangan,Ringkasan,Ringkasan,"Dana terverifikasi, pengeluaran, refund tertunda dan periode yang jelas."
+Laporan,reports,Laporan,Laporan transaksi,Langsung,"Analisis, periode, cakupan, performa cabang dan ekspor."
+Voucher restok,voucher,Keuangan,Voucher restok,Halaman,Kelola pemakaian dan riwayat untuk invoice restok.
+HPP & margin,margin,Laporan,HPP dan margin,Halaman,Keuangan boleh menautkan rincian ke laporan yang sama.
+Cek mutasi,reconcile,Keuangan,Cek mutasi bank,Halaman,"Belum diperiksa, Selisih dan Terverifikasi tetap satu layar."
+Tagihan supplier,liability,Keuangan,Tagihan supplier,Halaman,Pisahkan pembayaran dari proses penerimaan PO.
+Akun Saya,account,Akun,Akun saya,Daftar,"Profil, keamanan dan rekening pribadi."
+Pengaturan,settings,Akun,Perusahaan → Pengaturan,Halaman,Pengaturan perusahaan dipisahkan dari data diri.
+Hak akses,access,Akun,Perusahaan → Akses dan rekening,Halaman,Kontrol akses dan rekening penerima sesuai izin.
+Pulihkan akses,recovery,Akun,Perusahaan → Pemulihan akses,Halaman,Satu sumber permintaan pemulihan. Bedakan dari lupa sandi sendiri.

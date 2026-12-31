@@ -1,0 +1,313 @@
+/* Produk, inventori, opname, dan paket (D29 tahap 6). */
+.optional::after {
+  content: ' (opsional)';
+  color: var(--muted);
+  font-weight: 400;
+}
+label.money {
+  position: relative;
+}
+label.money::after {
+  content: 'Rp';
+  position: absolute;
+  bottom: 0;
+  left: 14px;
+  height: 44px;
+  line-height: 44px;
+  color: var(--muted);
+  font-weight: 500;
+  pointer-events: none;
+}
+label.money input {
+  min-height: 44px;
+  padding-left: 40px;
+  font-variant-numeric: tabular-nums;
+}
+.gain {
+  color: var(--ok);
+}
+.hush {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.product-form form,
+.pack-form form,
+.count form {
+  gap: 20px;
+}
+:is(.pack-form, .count) form > .link {
+  justify-self: start;
+  min-height: 44px;
+}
+.product-form section,
+.pack-form,
+.count {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.product-form form > section + section {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+:is(.product-form, .pack-form, .count, .stock-page) h2 {
+  margin: 0;
+}
+/* Isian dan galatnya tetap satu kolom saat formulir berkolom dua. */
+.cell {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+}
+.pair {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stock-page {
+  display: grid;
+  gap: 14px;
+}
+.stock-top {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+.stock-top img {
+  width: 88px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.stock-top span {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.stock-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+}
+.stock-figures div + div {
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+}
+.stock-figures dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.stock-figures dd {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.count-line {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto 92px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.count-line span {
+  display: grid;
+}
+.count-line small {
+  color: var(--muted);
+}
+.count-line .btn {
+  min-height: 44px;
+}
+.count-line .btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.count-line input {
+  min-height: 44px;
+  text-align: center;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.count-gap {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.pack-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pack-people .btn {
+  min-height: 44px;
+  border-radius: 10px;
+}
+.pack-people .btn[aria-pressed='true'],
+.night .pack-people .btn[aria-pressed='true'] {
+  color: var(--on-fill);
+  border-color: var(--fill);
+  background: var(--fill);
+}
+.pack-goods {
+  display: grid;
+  gap: 10px;
+}
+.pack-item {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 136px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.pack-item[data-on] {
+  border-color: var(--accent);
+}
+.pack-item img {
+  width: 56px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.pack-item span {
+  display: grid;
+}
+.pack-item small {
+  color: var(--muted);
+}
+.pack-item .btn {
+  min-height: 46px;
+  margin: 0;
+}
+.pack-item .stepper {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+}
+.pack-to + .pack-to {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.po-page {
+  display: grid;
+  gap: 14px;
+}
+.po-page > .btn {
+  justify-self: start;
+}
+.po-page > .order-actions,
+.po-page > .row {
+  margin: 0;
+}
+.match {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 14px;
+  border-radius: 6px;
+  background: var(--tint);
+}
+.match dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.match dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sheet .match {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.arrival {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.arrival legend {
+  padding: 0 0 6px;
+  font-weight: 650;
+}
+.inline-link {
+  display: inline-flex;
+  margin-left: 6px;
+}
+.proof-image {
+  width: 100%;
+  border-radius: 6px;
+}
+
+@container portal (min-width: 900px) {
+  .pair,
+  .pack-goods {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pack-form form:not(:has(.pack-goods)),
+  .count form {
+    max-width: 720px;
+  }
+  :is(.product-form, .pack-form, .count) .form-bar {
+    justify-self: end;
+    width: 340px;
+  }
+  .d20 .list-view .stock-item .tag {
+    width: 160px;
+    text-align: right;
+    justify-content: flex-end;
+  }
+}
+@container portal (max-width: 899px) {
+  .match {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :is(.product-form, .pack-form, .count) .form-bar {
+    position: sticky;
+    z-index: 4;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    max-width: none;
+    margin: 0 -16px -16px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--line);
+    border-radius: 0 0 10px 10px;
+    background: var(--paper);
+  }
+  .stock-page .order-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .stock-page .order-actions .primary {
+    grid-column: 1 / -1;
+  }
+  .stock-figures dd {
+    font-size: 20px;
+  }
+  .stock-figures div + div {
+    padding-left: 10px;
+  }
+  .count-line {
+    grid-template-columns: 44px minmax(0, 1fr) auto 72px;
+    gap: 8px;
+  }
+  .count-line .thumb {
+    width: 44px;
+    height: 44px;
+  }
+}

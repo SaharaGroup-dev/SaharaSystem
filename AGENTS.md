@@ -10,7 +10,8 @@ Ikuti keputusan terbaru pemilik, PRD Final 3.2 untuk perilaku dan izin, ERD Fina
 
 Gunakan satu penanggung jawab per kegiatan dan pakai ulang hasil pemeriksaan. Baca referensi sesuai kebutuhan. Dahulukan PRD/ERD terbaru dan desain yang disetujui. Contoh umum tidak menetapkan aturan bisnis.
 
-- [Engineering Workflows 2.0](.agents/skills/engineering-workflows/SKILL.md) mengoordinasikan proses engineering, arsitektur dan QA.
+- [PM](.agents/skills/pm/SKILL.md) dipanggil dengan `$pm` untuk riset, strategi, PRD, prioritas dan perencanaan produk.
+- [Engineering Workflows 2.0](.agents/skills/engineering-workflows/SKILL.md) dipanggil dengan `$engineering-workflows` untuk PDev, termasuk arsitektur, implementasi dan QA. Pilih modul internal sesuai kebutuhan. Satu tag cukup untuk tugas gabungan. Teruskan hasil antartahap tanpa mengulang wawancara atau meminta pengguna menandai skill lain.
 - [Design Taste Frontend](.agents/skills/design-taste-frontend/SKILL.md) memimpin arah visual dan menjaga ciri khas antarmuka.
 - [UI/UX Pro Max](.agents/skills/ui-ux-pro-max/SKILL.md) melengkapi desain dengan data, panduan aksesibilitas, interaksi dan kemudahan penggunaan.
 - [Sites Portable](.agents/skills/sites/SKILL.md) memimpin build UI, pratinjau lokal, uji responsif dan serah terima. Gunakan path lokal ini untuk ARA. ChatGPT Sites dan hosting berada di luar alur lokal.

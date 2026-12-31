@@ -1,153 +1,231 @@
 import { useEffect, useState } from 'react'
-import { currency, fmt, type Order } from './domain'
+import { currency, fmt, ensure } from './domain'
+import { poDue, poLines } from './purchasing'
 import { useScreen } from './ui'
 
-async function invoiceDocument(order: Order, company: string) {
-  const { default: Document } = await import('pdfkit/js/pdfkit.standalone.js')
-  const doc = new Document({ size: 'A4', margin: 48 })
-  return new Promise<Blob>((resolve, reject) => {
-    const chunks: ArrayBuffer[] = []
-    doc.on('data', (b) => chunks.push(new Uint8Array(b).buffer))
-    doc.on('error', reject)
-    doc.on('end', () => resolve(new Blob(chunks, { type: 'application/pdf' })))
-    doc.fontSize(20).text(company).moveDown()
-    doc
-      .fontSize(14)
-      .text((order.pos ? 'Struk ' : 'Invoice ') + '#' + order.id + ' / v' + order.revision)
-      .moveDown()
-    doc.fontSize(11).text(fmt(order.time) + ' | ' + order.source + ' | ' + order.stage)
-    doc
-      .text(
-        'Penjual ' +
-          (order.sellerLabel ??
-            (order.seller === 0 ? 'Pusat' : order.seller === 1 ? 'Cabang Solo' : 'Mitra')),
-      )
-      .moveDown()
-    order.lines.forEach((l) =>
-      doc.text(
-        l.name + '    ' + l.qty + ' x ' + currency(l.price) + '    ' + currency(l.price * BigInt(l.qty)),
-      ),
-    )
-    doc
-      .moveDown()
-      .text('Potongan ' + currency(order.discount + order.credit))
-      .text('Ongkir ' + currency(order.fee))
-    doc
-      .fontSize(15)
-      .text('Total ' + currency(order.total))
-      .moveDown()
-    doc.fontSize(11).text(order.method)
-    if (order.method === 'Transfer') doc.text(order.bank)
-    if (order.address) doc.text(order.address)
-    doc.moveDown().text('Simulasi lokal. Jangan melakukan transfer nyata.')
-    doc.end()
-  })
-}
-async function renderCopy(order: Order, company: string) {
-  const lines = [
-    company,
-    (order.pos ? 'Struk ' : 'Invoice ') + '#' + order.id + ' · v' + order.revision,
-    fmt(order.issued ?? order.time) + ' · ' + order.method + ' · ' + order.stage,
-    order.sellerLabel ?? (order.seller ? 'Mitra' : 'Pusat'),
-    ...order.lines.flatMap((x) => [
-      x.name,
-      x.qty + ' × ' + currency(x.price) + '     ' + currency(x.price * BigInt(x.qty)),
-    ]),
-    'Ongkir ' + currency(order.fee),
-    'Potongan ' + currency(order.discount + order.credit),
-    'Total ' + currency(order.total),
-    order.method === 'Transfer'
-      ? order.bank
-      : order.method === 'Nonkas'
-        ? 'Pelunasan nonkas'
-        : 'Pembayaran tunai',
-    'Simulasi lokal · Jangan melakukan transfer nyata',
-  ]
-  await document.fonts.ready
-  const canvas = document.createElement('canvas')
-  canvas.width = 900
-  canvas.height = lines.length * 52 + 92
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw Error('Gambar tidak tersedia.')
-  ctx.fillStyle = 'white'
-  ctx.fillRect(0, 0, canvas.width, canvas.height)
-  lines.forEach((t, i) => {
-    ctx.fillStyle = i < 2 ? '#00664d' : '#172d27'
-    ctx.font = (i < 2 ? 'bold 33px' : '24px') + ' Inter, sans-serif'
-    ctx.fillText(t, 48, 76 + i * 52, 802)
-  })
-  return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(Error('Gambar gagal.'))), 'image/png'),
-  )
-}
-export function InvoiceActions({ order }: { order: Order }) {
-  const { s, show, say } = useScreen()
-  const [url, setUrl] = useState('')
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url)
-    },
-    [url],
-  )
-  const file = (order.pos ? 'Struk' : 'Invoice') + '-' + order.id + '-v' + order.revision + '.pdf'
-  async function open(download: boolean) {
-    try {
-      const u = url || URL.createObjectURL(await invoiceDocument(order, s.company))
-      setUrl(u)
-      if (download) {
-        const link = document.createElement('a')
-        link.href = u
-        link.download = file
-        link.click()
-      } else
-        show(
-          'Pratinjau dokumen',
-          <>
-            <object type="application/pdf" data={u} width="100%" height="440">
-              <p>Pratinjau PDF tidak tersedia di perangkat ini.</p>
-            </object>
-            <a href={u} download={file}>
-              Unduh PDF
-            </a>
-          </>,
+type Letter = { version: number; lines: string[] }
+export function PurchaseLetter({ po }: { po: import('./domain').PO }) {
+  const { s, a, show, apply } = useScreen()
+  const version = po.versions.length
+  const selected = Number(new URLSearchParams(location.search).get('surat') ?? version)
+  const saved = po.letters?.find((x) => x.version === selected)
+  const supplier = s.accounts[po.supplier]!
+  const [copy, setCopy] = useState('')
+  if (a.role && po.supplier !== a.id) return null
+  const link = location.origin + '/demo/' + po.supplier + '/podetail/' + po.id + '?surat=' + selected
+  function create() {
+    const lines = [
+      s.company,
+      'Surat Pesanan PO #' + po.id + ' / v' + version,
+      fmt(Date.now()),
+      'Kepada ' + supplier.name,
+      ...poLines(po).flatMap((l) => {
+        const item = s.supply[l.item]!
+        return [item.name, l.qty + ' ' + item.unit + ' | Harga satuan saat ini ' + currency(l.cost)]
+      }),
+      ...(po.history ?? []).map((x) => 'Diterima ' + x.qty + ' x ' + currency(x.unit)),
+      'Total ' + currency(poDue(po)),
+      po.versions.at(-1) ?? '',
+      'Mohon konfirmasi ketersediaan dan estimasi pengiriman.',
+      'Simulasi lokal',
+    ]
+    const letter = { version, lines }
+    if (
+      apply((draft, actor) => {
+        const current = draft.purchases.find((x) => x.id === po.id)
+        ensure(
+          !actor.role && current && current.versions.length === version,
+          'PO berubah. Buka kembali pesanan.',
         )
-    } catch {
-      say('PDF gagal dibuat. Coba lagi atau pilih Cetak / PDF.')
-    }
+        current.letters ??= []
+        if (!current.letters.some((x) => x.version === version)) current.letters.push(letter)
+      }, 'Surat Pesanan disimpan.')
+    )
+      preview(letter)
   }
-  async function copy() {
-    try {
-      const image = renderCopy(order, s.company)
-      if (navigator.clipboard?.write && typeof ClipboardItem !== 'undefined') {
-        try {
-          await navigator.clipboard.write([new ClipboardItem({ 'image/png': image })])
-          say('Gambar disalin.')
-          return
-        } catch {
-          /* Sediakan unduhan ketika izin tidak tersedia. */
-        }
-      }
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(await image)
-      link.download = file.replace('.pdf', '.png')
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(link.href), 10000)
-      say('Salin tidak tersedia. Gambar diunduh.')
-    } catch {
-      say('Gambar gagal dibuat. Gunakan PDF.')
-    }
+  function preview(letter: Letter) {
+    show('Surat Pesanan v' + letter.version, <LetterPreview letter={letter} id={po.id} />)
   }
   return (
     <>
-      <button className="btn" onClick={() => void copy()}>
-        Salin gambar
-      </button>
-      <button className="btn" onClick={() => void open(false)}>
-        Pratinjau PDF
-      </button>
-      <button className="btn" onClick={() => void open(true)}>
-        Unduh PDF
-      </button>
+      <div className="inline">
+        {!a.role && !po.letters?.some((x) => x.version === version) && (
+          <button className="btn" onClick={create}>
+            Buat Surat Pesanan
+          </button>
+        )}
+        {po.letters?.map((letter) => (
+          <button className="btn" key={letter.version} onClick={() => preview(letter)}>
+            Surat Pesanan v{letter.version}
+            {letter.version !== version ? ' · Tergantikan' : ''}
+          </button>
+        ))}
+        {!a.role && saved && selected === version && (
+          <>
+            <button
+              className="btn"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(link)
+                  setCopy('Tautan disalin. Buka sebagai Supplier di sesi demo ini.')
+                } catch {
+                  setCopy(link)
+                }
+              }}
+            >
+              Salin tautan
+            </button>
+            <button
+              className="btn"
+              onClick={() =>
+                show(
+                  'Kirim ke ' + supplier.name,
+                  <DeliveryPreview
+                    email={supplier.email}
+                    phone={supplier.phone}
+                    name={supplier.name}
+                    id={po.id}
+                    summary={saved.lines.join('\n')}
+                    link={link}
+                    account={supplier.id}
+                  />,
+                )
+              }
+            >
+              Kirim ke {supplier.name}
+            </button>
+          </>
+        )}
+      </div>
+      {copy && <p role="status">{copy}</p>}
+      {saved && !!a.role && (
+        <p>
+          {saved.lines[1]} · {selected === version ? 'Berlaku' : 'Tergantikan'}
+        </p>
+      )}
+    </>
+  )
+}
+function DeliveryPreview({
+  email,
+  phone,
+  name,
+  id,
+  summary,
+  link,
+  account,
+}: {
+  email: string
+  phone: string
+  name: string
+  id: number
+  summary: string
+  link: string
+  account: number
+}) {
+  const { go } = useScreen()
+  const [result, feedback] = useState('')
+  const wa =
+    'Assalamualaikum, ' +
+    name +
+    '. ARASS & Co mengajukan pesanan PO #' +
+    id +
+    '. Mohon konfirmasi ketersediaan dan estimasi pengiriman. ' +
+    link
+  const mail = 'Pengajuan Pesanan PO #' + id + ' — ARASS & Co\n' + summary + '\n' + link
+  return (
+    <>
+      <small>Simulasi. Pesan tidak dikirim.</small>
+      {!email && !phone && (
+        <button className="btn" onClick={() => go('vendor/' + account)}>
+          Lengkapi Kontak
+        </button>
+      )}
+      {[
+        ['WhatsApp', phone, wa],
+        ['Email', email, mail],
+      ].map(([kind, to, text]) =>
+        to ? (
+          <details key={kind}>
+            <summary>
+              {kind} · {to}
+            </summary>
+            <p style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{text}</p>
+            <button
+              className="btn"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(text!)
+                  feedback('Isi disalin.')
+                } catch {
+                  feedback('Pilih teks di atas dan salin secara manual.')
+                }
+              }}
+            >
+              Salin isi
+            </button>
+          </details>
+        ) : null,
+      )}
+      <small role="status">{result}</small>
+    </>
+  )
+}
+function LetterPreview({ letter, id }: { letter: Letter; id: number }) {
+  const [url, set] = useState('')
+  const [failed, fail] = useState(false)
+  useEffect(() => {
+    let active = true
+    let object = ''
+    async function render() {
+      const { default: Document } = await import('pdfkit/js/pdfkit.standalone.js')
+      if (!active) return
+      const doc = new Document({ size: 'A4', margin: 48 })
+      const chunks: ArrayBuffer[] = []
+      doc.on('data', (b) => chunks.push(new Uint8Array(b).buffer))
+      doc.on('error', () => {
+        if (active) fail(true)
+      })
+      doc.on('end', () => {
+        if (!active) return
+        object = URL.createObjectURL(new Blob(chunks, { type: 'application/pdf' }))
+        set(object)
+      })
+      letter.lines.forEach((line, i) =>
+        doc
+          .fontSize(i < 2 ? 17 : 11)
+          .text(line)
+          .moveDown(),
+      )
+      doc.end()
+    }
+    void render().catch(() => {
+      if (active) fail(true)
+    })
+    return () => {
+      active = false
+      if (object) URL.revokeObjectURL(object)
+    }
+  }, [letter])
+  return (
+    <>
+      {letter.lines.map((line, i) => (
+        <p key={i}>{line}</p>
+      ))}
+      {url ? (
+        <>
+          <a className="btn" href={url} download={'PO-' + id + '-v' + letter.version + '.pdf'}>
+            Unduh PDF
+          </a>
+          <object type="application/pdf" data={url} aria-label="Pratinjau PDF" width="100%" height="350">
+            Gunakan Unduh PDF untuk membuka dokumen.
+          </object>
+        </>
+      ) : (
+        <p role="status">
+          {failed ? 'PDF gagal dibuat. Buka kembali surat untuk mencoba lagi.' : 'Menyiapkan PDF…'}
+        </p>
+      )}
     </>
   )
 }

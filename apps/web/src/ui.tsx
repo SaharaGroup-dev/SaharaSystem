@@ -1,16 +1,23 @@
+import './catalog.css'
+import { Entrance } from './entrance'
 import {
   createContext,
   createElement,
   useContext,
+  useId,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
+  type Ref,
   type FormEvent,
 } from 'react'
 import { ikon } from './ikon'
 import { ensure, type Account, type State } from './domain'
+import { authPages } from './auth'
+import { DateInput, FileInput, Suggest } from './controls'
+import { clearLeaving, leave } from './leave'
 
 export type Data = Record<string, string>
 export type Action = (s: State, a: Account) => void
@@ -19,14 +26,16 @@ export type Screen = {
   s: State
   a: Account
   p: string
+  compact: boolean
   id: number
   tab: number
   go: (path: string, replace?: boolean) => void
   back: () => void
-  apply: (fn: Action, text?: string, path?: string) => boolean
+  /** `keep` membiarkan lembar tetap terbuka. `raise` melempar galat agar tampil di formulir. */
+  apply: (fn: Action, text?: string, path?: string, mode?: { keep?: boolean; raise?: boolean }) => boolean
   show: (title: string, body: ReactNode) => void
   close: () => void
-  say: (text: string) => void
+  say: (text: string, bad?: boolean) => void
   switchTo: (id: number) => void
 }
 export const Context = createContext<Screen>(null!)
@@ -44,6 +53,7 @@ export function Icon({ name, size = 19 }: { name: string; size?: number }) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
+      data-icon={name}
     >
       {shapes.map(([t, props], i) => createElement(t, { ...props, key: i }))}
     </svg>
@@ -107,13 +117,15 @@ export function Card({
   title,
   children,
   extra,
+  navigation,
 }: {
+  navigation?: boolean
   title?: ReactNode
   children: ReactNode
   extra?: ReactNode
 }) {
   return (
-    <section className="card">
+    <Entrance as="section" className="card" data-navigation={navigation || undefined}>
       {(title || extra) && (
         <div className="spread">
           <h2>{title}</h2>
@@ -121,7 +133,7 @@ export function Card({
         </div>
       )}
       {children}
-    </section>
+    </Entrance>
   )
 }
 export function Link({
@@ -141,13 +153,7 @@ export function Link({
   )
 }
 export function Tabs({ items, index, on }: { items: string[]; index: number; on: (n: number) => void }) {
-  const current = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const strip = current.current,
-      active = strip?.querySelector<HTMLElement>('button[aria-pressed=true]')
-    if (strip && active && strip.scrollWidth > strip.clientWidth)
-      strip.scrollLeft = Math.max(0, active.offsetLeft - strip.offsetLeft - 44)
-  }, [index])
+  const current = useStrip(index, items.length)
   return (
     <div className="tabs" ref={current}>
       {items.map((x, i) => (
@@ -158,12 +164,75 @@ export function Tabs({ items, index, on }: { items: string[]; index: number; on:
     </div>
   )
 }
-export function Empty({ children = 'Belum ada data.' }: { children?: ReactNode }) {
+/** Pilihan pendek dalam satu baris yang bisa digeser. `count` hanya untuk kelompok yang perlu dilihat. */
+export function Chips({
+  label,
+  items,
+  value,
+  on,
+}: {
+  label: string
+  items: { name: string; count?: number }[]
+  value: string
+  on: (name: string) => void
+}) {
+  const index = items.findIndex((x) => x.name === value)
+  const strip = useStrip(index, items.length)
   return (
-    <div className="empty">
-      <img src="/aset/hero3.webp" alt="" />
-      {children}
+    <div className="pos-categories" role="group" aria-label={label} ref={strip}>
+      {items.map(({ name, count }) => (
+        <button key={name} type="button" className="btn" aria-pressed={name === value} onClick={() => on(name)}>
+          {name}
+          {!!count && ' · ' + count}
+        </button>
+      ))}
     </div>
+  )
+}
+/** Baris yang bisa digeser: pilihan aktif selalu terlihat dan tepinya memudar bila masih ada isi. */
+function useStrip(index: number, length: number) {
+  const current = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const strip = current.current,
+      active = strip?.querySelector<HTMLElement>('button[aria-pressed=true]')
+    if (!strip || !active) return
+    function edges() {
+      if (!strip) return
+      strip.classList.toggle('more-left', strip.scrollLeft > 2)
+      strip.classList.toggle('more-right', strip.scrollWidth - strip.clientWidth - strip.scrollLeft > 2)
+    }
+    const reveal = () => {
+      const left = active.getBoundingClientRect().left - strip.getBoundingClientRect().left
+      if (left < 12 || left + active.offsetWidth > strip.clientWidth - 12)
+        strip.scrollLeft += left - Math.max(12, Math.min(44, strip.clientWidth - active.offsetWidth - 12))
+      edges()
+    }
+    const observer = new ResizeObserver(reveal)
+    observer.observe(strip)
+    observer.observe(active)
+    strip.addEventListener('scroll', edges)
+    reveal()
+    return () => {
+      observer.disconnect()
+      strip.removeEventListener('scroll', edges)
+    }
+  }, [index, length])
+  return current
+}
+const emptyIcons = { none: 'Inbox', search: 'Search', denied: 'LockKeyhole' } as const
+/** Belum ada isi, pencarian tanpa hasil, atau halaman yang bukan hak akun ini. */
+export function Empty({
+  kind = 'none',
+  children = 'Belum ada data.',
+}: {
+  kind?: keyof typeof emptyIcons
+  children?: ReactNode
+}) {
+  return (
+    <Entrance as="div" className="empty" data-kind={kind}>
+      <Icon name={emptyIcons[kind]} size={24} />
+      {children}
+    </Entrance>
   )
 }
 export function Modal({ panel, close }: { panel: Panel; close: () => void }) {
@@ -171,8 +240,22 @@ export function Modal({ panel, close }: { panel: Panel; close: () => void }) {
   useLayoutEffect(() => {
     const d = ref.current!
     const trigger = document.activeElement
+    clearLeaving()
     d.showModal()
+    function position() {
+      if (!d.classList.contains('notification-popup')) return
+      const bell = document.querySelector('header button[aria-label="Notifikasi"]')?.getBoundingClientRect()
+      const right = bell?.right ?? window.innerWidth - 12
+      const top = bell && bell.bottom > 0 && bell.bottom < window.innerHeight * 0.45 ? bell.bottom + 8 : 12
+      d.style.left =
+        Math.max(12, Math.min(right - d.offsetWidth, window.innerWidth - d.offsetWidth - 12)) + 'px'
+      d.style.setProperty('--notification-top', top + 'px')
+    }
+    position()
+    window.addEventListener('resize', position)
     return () => {
+      window.removeEventListener('resize', position)
+      leave(d)
       // Tutup sebelum React melepas dialog agar fokus kembali ke pemicu.
       d.close()
       if (trigger instanceof HTMLElement && trigger.isConnected && trigger !== document.body)
@@ -182,6 +265,7 @@ export function Modal({ panel, close }: { panel: Panel; close: () => void }) {
   return (
     <dialog
       ref={ref}
+      className={panel.title === 'Notifikasi' ? 'notification-popup' : undefined}
       aria-labelledby="modal-title"
       onCancel={close}
       onKeyDown={(event) => {
@@ -206,6 +290,99 @@ export function Modal({ panel, close }: { panel: Panel; close: () => void }) {
     </dialog>
   )
 }
+function SearchChoices({
+  label,
+  select,
+}: {
+  label: string
+  select: React.RefObject<HTMLSelectElement | null>
+}) {
+  const id = useId()
+  const [query, find] = useState('')
+  const [choices, load] = useState<string[]>([])
+  const trigger = useRef<HTMLButtonElement>(null)
+  const popup = useRef<HTMLDivElement>(null)
+  const matches = choices
+    .map((text, index) => ({ text, index }))
+    .filter((o) => o.text.toLowerCase().includes(query.trim().toLowerCase()))
+  function choose(index: number) {
+    const node = select.current!
+    node.selectedIndex = index
+    node.dispatchEvent(new Event('input', { bubbles: true }))
+    node.dispatchEvent(new Event('change', { bubbles: true }))
+    popup.current?.hidePopover()
+    node.focus()
+  }
+  return (
+    <div className="d20-options">
+      <button type="button" className="link" ref={trigger} popoverTarget={id}>
+        <Icon name="Search" size={16} />
+        Cari {label.toLowerCase()}
+      </button>
+      <div
+        popover="auto"
+        id={id}
+        ref={popup}
+        onBeforeToggle={(e) => {
+          if (e.newState !== 'open') return
+          const rect = trigger.current!.getBoundingClientRect()
+          e.currentTarget.style.left = Math.max(12, Math.min(rect.left, innerWidth - 364)) + 'px'
+          e.currentTarget.style.top = Math.max(12, Math.min(rect.bottom + 4, innerHeight - 362)) + 'px'
+          load(Array.from(select.current!.options, (o) => o.text))
+          find('')
+        }}
+        onToggle={(e) => {
+          if (e.newState === 'open') e.currentTarget.querySelector('input')?.focus()
+        }}
+      >
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => find(e.target.value)}
+          aria-label={'Cari ' + label.toLowerCase()}
+          placeholder={'Cari ' + label.toLowerCase()}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return
+            if (e.key === 'Escape') {
+              e.preventDefault()
+              e.stopPropagation()
+              popup.current?.hidePopover()
+              trigger.current?.focus()
+            }
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              if (matches.length === 1) choose(matches[0]!.index)
+            }
+          }}
+        />
+        <div>
+          {matches.map(({ text, index }) => (
+            <button key={index} type="button" onClick={() => choose(index)}>
+              {text}
+            </button>
+          ))}
+          {!matches.length && <p>Pilihan tidak ditemukan.</p>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const grouped = (text: string) =>
+  text
+    .replace(/\D/g, '')
+    .replace(/^0+(?=\d)/, '')
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+/** Titik ribuan sambil mengetik. Kursor dihitung dari kanan supaya tidak meloncat. */
+function group(e: FormEvent<HTMLInputElement>) {
+  const input = e.currentTarget,
+    tail = input.value.length - (input.selectionEnd ?? input.value.length)
+  input.value = grouped(input.value)
+  const at = Math.max(0, input.value.length - tail)
+  input.setSelectionRange(at, at)
+}
+/** Galat dari pemeriksaan formulir, dibagikan ke isian bernama sama. */
+const Problems = createContext<Data>({})
 export function Field({
   label,
   name,
@@ -216,6 +393,12 @@ export function Field({
   min,
   placeholder,
   accept,
+  issue: given,
+  autoComplete,
+  hint,
+  inputMode,
+  suggestions,
+  preview,
 }: {
   label: string
   name: string
@@ -226,13 +409,36 @@ export function Field({
   min?: number
   placeholder?: string
   accept?: string
+  issue?: string
+  /** Mengizinkan pengelola sandi dan isi otomatis mengenali isian ini. */
+  autoComplete?: string
+  hint?: string
+  inputMode?: 'numeric' | 'decimal' | 'tel'
+  /** Pilihan umum yang tetap boleh diganti dengan isian sendiri. */
+  suggestions?: string[]
+  /** Foto yang sudah tersimpan, ditampilkan sebelum pengguna memilih foto baru. */
+  preview?: string
 }) {
-  const props = { name, required: !optional, defaultValue: value === undefined ? undefined : String(value) }
-  return (
-    <label>
-      {label}
+  const [shown, reveal] = useState(false)
+  const problems = useContext(Problems)
+  const issue = given ?? problems[name]
+  const money = type === 'money'
+  const secret = type === 'password'
+  const select = useRef<HTMLSelectElement>(null)
+  const props = {
+    name,
+    'aria-invalid': !!issue,
+    'aria-describedby': issue ? 'issue-' + name : hint ? 'hint-' + name : undefined,
+    required: !optional,
+    'data-field': true,
+    autoComplete,
+    defaultValue: value === undefined ? undefined : money ? grouped(String(value)) : String(value),
+  }
+  const control = (
+    <label className={money ? 'money' : undefined}>
+      <span className={optional ? 'optional' : undefined}>{label}</span>
       {options ? (
-        <select {...props}>
+        <select ref={select} {...props}>
           {options.map((op) =>
             typeof op === 'string' ? (
               <option key={op}>{op}</option>
@@ -245,35 +451,107 @@ export function Field({
         </select>
       ) : type === 'textarea' ? (
         <textarea {...props} />
+      ) : type === 'file' ? (
+        <FileInput
+          {...props}
+          aria-label={label}
+          accept={accept ?? 'image/png,image/jpeg,image/webp,application/pdf'}
+          preview={preview}
+        />
+      ) : type === 'date' || type === 'month' ? (
+        <DateInput {...props} aria-label={label} type={type} />
+      ) : suggestions ? (
+        <Suggest {...props} aria-label={label} options={suggestions} placeholder={placeholder} />
       ) : (
         <input
           {...props}
-          type={type}
+          type={(secret && shown) || money ? 'text' : type}
+          data-money={money || undefined}
+          pattern={money && min ? '[1-9][0-9.]*' : undefined}
+          title={money && min ? 'Isi lebih dari nol' : undefined}
+          onInput={money ? group : undefined}
+          data-secret={secret || undefined}
+          spellCheck={secret || autoComplete === 'username' ? false : undefined}
+          autoCapitalize={secret || autoComplete === 'username' ? 'none' : undefined}
           min={type === 'number' ? (min ?? 0) : undefined}
           placeholder={placeholder}
-          accept={
-            type === 'file' ? (accept ?? 'image/png,image/jpeg,image/webp,application/pdf') : undefined
-          }
+          inputMode={money ? 'numeric' : inputMode}
         />
       )}
     </label>
   )
+  return (
+    <>
+      {secret ? (
+        <div className="secret">
+          {control}
+          <button
+            type="button"
+            aria-label={(shown ? 'Sembunyikan ' : 'Lihat ') + label.toLowerCase()}
+            onClick={() => reveal(!shown)}
+          >
+            <Icon name={shown ? 'EyeOff' : 'Eye'} />
+          </button>
+        </div>
+      ) : (
+        control
+      )}
+      {hint && !issue && <small id={'hint-' + name}>{hint}</small>}
+      {options && options.length > 8 && <SearchChoices label={label} select={select} />}
+      {issue && (
+        <small id={'issue-' + name} role="alert">
+          {issue}
+        </small>
+      )}
+    </>
+  )
+}
+/** Isian yang boleh masuk draf. Kata sandi tidak ikut walau sedang ditampilkan. */
+const keeps = (input: HTMLInputElement) =>
+  !['file', 'password', 'checkbox', 'hidden'].includes(input.type) && !input.hasAttribute('data-secret')
+type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+/** Pesan pemeriksaan dalam bahasa Indonesia, menggantikan gelembung bawaan peramban. */
+function complaint(el: Control) {
+  const v = el.validity,
+    limits = el as HTMLInputElement
+  if (v.valueMissing)
+    return el.type === 'file' ? 'Pilih berkas dulu.' : el.type === 'select-one' || el.role === 'combobox' ? 'Pilih dulu.' : 'Wajib diisi.'
+  if (v.typeMismatch) return el.type === 'email' ? 'Tulis email lengkap, misalnya nama@contoh.id.' : 'Format belum sesuai.'
+  if (v.badInput) return 'Isi dengan angka.'
+  if (v.rangeUnderflow) return 'Paling sedikit ' + limits.min + '.'
+  if (v.rangeOverflow) return 'Paling banyak ' + limits.max + '.'
+  if (v.stepMismatch) return 'Gunakan angka bulat.'
+  if (v.tooShort) return 'Paling sedikit ' + limits.minLength + ' karakter.'
+  return el.title ? el.title + '.' : el.validationMessage || 'Format belum sesuai.'
 }
 export function Form({
   children,
   submit,
+  draftScope,
+  keepDraft = false,
+  footer,
+  noValidate,
   on,
 }: {
   children: ReactNode
+  /** Ringkasan yang menempel bersama tombol simpan. */
+  footer?: ReactNode
+  /** Pemeriksaan dilakukan oleh `on`, dengan galat di setiap isian. */
+  noValidate?: boolean
+  draftScope?: string
+  keepDraft?: boolean
   submit: string
   on: (data: Data) => void | Promise<void>
 }) {
   const [err, error] = useState(''),
-    [busy, setBusy] = useState(false)
+    [busy, setBusy] = useState(false),
+    [problems, mark] = useState<Data>({})
   const form = useRef<HTMLFormElement>(null)
   const { a } = useScreen()
-  const draftKey = ['draft', a.id, location.pathname + location.search, submit].join(':')
-  const remember = !/^\/(?:login|forgot|signup)/.test(location.pathname)
+  // Langkah pada formulir bertahap memakai satu draf.
+  const query = location.search.replace(/[?&]step=[^&]*/, '')
+  const draftKey = ['draft', a.id, location.pathname + query, draftScope ?? submit].join(':')
+  const remember = !authPages.includes(location.pathname.split('/')[1] ?? '')
   useEffect(() => {
     if (!remember || !form.current) return
     const draft: Data = JSON.parse(sessionStorage.getItem(draftKey) ?? '{}')
@@ -282,9 +560,11 @@ export function Form({
     )) {
       // Hanya pilihan penerima dan preferensi. Jangan pulihkan persetujuan transaksi.
       if (input.type === 'checkbox' && input.hasAttribute('data-draft-choice'))
-        input.checked = draft[input.name] === '1'
-      if (!['file', 'password', 'checkbox'].includes(input.type) && draft[input.name] !== undefined)
+        input.checked = draft[input.name] === undefined ? input.defaultChecked : draft[input.name] === '1'
+      if (keeps(input) && draft[input.name] !== undefined)
         input.value = draft[input.name]!
+      // Isian dengan tampilan sendiri ikut menyesuaikan.
+      input.dispatchEvent(new Event('restore'))
     }
   }, [draftKey, remember])
   function storeDraft() {
@@ -295,7 +575,7 @@ export function Form({
     )) {
       if (el.type === 'checkbox' && el.hasAttribute('data-draft-choice'))
         draft[el.name] = el.checked ? '1' : '0'
-      if (!['file', 'password', 'checkbox'].includes(el.type)) draft[el.name] = el.value
+      if (keeps(el)) draft[el.name] = el.value
     }
     try {
       sessionStorage.setItem(draftKey, JSON.stringify(draft))
@@ -307,18 +587,40 @@ export function Form({
     e.preventDefault()
     if (busy) return
     error('')
+    mark({})
+    if (!noValidate) {
+      const wrong = Array.from(e.currentTarget.elements as HTMLCollectionOf<Control>).filter(
+        (el) => el.willValidate && !el.validity.valid,
+      )
+      if (wrong.length) {
+        const other = wrong.find((el) => !el.hasAttribute('data-field'))
+        mark(Object.fromEntries(wrong.map((el) => [el.name, complaint(el)])))
+        if (other)
+          error(
+            other.type === 'checkbox'
+              ? 'Centang “' + (other.labels?.[0]?.textContent?.trim() ?? 'persetujuan') + '” untuk melanjutkan.'
+              : (other.getAttribute('aria-label') ?? other.labels?.[0]?.textContent?.trim() ?? 'Isian') + ': ' + complaint(other),
+          )
+        wrong[0]!.focus()
+        return
+      }
+    }
     setBusy(true)
     try {
       const values: Data = {}
       for (const [k, v] of new FormData(e.currentTarget)) {
         if (typeof v === 'string') {
-          values[k] = v.trim()
+          // Spasi pada kata sandi adalah bagian dari kata sandi.
+          values[k] = form.current?.querySelector('[data-secret][name="' + k + '"]')
+            ? v
+            : form.current?.querySelector('[data-money][name="' + k + '"]')
+              ? v.replace(/\D/g, '')
+              : v.trim()
           continue
         }
         if (!v.size) continue
         ensure(
-          v.size <= 1500000 &&
-            ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(v.type),
+          v.size <= 1500000 && ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(v.type),
           'Pilih gambar atau PDF hingga 1,5 MB.',
         )
         values[k] = await new Promise<string>((resolve, reject) => {
@@ -329,21 +631,157 @@ export function Form({
         })
       }
       await on(values)
-      sessionStorage.removeItem(draftKey)
+      form.current?.querySelectorAll<HTMLInputElement>('[data-secret]').forEach((el) => (el.value = ''))
+      if (!keepDraft) sessionStorage.removeItem(draftKey)
     } catch (e) {
       error(e instanceof Error ? e.message : 'Periksa isian.')
     } finally {
       setBusy(false)
     }
   }
-  return (
-    <form ref={form} onInput={storeDraft} autoComplete="off" onSubmit={send}>
-      {children}
-      {err && <p role="alert">{err}</p>}
-      <button className="primary" disabled={busy}>
+  const problem = err && <p role="alert">{err}</p>
+  const finish = (
+    <>
+      {/* Bilah menempel di bawah layar, jadi galat di atas tombol tidak menggesernya. */}
+      {footer && problem}
+      <button
+        className="primary"
+        disabled={busy}
+        onClick={(event) => {
+          if (!event.detail || !event.currentTarget.closest('dialog')) return
+          // Cegah klik kedua mengenai baris lain setelah dialog transaksi tertutup.
+          const { clientX, clientY, currentTarget } = event
+          document.addEventListener(
+            'click',
+            (next) => {
+              if (
+                !currentTarget.isConnected &&
+                next.detail > 0 &&
+                Math.abs(next.clientX - clientX) < 5 &&
+                Math.abs(next.clientY - clientY) < 5
+              ) {
+                next.preventDefault()
+                next.stopPropagation()
+              }
+            },
+            { capture: true, once: true, signal: AbortSignal.timeout(350) },
+          )
+        }}
+      >
         {busy ? 'Memproses…' : submit}
       </button>
+      {/* Tanpa bilah, galat di bawah tombol supaya tombol tidak bergeser. */}
+      {!footer && problem}
+    </>
+  )
+  return (
+    <form
+      ref={form}
+      onInput={(e) => {
+        const { name } = e.target as HTMLInputElement
+        if (problems[name]) mark(Object.fromEntries(Object.entries(problems).filter(([key]) => key !== name)))
+        storeDraft()
+      }}
+      autoComplete="off"
+      onSubmit={send}
+      noValidate
+    >
+      <Problems value={problems}>{children}</Problems>
+      {footer ? (
+        <div className="form-bar">
+          {footer}
+          {finish}
+        </div>
+      ) : (
+        finish
+      )}
     </form>
+  )
+}
+/** Jumlah yang bisa diketuk atau diketik. Ketikan dipakai setelah Enter atau pindah isian. */
+export function Stepper({
+  name,
+  value,
+  min = 0,
+  max = 99999,
+  on,
+  plus,
+}: {
+  name: string
+  value: number
+  min?: number
+  max?: number
+  on: (value: number) => void
+  plus?: Ref<HTMLButtonElement>
+}) {
+  const [text, type] = useState<string>()
+  function commit() {
+    if (text !== undefined && /^\d+$/.test(text)) {
+      const next = Math.min(max, Math.max(min, Number(text)))
+      if (next !== value) on(next)
+    }
+    type(undefined)
+  }
+  return (
+    <div className="stepper">
+      <button type="button" aria-label={'Kurangi ' + name} disabled={value <= min} onClick={() => on(value - 1)}>
+        −
+      </button>
+      <input
+        inputMode="numeric"
+        autoComplete="off"
+        aria-label={'Jumlah ' + name}
+        value={text ?? value}
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => type(e.target.value.replace(/\D/g, ''))}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return
+          e.preventDefault()
+          commit()
+        }}
+      />
+      <button ref={plus} type="button" aria-label={'Tambah ' + name} disabled={value >= max} onClick={() => on(value + 1)}>
+        +
+      </button>
+    </div>
+  )
+}
+/** Tombol Tambah yang berubah menjadi pengatur jumlah. Fokus ikut pindah, jadi papan ketik tidak kembali ke awal halaman. */
+export function Quantity({
+  name,
+  value = 0,
+  max,
+  on,
+  label,
+  disabled,
+  children,
+}: {
+  name: string
+  value?: number
+  max?: number
+  on: (value: number) => void
+  label?: string
+  disabled?: boolean
+  children: ReactNode
+}) {
+  const el = useRef<HTMLButtonElement>(null),
+    follow = useRef(false),
+    filled = value > 0
+  useLayoutEffect(() => {
+    if (follow.current) el.current?.focus({ preventScroll: true })
+    follow.current = false
+  }, [filled])
+  function put(next: number) {
+    follow.current = next > 0 !== filled
+    on(next)
+  }
+  return filled ? (
+    <Stepper name={name} value={value} max={max} on={put} plus={el} />
+  ) : (
+    <button ref={el} type="button" className="btn" aria-label={label} disabled={disabled} onClick={() => put(1)}>
+      {children}
+    </button>
   )
 }
 export function FilePreview({ src }: { src?: string }) {
@@ -416,9 +854,9 @@ export function Print({ thermal = false }: { thermal?: boolean }) {
   )
 }
 
-export function useFilter(name: string, initial = '') {
+export function useFilter(name: string, initial = '', scope?: string) {
   const { a, p, tab } = useScreen()
-  const key = 'filter:' + a.id + ':' + p + ':' + tab + ':' + name
+  const key = 'filter:' + a.id + ':' + (scope ?? p + ':' + tab) + ':' + name
   const [value, set] = useState(() => sessionStorage.getItem(key) ?? initial)
   return [
     value,

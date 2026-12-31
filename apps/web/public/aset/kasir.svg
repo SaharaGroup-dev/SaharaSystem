@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="body" x2=".3" y2="1"><stop stop-color="#baf9ef"/><stop offset="1" stop-color="#4acaba"/></linearGradient>
+    <linearGradient id="face" x2=".15" y2="1"><stop stop-color="#21afaa"/><stop offset="1" stop-color="#007b80"/></linearGradient>
+    <linearGradient id="metal" x2=".9" y2="1"><stop stop-color="#476384"/><stop offset="1" stop-color="#192b4d"/></linearGradient>
+    <linearGradient id="paper" x2=".6" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cee9ed"/></linearGradient>
+    <filter id="soft" x="-25%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="2.6"/></filter>
+  </defs>
+  <ellipse cx="47" cy="83" rx="36" ry="6" opacity=".18" filter="url(#soft)" fill="#023841"/>
+  <path d="M10 60 28 39Q31 36 38 37L79 40Q86 41 86 46V71Q86 75 82 77L68 85 14 82Q9 81 9 76Z" fill="#137981"/>
+  <path d="M10 60 27 33Q29 30 35 31L78 34Q84 34 85 40L86 63 66 76 11 71Z" fill="url(#face)"/>
+  <path d="M10 59 26 33Q28 30 35 30L78 33Q83 34 81 38L67 67 12 64Q8 64 10 59Z" fill="url(#body)"/>
+  <path d="M9 62Q9 58 15 58L64 61Q69 61 69 66V81Q69 86 63 86L14 83Q9 83 9 77Z" fill="url(#face)"/>
+  <path d="M16 66 62 69V79L16 76Z" fill="url(#metal)" stroke="#47c1b9" stroke-width="1.4" stroke-linejoin="round"/>
+  <path d="M34 70 44 70.7" stroke="#c2f5f9" stroke-width="3" stroke-linecap="round"/>
+  <path d="M21 43 40 44" stroke="#007581" stroke-width="5" stroke-linecap="round"/>
+  <path d="M23 43Q27 34 24 16L28 18 32 15 36 18 40 15 43 17Q46 29 39 44Z" fill="url(#paper)"/>
+  <path d="M29 23 39 24M29 28 38 29M29 33 35 34" stroke="#74a7b7" stroke-width="2" stroke-linecap="round"/>
+  <path d="M60 24V36" stroke="#214457" stroke-width="8"/>
+  <g transform="translate(46,8) rotate(5)">
+    <rect x="3" y="-1" width="37" height="23" rx="6" fill="#17373e"/>
+    <rect width="37" height="23" rx="6" fill="url(#metal)"/>
+    <rect x="4" y="4" width="29" height="15" rx="3" fill="#0e393c"/>
+    <text x="18" y="15" font-family="sans-serif" font-size="10" font-weight="700" text-anchor="middle" fill="#9affe0">Rp</text>
+  </g>
+  <g transform="matrix(1 .06 -.48 .82 49 38)">
+    <rect width="27" height="22" rx="4" fill="#317c89"/>
+    <path d="M5 5h2m6 0h2m6 0h1M5 11h2m6 0h2M5 17h2m6 0h2" stroke="white" stroke-width="4" stroke-linecap="round"/>
+    <rect x="19" y="9" width="6" height="10" rx="2" fill="#ffb434"/>
+  </g>
+</svg>

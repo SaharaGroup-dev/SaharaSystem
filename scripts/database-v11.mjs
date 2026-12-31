@@ -346,7 +346,7 @@ async function seed() {
     rev: 1,
     starts_at: date,
     published_by: 1,
-    status: 'CURRENT',
+    status: 'DRAFT',
   })
   for (const [i, tier] of ['STANDARD', 'INDEPENDENT', 'AFFILIATED', 'LEADER', 'BRANCH'].entries()) {
     await insert('price_values', {
@@ -356,6 +356,7 @@ async function seed() {
       amount: [100000, 90000, 85000, 80000, 70000][i],
     })
   }
+  await query("UPDATE price_sets SET status='CURRENT' WHERE id=1")
   for (const id of [9, 10]) {
     await insert('suppliers', {
       id,
@@ -458,6 +459,28 @@ async function concurrency() {
     await c.rollback()
     assert.equal((await contender).affectedRows, 1)
     await b.rollback()
+    const invalid = [
+      ["UPDATE orders SET state='INVALID_STATE' WHERE id=11", 4025],
+      ["UPDATE price_values SET amount=0 WHERE price_set_id=1 AND tier='STANDARD'", 1644],
+      ["DELETE FROM price_values WHERE price_set_id=1 AND tier='LEADER'", 1644],
+      [
+        "INSERT INTO credit_allocations(lot_id,restock_id,amount,status,held_at) VALUES(10,10,9000,'HELD',UTC_TIMESTAMP())",
+        1644,
+      ],
+      [
+        "INSERT INTO credit_allocations(lot_id,restock_id,amount,status,held_at) VALUES(10,11,30000,'HELD',UTC_TIMESTAMP())",
+        1644,
+      ],
+      [
+        "INSERT INTO credit_events(lot_id,kind,delta_right,delta_held,delta_used,at_time,event_key) VALUES(10,'ISSUED',25500,0,0,UTC_TIMESTAMP(),'duplicate-issue')",
+        1644,
+      ],
+      [
+        'INSERT INTO placements(member_id,affiliation,branch_id,supervisor_id,starts_at) SELECT member_id,affiliation,branch_id,supervisor_id,starts_at+INTERVAL 1 DAY FROM placements WHERE ends_at IS NULL LIMIT 1',
+        1644,
+      ],
+    ]
+    for (const [statement, errno] of invalid) await assert.rejects(query(statement), { errno })
     await assert.rejects(query('UPDATE stock_moves SET delta_good=99 WHERE balance_id=2'), { errno: 1644 })
     await assert.rejects(query('UPDATE balances SET held=11 WHERE id=2'), { errno: 4025 })
     await assert.rejects(

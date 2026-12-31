@@ -1,0 +1,143 @@
+.ready-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 14px;
+}
+.ready-chip svg {
+  flex: none;
+  color: var(--accent);
+}
+.ready-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ready-chip i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d98a00;
+}
+.night .ready-chip i {
+  background: #ffb84d;
+}
+.ready-notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 6px;
+  color: #5c3b00;
+  background: #fff3d9;
+  font-size: 14px;
+}
+.ready-notice button {
+  min-height: 44px;
+  padding: 0 10px;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.night .ready-notice {
+  color: #ffe0a8;
+  background: #46371b;
+}
+.bank-to {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--tint);
+}
+.bank-to > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.bank-to strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+.bank-to small {
+  color: var(--muted);
+}
+.stock-line {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.stock-line img {
+  width: 56px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.stock-line span {
+  display: grid;
+  gap: 2px;
+}
+.printer-sheet {
+  display: grid;
+  gap: 14px;
+}
+.printer-sheet p {
+  margin: 0;
+}
+.printer-now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.printer-now span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.segment {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.segment legend {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.segment button {
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  font-weight: 600;
+}
+.segment button[aria-pressed='true'] {
+  border-color: var(--fill);
+  background: var(--fill);
+  color: var(--on-fill);
+}
+.segment button:disabled {
+  opacity: 0.6;
+}

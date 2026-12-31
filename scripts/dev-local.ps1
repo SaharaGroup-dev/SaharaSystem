@@ -1,6 +1,28 @@
 param([ValidateRange(1,65535)][int]$Port=5173)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
+
+# Periksa lock Vite milik workspace ini. Biarkan Vite menangani lock usang.
+$webRoot = (Resolve-Path 'apps/web').Path.Replace('\', '/')
+$url = "http://127.0.0.1:$Port/"
+foreach ($file in Get-ChildItem 'apps/web/node_modules/.vite/lock/*.json' -ErrorAction SilentlyContinue) {
+    try {
+        $lock = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($lock.command -ne 'dev' -or $lock.root -ne $webRoot -or
+            $lock.mode -ne 'development' -or $lock.urls.local -notcontains $url) { continue }
+        $server = Get-Process -Id $lock.pid
+        if ($server.ProcessName -ne 'node') { continue }
+        $page = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 3 -MaximumRedirection 0
+        if ($page.StatusCode -eq 200 -and $page.Content.Contains('/@vite/client') -and
+            $page.Content.Contains('<title>ARASS &amp; Co</title>')) {
+            Write-Host "ARASS & Co sudah berjalan (PID $($server.Id)). Buka $url"
+            exit 0
+        }
+    } catch {
+        continue
+    }
+}
+
 . (Join-Path $PSScriptRoot 'use-local-toolchain.ps1')
 if (!(Test-Path 'apps/web/node_modules/vite')) {
     pnpm.cmd install --frozen-lockfile
