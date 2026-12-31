@@ -244,6 +244,72 @@ test('D32 · gulir halus hanya di web utama', async ({ page }) => {
   expect(await taken()).toBe(false)
 })
 
+test('D33 · web utama berhenti di setiap bagian', async ({ page, isMobile }) => {
+  const parts = 'main > section'
+  /** Bagian yang atasnya tepat di atas layar, setelah gulir benar-benar diam. */
+  const rest = () =>
+    page.evaluate(async (query) => {
+      for (let y = -1; y !== scrollY; await new Promise((done) => setTimeout(done, 200))) y = scrollY
+      return [...document.querySelectorAll(query)].findIndex((e) => Math.abs(e.getBoundingClientRect().top) < 2)
+    }, parts)
+  await page.goto('/')
+  await expect(page.locator('h1')).toBeVisible()
+  if (isMobile) {
+    const cdp = await page.context().newCDPSession(page)
+    const swipe = async (distance: number) => {
+      const y = distance > 0 ? 600 : 200
+      let timestamp = Date.now() / 1000
+      const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: number) =>
+        cdp.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: at === undefined ? [] : [{ x: 180, y: at }],
+          timestamp: (timestamp += 0.012),
+        })
+      await send('touchStart', y)
+      for (let i = 1; i <= 8; i++) await send('touchMove', y - (distance * i) / 8)
+      await send('touchEnd')
+      // Beri waktu gerakan lanjutan mulai sebelum ditunggu berhenti.
+      await page.waitForTimeout(150)
+    }
+    await swipe(300)
+    expect(await rest()).toBe(1)
+    await swipe(300)
+    expect(await rest()).toBe(2)
+    // Bagian yang lebih tinggi dari layar berhenti dulu di ujung bawahnya, tempat tombol pesan.
+    await swipe(300)
+    await rest()
+    await expect(page.getByRole('button', { name: 'Pesan MATARA' })).toBeInViewport()
+    await swipe(300)
+    expect(await rest()).toBe(3)
+    return
+  }
+  await page.mouse.move(600, 400)
+  await page.mouse.wheel(0, 100)
+  expect(await rest()).toBe(1)
+  // Satu ayunan trackpad panjang dengan sisa dorongan yang mengecil tetap satu bagian.
+  await page.evaluate(async () => {
+    for (let size = 90; size > 1; size *= 0.94) {
+      document
+        .querySelector('main')!
+        .dispatchEvent(new WheelEvent('wheel', { deltaY: size, bubbles: true, cancelable: true }))
+      await new Promise((done) => setTimeout(done, 16))
+    }
+  })
+  expect(await rest()).toBe(2)
+  await page.mouse.wheel(0, -100)
+  expect(await rest()).toBe(1)
+  await page.keyboard.press('PageDown')
+  expect(await rest()).toBe(2)
+  await page.keyboard.press('ArrowUp')
+  expect(await rest()).toBe(1)
+  // Kaki halaman tetap terjangkau dengan roda, lalu gulir berhenti di sana.
+  for (let i = 0; i < 14; i++) {
+    await page.mouse.wheel(0, 100)
+    await rest()
+  }
+  await expect(page.locator('footer').getByRole('button', { name: 'Daftar sebagai mitra' })).toBeInViewport()
+})
+
 test('D32 · daftar sebagai mitra dari bawah web utama sampai akun aktif', async ({ context, browser }) => {
   test.setTimeout(90000)
   const calon = await context.newPage()
