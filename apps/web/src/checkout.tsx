@@ -310,6 +310,7 @@ export function Checkout() {
             Kode promo
             <input
               value={code}
+              maxLength={40}
               onChange={(e) => setCode(e.target.value)}
               placeholder={promos.length ? 'Atau ketik kode lain' : 'Opsional'}
               autoCapitalize="characters"

@@ -1,18 +1,17 @@
 /**
- * Gulir halus web utama. Satu putaran roda, sapuan trackpad, atau tekan tombol meluncur ke bagian berikutnya.
- * Putaran yang cepat dan panjang memindahkan tujuannya lebih jauh, jadi beberapa bagian terlewati sekaligus.
- * Gerakannya satu pegas yang tidak pernah menahan tangan: arah baru langsung dituruti.
- * Di layar sentuh jari menggulir bebas. Saat hampir berhenti, halaman meluncur searah geseran ke bagian berikutnya.
- * Henti bawaan browser (scroll-snap) tidak dipakai karena menarik geseran pendek kembali ke tempat semula.
+ * Gulir halus web utama. Satu putaran roda, sapuan trackpad, geseran jari, atau tekan tombol selalu berarti satu
+ * bagian, secepat dan selama apa pun. Bagian yang lebih tinggi dari layar dibaca dulu sampai ujungnya.
+ * Satu gerakan hanya dipakai sekali. Roda harus sempat berhenti dan halaman harus sudah sampai sebelum bagian
+ * berikutnya bisa diminta. Arah balik langsung dituruti.
+ * Di layar sentuh halaman mengikuti jari. Dorongan bawaan browser tidak dipakai karena bisa melompati beberapa bagian.
+ * Bila perangkat meminta gerakan dikurangi, aturannya sama tetapi pindahnya langsung tanpa animasi.
  */
 export function installGlide(root: HTMLElement, media: MediaQueryList, visit: (hash: string) => void) {
   const listeners = new AbortController(),
     options = { signal: listeners.signal },
     page = document.documentElement,
     parts = [...root.querySelectorAll<HTMLElement>(':scope > section')],
-    pull = 6.5,
-    /** Dorongan tambahan dalam satu putaran yang dianggap meminta satu bagian lagi. */
-    further = 480
+    pull = 6.5
   let goal = 0,
     place = 0,
     speed = 0,
@@ -22,20 +21,14 @@ export function installGlide(root: HTMLElement, media: MediaQueryList, visit: (h
     way = 0,
     beat = 0,
     begun = 0,
-    force = 0,
     low = 0,
     sum = 0,
-    first = false,
-    // Geseran jari: arah, posisi, dan waktu gulir terakhir.
-    fingers = 0,
-    swiped = false,
-    toward = 0,
-    spot = 0,
-    seen = 0,
-    quiet = 0
+    late = 0,
+    spent = false,
+    // Geseran jari yang sedang berjalan.
+    drag: Drag | undefined
   const stop = () => {
     cancelAnimationFrame(loop)
-    window.clearTimeout(quiet)
     loop = speed = 0
   }
   const clamp = (to: number) => Math.round(Math.max(0, Math.min(to, page.scrollHeight - window.innerHeight)))
@@ -47,7 +40,13 @@ export function installGlide(root: HTMLElement, media: MediaQueryList, visit: (h
         top = window.scrollY + box.top
       return [clamp(top), clamp(top + Math.max(0, box.height - window.innerHeight))] as const
     })
-  function advance(turn: number, from = loop ? goal : window.scrollY) {
+  /** Pindah satu bagian dari tempat yang sedang dilihat, tidak pernah lebih. */
+  function advance(turn: number) {
+    let from = loop ? place : window.scrollY
+    if (loop && Math.sign(goal - place) === turn) {
+      if (Math.abs(goal - place) > window.innerHeight * 0.02) return
+      from = goal
+    }
     const list = ranges(),
       view = window.innerHeight,
       inside = list.find(([top, end]) => from >= top - 2 && from <= end + 2),
@@ -60,21 +59,6 @@ export function installGlide(root: HTMLElement, media: MediaQueryList, visit: (h
         : list.filter(([, end]) => end < from - Math.max(2, left + 2)).pop()?.[1]
     if (next !== undefined) glide(next)
     else if (left > 2) glide(from + turn * left)
-  }
-  /** Setelah geseran jari: lanjutkan ke bagian yang dituju bila halaman berhenti di antara dua bagian. */
-  function land() {
-    if (!swiped || fingers || loop || media.matches) return
-    swiped = false
-    const at = window.scrollY,
-      list = ranges()
-    if (list.some(([top, end]) => at >= top - 2 && at <= end + 2)) return
-    const before = list.filter(([, end]) => end < at).pop()?.[1],
-      after = list.find(([top]) => top > at)?.[0]
-    if (before === undefined || after === undefined) return
-    // Geseran yang sangat pendek dianggap tidak sengaja.
-    const enough = Math.min(24, (after - before) * 0.06),
-      moved = toward > 0 ? at - before : after - at
-    glide(toward > 0 === moved > enough ? after : before)
   }
   // Pegas teredam: kecepatan selalu bersambung, jadi pergantian tujuan tidak pernah terasa menyentak.
   function step(now: number) {
@@ -96,13 +80,12 @@ export function installGlide(root: HTMLElement, media: MediaQueryList, visit: (h
     window.scrollTo(0, place)
     loop = place === goal ? 0 : requestAnimationFrame(step)
   }
-  function glide(to: number) {
-    window.clearTimeout(quiet)
+  function glide(to: number, push = 0) {
     goal = clamp(to)
     if (media.matches) return window.scrollTo(0, goal)
     if (loop) return
     place = window.scrollY
-    speed = 0
+    speed = push
     last = performance.now()
     loop = requestAnimationFrame(step)
   }
@@ -110,40 +93,33 @@ export function installGlide(root: HTMLElement, media: MediaQueryList, visit: (h
   root.addEventListener(
     'wheel',
     (e) => {
-      if (media.matches || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+      if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
       e.preventDefault()
       const delta = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1)
       if (!delta) return
-      swiped = false
-      window.clearTimeout(quiet)
       const size = Math.abs(delta),
         turn = Math.sign(delta),
         now = e.timeStamp,
-        turned = turn !== way
-      // Dorongan trackpad selalu mengecil setelah jari lepas, jadi yang membesar lagi adalah sapuan baru.
-      const fresh = turned || now - beat > 180 || (now - begun > 300 && size >= 40 && size > low * 2.5)
-      if (fresh) {
+        // Roda mouse berputar per takik. Browser bisa menggabungkan beberapa takik, jadi besarnya naik turun.
+        notched = e.deltaMode !== 0 || size % 100 === 0 || (e as { wheelDeltaY?: number }).wheelDeltaY! % 120 === 0,
+        // Dorongan trackpad selalu mengecil setelah jari lepas, jadi yang membesar lagi adalah sapuan baru.
+        swiped = !notched && now - begun > 300 && size >= 40 && size > low * 2.5
+      // Saat perangkat sibuk, browser menggabungkan putaran dan mengirimnya terlambat, jadi jaraknya melebar.
+      late = Math.min(Math.max(late, performance.now() - now), 400)
+      if (turn !== way || now - beat > 200 + 2 * late || swiped) {
         way = turn
         begun = now
         low = size
-        sum = force = 0
-        first = true
+        sum = late = 0
+        spent = false
       }
-      // Sisa dorongan yang mengecil tidak dihitung, kecuali memang masih cepat.
-      if (size >= force || size >= 80) sum += size
       beat = now
-      force = size
       low = Math.min(low, size)
-      if (first) {
-        if (sum < 30) return
-        first = false
-        sum = 0
-        advance(turn, turned || !loop ? (loop ? place : window.scrollY) : goal)
-      } else if (sum >= further) {
-        sum = 0
-        begun = now
-        advance(turn)
-      }
+      sum += size
+      if (spent || sum < 30) return
+      // Terpakai walau halaman masih bergerak, jadi sisa putarannya tidak menjadi permintaan baru.
+      spent = true
+      advance(turn)
     },
     { ...options, passive: false },
   )
@@ -154,7 +130,6 @@ export function installGlide(root: HTMLElement, media: MediaQueryList, visit: (h
         turn = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, ' ': e.shiftKey ? -1 : 1 }[e.key]
       if (
         !turn ||
-        media.matches ||
         e.defaultPrevented ||
         e.ctrlKey ||
         e.metaKey ||
@@ -180,52 +155,99 @@ export function installGlide(root: HTMLElement, media: MediaQueryList, visit: (h
       // Papan ketik melanjutkan dari bagian yang dituju, sama seperti tautan biasa.
       target.tabIndex = -1
       target.focus({ preventScroll: true })
-      swiped = false
       glide(window.scrollY + target.getBoundingClientRect().top)
     },
     options,
   )
-  for (const kind of ['pointerdown', 'touchstart'] as const)
-    window.addEventListener(kind, stop, { ...options, passive: true })
-  window.addEventListener(
+  root.addEventListener(
     'touchstart',
     (e) => {
-      fingers = e.touches.length
-      swiped = false
-      spot = window.scrollY
+      const finger = e.touches[0],
+        bound = loop ? goal : undefined
+      stop()
+      drag = undefined
+      if (e.touches.length !== 1 || !finger) return
+      const at = window.scrollY,
+        list = ranges(),
+        now = list.findIndex(([, end]) => at <= end + 2),
+        here = list[now]
+      if (here)
+        drag = {
+          x: finger.clientX,
+          y: finger.clientY,
+          at,
+          bound,
+          here,
+          // Isi bagian yang tinggi dilihat sampai ujungnya dulu, baru boleh pindah bagian.
+          low: at > here[0] + 24 ? here[0] : (list[now - 1]?.[1] ?? 0),
+          high: at < here[1] - 24 ? here[1] : (list[now + 1]?.[0] ?? here[1]),
+          own: false,
+          trail: [],
+        }
     },
     { ...options, passive: true },
   )
+  root.addEventListener(
+    'touchmove',
+    (e) => {
+      const finger = e.touches[0]
+      if (!drag || !finger) return
+      // Cubitan untuk memperbesar tetap milik browser.
+      if (e.touches.length > 1 || !e.cancelable) return void (drag = undefined)
+      const across = finger.clientX - drag.x,
+        down = finger.clientY - drag.y
+      if (!drag.own) {
+        if (Math.hypot(across, down) < 8) return
+        // Geseran mendatar mengganti botol, dan tarikan di paling atas memuat ulang halaman.
+        if (Math.abs(across) > Math.abs(down) || (drag.at <= 0 && down > 0)) return void (drag = undefined)
+        drag.own = true
+      }
+      e.preventDefault()
+      const to = Math.max(drag.low, Math.min(drag.high, drag.at - down))
+      drag.trail = [...drag.trail.filter((x) => e.timeStamp - x.t < 100), { t: e.timeStamp, y: finger.clientY }]
+      window.scrollTo(0, to)
+    },
+    { ...options, passive: false },
+  )
   for (const kind of ['touchend', 'touchcancel'] as const)
-    window.addEventListener(
+    root.addEventListener(
       kind,
       (e) => {
-        fingers = e.touches.length
-        if (fingers || !toward) return
-        swiped = true
-        quiet = window.setTimeout(land, 90)
+        const done = drag
+        drag = undefined
+        if (!done) return
+        // Ketukan saat halaman bergerak tidak meninggalkannya di antara dua bagian.
+        if (!done.own) return void (done.bound !== undefined && glide(done.bound))
+        const at = window.scrollY,
+          [top, end] = done.here,
+          a = done.trail[0],
+          b = done.trail.at(-1)
+        // Kecepatan jari saat lepas, dalam px per detik. Jari yang diam dulu dianggap tidak mendorong.
+        const push = a && b && b.t > a.t && e.timeStamp - b.t < 80 ? ((a.y - b.y) / (b.t - a.t)) * 1000 : 0,
+          enough = 24
+        let to = Math.max(top, Math.min(end, at + push * 0.35))
+        if (at > end + enough && push > -200) to = done.high
+        else if (at < top - enough && push < 200) to = done.low
+        glide(to, push * (to - at) > 0 ? Math.sign(push) * Math.min(Math.abs(push), 4000) : 0)
       },
       { ...options, passive: true },
     )
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (loop) return
-      const gap = window.scrollY - spot,
-        now = performance.now(),
-        pace = Math.abs(gap) / Math.max(1, now - seen)
-      if (gap) toward = Math.sign(gap)
-      spot = window.scrollY
-      seen = now
-      if (!swiped || fingers) return
-      window.clearTimeout(quiet)
-      // Dorongan jari hampir habis: ambil alih sebelum benar-benar diam, supaya gerakannya menyambung.
-      quiet = window.setTimeout(land, pace < 0.12 ? 0 : 90)
-    },
-    { ...options, passive: true },
-  )
   return () => {
     listeners.abort()
     stop()
   }
+}
+type Drag = {
+  x: number
+  y: number
+  /** Letak halaman saat jari menyentuh, dan rentang bagian yang sedang dilihat. */
+  at: number
+  /** Tujuan yang sedang ditempuh saat jari menyentuh. */
+  bound: number | undefined
+  here: readonly [number, number]
+  /** Batas geseran ini. */
+  low: number
+  high: number
+  own: boolean
+  trail: { t: number; y: number }[]
 }

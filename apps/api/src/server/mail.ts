@@ -57,8 +57,7 @@ export async function deliver(max = 10) {
     const [row] = await query<Row[]>('SELECT id,payload,attempts FROM outbox WHERE last_error=?', [claim])
     if (!row) continue
     try {
-      const payload = (typeof row.payload === 'string' ? JSON.parse(row.payload) : row.payload) as { surat: string }
-      await send(JSON.parse(open(payload.surat, 'surat')) as Letter)
+      await send(letterOf(row.payload))
       // Isi surat dihapus begitu terkirim.
       await query(`UPDATE outbox SET status='SENT',payload='{}',locked_until=NULL,last_error=NULL WHERE id=?`, [row.id])
       sent++
@@ -71,6 +70,31 @@ export async function deliver(max = 10) {
     }
   }
   return sent
+}
+type Stored = { surat: string }
+const letterOf = (payload: unknown) =>
+  JSON.parse(open(((typeof payload === 'string' ? JSON.parse(payload) : payload) as Stored).surat, 'surat')) as Letter
+/** Surat yang menyerah, atau sudah tiga kali gagal dan masih dicoba. Isinya tidak ikut keluar. */
+export async function undelivered() {
+  const rows = await query<Row[]>(
+    `SELECT id,payload,created_at FROM outbox
+     WHERE topic='email' AND (status='FAILED' OR (status='PENDING' AND attempts>=3)) ORDER BY id DESC LIMIT 50`,
+  )
+  return rows.map((x) => {
+    const { to, subject } = letterOf(x.payload)
+    return { id: Number(x.id), kepada: to, perihal: subject, sejak: new Date(x.created_at as string).getTime() }
+  })
+}
+/** Tarik satu surat yang gagal supaya bisa diganti. Kosong bila sudah terkirim atau sedang dikirim. */
+export async function withdraw(link: Link, id: number) {
+  const [x] = await link.query<Row[]>(
+    `SELECT payload FROM outbox WHERE id=? AND topic='email' AND status IN ('FAILED','PENDING')
+       AND (locked_until IS NULL OR locked_until<CURRENT_TIMESTAMP(3)) FOR UPDATE`,
+    [id],
+  )
+  if (!x) return
+  await link.query(`UPDATE outbox SET status='REPLACED',payload='{}',locked_until=NULL,last_error=NULL WHERE id=?`, [id])
+  return letterOf(x.payload)
 }
 /** Teruskan pekerjaan setelah jawaban dikirim. Vercel membekukan proses kecuali diminta menunggu. */
 export function later(work: Promise<unknown>) {

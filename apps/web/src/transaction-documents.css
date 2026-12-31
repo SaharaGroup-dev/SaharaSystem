@@ -338,7 +338,7 @@
 
 .doc-actions button {
   min-width: 0;
-  font-size: clamp(11px, 3vw, 13px);
+  font-size: clamp(12px, 3vw, 13px);
   padding-inline: 2px;
 }
 .doc-preview .printer-linked {

@@ -15,7 +15,8 @@ const wrong = (name: string) => 'Isian ' + name + ' tidak valid.'
 export const str =
   (max = 300): Check<string> =>
   (v, name) => {
-    ensure(typeof v === 'string' && v.length <= max, wrong(name))
+    ensure(typeof v === 'string', wrong(name))
+    ensure(v.length <= max, 'Teks terlalu panjang. Paling banyak ' + max + ' karakter.')
     // eslint-disable-next-line no-control-regex
     ensure(!/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(v), wrong(name))
     return v
@@ -23,7 +24,9 @@ export const str =
 export const num =
   (min = 0, max = 1e15): Check<number> =>
   (v, name) => {
-    ensure(typeof v === 'number' && Number.isSafeInteger(v) && v >= min && v <= max, wrong(name))
+    ensure(typeof v === 'number' && Number.isSafeInteger(v), wrong(name))
+    ensure(v >= min, 'Angka paling sedikit ' + min.toLocaleString('id-ID') + '.')
+    ensure(v <= max, 'Angka paling banyak ' + max.toLocaleString('id-ID') + '.')
     return v
   }
 /** Nomor urut akun, produk, atau dokumen. */

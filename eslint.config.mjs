@@ -12,6 +12,8 @@ export default [
     files: ['api/**/*.js'],
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
+  // Pemeriksa membawa potongan kode yang dijalankan di dalam halaman.
+  { files: ['tests/audit/**/*.mjs'], languageOptions: { globals: globals.browser } },
   {
     files: ['apps/web/src/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },

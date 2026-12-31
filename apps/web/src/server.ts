@@ -131,12 +131,18 @@ export const onIssue = (listener: typeof failed) => {
   failed = listener
 }
 
+/** Perintah instan hanya mengubah akun sendiri, jadi cukup akun itu yang disalin. Dijaga uji di akses.test.mjs. */
+function personal(s: State, id: number): State {
+  const accounts = s.accounts.slice()
+  accounts[id] = structuredClone(accounts[id]!)
+  return { ...s, accounts }
+}
 function show() {
   if (!base) return
   const id = snapshot.id
   let s = base
   if (waiting.length || sales.length) {
-    s = structuredClone(base)
+    s = sales.length ? structuredClone(base) : personal(base, id)
     for (const x of sales) recordOffline(s, id, x)
     for (const x of waiting)
       try {
@@ -290,7 +296,7 @@ export function run<K extends CommandName>(name: K, input: CommandInput<K>): Pro
 async function instant(name: CommandName, input: Record<string, unknown>) {
   if (!base) throw new Refused('Sesi berakhir. Silakan masuk kembali.', 401)
   const { id, s } = snapshot,
-    draft = structuredClone(s),
+    draft = personal(s, id),
     value = execute(draft, id, name, input)
   publish({ phase: 'masuk', id, s: draft })
   const last = waiting.at(-1),
@@ -414,8 +420,11 @@ export async function sendSales() {
     sending = false
   }
 }
-/** Nota yang ditolak server dan sudah dicocokkan dengan uang di laci. */
-export async function dropSale(local: number) {
+/** Nota yang ditolak server dan sudah dicocokkan dengan uang di laci. Alasannya dicatat server dulu. */
+export async function dropSale(local: number, note: string) {
+  const sale = sales.find((x) => x.local === local)
+  if (!sale) return
+  await run('pos.drop', { key: sale.input.key, total: sale.input.total, at: sale.input.at!, note })
   sales = sales.filter((x) => x.local !== local)
   await set(salesKey(snapshot.id), sales)
   show()

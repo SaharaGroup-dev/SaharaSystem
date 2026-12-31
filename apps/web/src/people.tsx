@@ -151,7 +151,7 @@ function Profile() {
               'Kehilangan akses email',
               <Form
                 submit="Ajukan verifikasi"
-                on={(d) => run('profile.recovery', { email: d.email!, note: d.note! }, 'Permintaan dikirim ke Admin Pusat.')}
+                on={(d) => run('profile.recovery', { email: d.email!, note: d.note! }, 'Permintaan dikirim ke Admin Pusat.', undefined, { raise: true })}
               >
                 <Field name="email" type="email" label="Email baru" />
                 <Field name="note" label="Keterangan untuk pemeriksaan" />
@@ -188,7 +188,7 @@ function Profile() {
               holidays: d.holidays
                 ? d.holidays.split(/[\s,]+/).filter(Boolean).map((x) => x.split('/').reverse().join('-'))
                 : [],
-            })
+            }, undefined, undefined, { raise: true })
           }
         >
           <Field name="name" value={s.company} label="Nama perusahaan" />
@@ -210,6 +210,7 @@ function Profile() {
             type="number"
             name="payHours"
             min={24}
+            max={336}
             value={s.payHours ?? 72}
             label="Batas bayar pesanan (jam)"
             hint="Pesanan yang belum dibayar batal otomatis."
@@ -262,7 +263,7 @@ function Profile() {
       <Form
         submit="Simpan"
         on={(d) =>
-          run('profile.save', { name: d.name, nickname: d.nickname, phone: d.phone!, address: d.address! })
+          run('profile.save', { name: d.name, nickname: d.nickname, phone: d.phone!, address: d.address! }, undefined, undefined, { raise: true })
         }
       >
         {/* Akun pusat dipakai bersama, jadi tidak memakai nama orang. */}
@@ -362,7 +363,7 @@ function Applications() {
                 leader: d.leader ? Number(d.leader) : undefined,
               },
               a.role ? 'Pengajuan terkirim dan menunggu tinjauan.' : 'Pengajuan diterima.',
-              a.role ? (invite ? 'invite' : 'account') : 'members?tab=5',
+              a.role ? (invite ? 'invite' : 'account') : 'members?tab=5', { raise: true },
             )
           }
         >
@@ -435,7 +436,7 @@ function Applications() {
                   },
                   ['Pengajuan mitra', 'Pemulihan'].includes(req.kind)
                     ? 'Disetujui. Tautan akses dikirim ke emailnya.'
-                    : 'Pengajuan disetujui.',
+                    : 'Pengajuan disetujui.', undefined, { raise: true },
                 )
               }
             >
@@ -510,7 +511,7 @@ function Applications() {
                   'Tolak pengajuan',
                   <Form
                     submit="Tolak"
-                    on={(d) => run('request.reject', { id, note: d.note! }, 'Pengajuan ditolak.')}
+                    on={(d) => run('request.reject', { id, note: d.note! }, 'Pengajuan ditolak.', undefined, { raise: true })}
                   >
                     <Field label="Alasan" name="note" />
                   </Form>,
@@ -589,9 +590,9 @@ function Team() {
                 </span>
                 <button
                   className="primary"
-                  onClick={() => show('Kelola akun', <AccountActions target={target} />)}
+                  onClick={() => show('Atur akun ini', <AccountActions target={target} />)}
                 >
-                  Kelola akun
+                  Atur akun ini
                 </button>
               </div>
             </Card>
@@ -673,7 +674,7 @@ function Team() {
                           'Tentukan pemantau',
                           <Form
                             submit="Simpan penempatan"
-                            on={(d) => run('account.monitor', { id, leader: Number(d.leader), note: d.note! })}
+                            on={(d) => run('account.monitor', { id, leader: Number(d.leader), note: d.note! }, undefined, undefined, { raise: true })}
                           >
                             <Field
                               label="Penanggung jawab"
@@ -711,8 +712,8 @@ function Team() {
                               submit={action}
                               on={(d) =>
                                 action === 'Aktifkan' || action === 'Tangguhkan'
-                                  ? run('account.active', { ids: [id], active: action === 'Aktifkan', note: d.note! })
-                                  : run('account.archive', { id, archived: action === 'Arsipkan', note: d.note! })
+                                  ? run('account.active', { ids: [id], active: action === 'Aktifkan', note: d.note! }, undefined, undefined, { raise: true })
+                                  : run('account.archive', { id, archived: action === 'Arsipkan', note: d.note! }, undefined, undefined, { raise: true })
                               }
                             >
                               <Field name="note" label="Alasan" />
@@ -968,7 +969,7 @@ function Ask({ contact }: { contact: string }) {
     <>
       <label>
         Pesan
-        <textarea value={text} onChange={(e) => write(e.target.value)} />
+        <textarea value={text} maxLength={1000} onChange={(e) => write(e.target.value)} />
       </label>
       <a className="btn" target="_blank" rel="noopener" href={whatsapp(phone, text)}>
         Buka WhatsApp
@@ -1057,7 +1058,7 @@ function AccountActions({ target }: { target: Account }) {
                     from: d.from!,
                     until: d.until!,
                     rights: (['login', 'orders', 'pos', 'invite', 'promo', 'team'] as const).filter((k) => d[k]),
-                  })
+                  }, undefined, undefined, { raise: true })
                 }
               >
                 <Field name="reason" label="Alasan" />

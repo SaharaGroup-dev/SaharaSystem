@@ -230,9 +230,9 @@ test('D32 · gulir halus hanya di web utama', async ({ page }) => {
   expect(seen.length, 'bergerak bertahap').toBeGreaterThan(8)
   expect(seen.every((y, i) => !i || y >= seen[i - 1]!)).toBe(true)
   expect(await taken()).toBe(true)
-  // Pilihan mengurangi gerakan mengembalikan gulir biasa.
+  // Pilihan mengurangi gerakan tetap satu bagian, hanya tanpa animasi.
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  expect(await taken()).toBe(false)
+  expect(await taken()).toBe(true)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/keranjang')
   expect(await taken()).toBe(false)
@@ -243,7 +243,7 @@ test('D32 · gulir halus hanya di web utama', async ({ page }) => {
   expect(await taken()).toBe(false)
 })
 
-test('D33 · satu gulir satu bagian, gulir cepat melewati beberapa bagian', async ({ page, isMobile }) => {
+test('D34 · satu gulir selalu satu bagian, sekencang apa pun', async ({ page, isMobile }) => {
   /** Bagian yang atasnya tepat di atas layar, setelah gulir benar-benar diam. */
   const rest = () =>
     page.evaluate(async () => {
@@ -276,6 +276,19 @@ test('D33 · satu gulir satu bagian, gulir cepat melewati beberapa bagian', asyn
     await touch('touchEnd')
     await expect.poll(rest).toBe(1)
     expect(await forward()).toBe(true)
+    // Sentilan keras tetap berhenti di bagian berikutnya, atau di ujung bagian yang lebih tinggi dari layar.
+    const target = () =>
+      page.evaluate(() => {
+        const parts = [...document.querySelectorAll<HTMLElement>('main > section')].map((e) => e.offsetTop)
+        const next = parts.find((y) => y > scrollY + 2)!
+        return Math.max(next, scrollY) - scrollY > innerHeight + 2 ? next - innerHeight : next
+      })
+    const stop = await target()
+    await touch('touchStart', 700)
+    for (let i = 1; i <= 5; i++) await touch('touchMove', 700 - i * 120)
+    await touch('touchEnd')
+    await rest()
+    expect(Math.abs((await page.evaluate(() => scrollY)) - stop)).toBeLessThan(3)
     return
   }
   /** Putaran roda dengan jeda pasti, supaya hasilnya tidak bergantung pada kecepatan komputer. */
@@ -299,13 +312,15 @@ test('D33 · satu gulir satu bagian, gulir cepat melewati beberapa bagian', asyn
   // Satu sentilan jari sering berisi beberapa klik roda. Itu tetap satu bagian.
   await roll(4, 40)
   expect(await rest()).toBe(2)
-  // Putaran cepat dan panjang melewati beberapa bagian, lalu tetap berhenti rapi.
+  // Putaran cepat dan panjang juga tidak melompati bagian, walau berlanjut setelah halaman sampai.
   await roll(20, 20)
-  expect(await rest()).toBeGreaterThan(4)
+  expect(await rest()).toBe(3)
+  await roll(50, 50, 300)
+  expect(await rest()).toBe(4)
   expect(await forward()).toBe(true)
   await roll(1, 0, -100)
   const back = await rest()
-  expect(back).toBeGreaterThan(2)
+  expect(back).toBe(3)
   // Arah baru langsung dituruti walau halaman masih bergerak.
   await roll(1, 200)
   await roll(1, 0, -100)
@@ -318,6 +333,38 @@ test('D33 · satu gulir satu bagian, gulir cepat melewati beberapa bagian', asyn
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
   await rest()
   await expect(page.locator('footer').getByRole('button', { name: 'Daftar sebagai mitra' })).toBeInViewport()
+})
+test('D34 · tombol kembali ke atas muncul setelah pembuka dan tidak menutupi kaki halaman', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('h1')).toBeVisible()
+  const up = page.getByRole('link', { name: 'Kembali ke atas' })
+  await expect(up).toBeHidden()
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await expect(up).toBeVisible()
+  await expect
+    .poll(async () => {
+      const a = (await up.boundingBox())!,
+        links = await page.locator('.ar-foot').locator('a, button').all()
+      for (const x of links) {
+        const b = (await x.boundingBox())!
+        if (a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height) return false
+      }
+      return true
+    })
+    .toBe(true)
+  await up.click()
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await expect(up).toBeHidden()
+})
+test('D34 · Daftar sebagai mitra tetap ada saat masuk sebagai Admin', async ({ page }) => {
+  await page.goto('/login')
+  await signIn(page, 'demo0@example.invalid')
+  await expect(page).toHaveURL('/app/home')
+  await page.goto('/')
+  await expect(page.locator('header.ar-nav').getByRole('button', { name: 'Buka dashboard' })).toBeVisible()
+  await page.locator('footer').getByRole('button', { name: 'Daftar sebagai mitra' }).click()
+  await expect(page).toHaveURL('/daftar-mitra')
+  await expect(page.getByLabel('Nama lengkap')).toBeVisible()
 })
 
 test('D33 · kepala web utama tetap terlihat setelah digulir', async ({ page }) => {

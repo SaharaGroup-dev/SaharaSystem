@@ -67,6 +67,40 @@ test('tanpa akun · katalog terbuka, sisanya tertutup', async () => {
   assert.equal(page.status, 200)
   for (const h of ['content-security-policy', 'x-content-type-options', 'x-robots-tag']) assert(page.headers.get(h), h)
 })
+test('D34 · setiap alamat pribadi menolak tamu, dan alamat Admin menolak role lain', async () => {
+  const guest = w.browser()
+  const closed = [
+    ['GET', 'surat'], ['POST', 'surat', { id: 1 }], ['GET', 'auth/keamanan'], ['POST', 'auth/ganti', { lama: 'x', sandi: 'SandiBaru12345' }],
+    ['POST', 'auth/salin-tautan', { id: 3 }], ['POST', 'data', {}], ['POST', 'perintah', { nama: 'profile.hide', isi: { hide: true } }],
+    ['GET', 'renungan/semua'], ['POST', 'renungan/semua', { id: 1, tampil: true }], ['POST', 'segel', { order: 1101, kind: 'invoice' }],
+    ['POST', 'segel/periksa', { token: 'x' }], ['GET', 'segel/kunci'], ['POST', 'segel/kunci', { kid: 1, aksi: 'rotate' }],
+    ['POST', 'segel/gambar', { dokumen: 'x', sidik: 'y' }],
+  ]
+  const ask = (b, method, path, body) =>
+    b.raw('/api/v1/' + path, { method, ...(body && { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }) })
+  for (const [method, path, body] of closed) assert.equal((await ask(guest, method, path, body)).status, 401, method + ' ' + path)
+  assert.equal((await ask(guest, 'POST', 'berkas', {})).status, 401)
+  assert.equal((await ask(guest, 'GET', 'cron')).status, 404)
+  const central = closed.filter(([, path]) => ['surat', 'auth/salin-tautan', 'renungan/semua'].includes(path))
+  for (const name of ['cabang', 'leader', 'agen', 'agenmandiri', 'supplier', 'pelanggan'])
+    for (const [method, path, body] of central) {
+      const { status } = await ask(who[name], method, path, body)
+      assert(status >= 400 && status < 500, name + ' ' + method + ' ' + path + ' ' + status)
+    }
+})
+test('D34 · berkas hanya terbuka untuk pengunggah dan pihak pada datanya', async () => {
+  const path = await who.pelanggan.upload(await photo())
+  assert.equal((await who.pelanggan.raw(path)).status, 200)
+  for (const name of ['cabang', 'leader', 'agen', 'agenmandiri', 'supplier', 'admin']) assert.equal((await who[name].raw(path)).status, 404, name)
+  assert((await w.browser().raw(path)).status >= 401)
+  // Setelah menjadi bukti bayar, penjualnya boleh membuka. Pihak lain tetap tidak.
+  const id = await order(who.pelanggan)
+  await who.admin.refresh?.()
+  await who.admin.run('order.act', { id, action: 'Terbitkan invoice', data: {} })
+  await who.pelanggan.run('order.act', { id, action: 'Kirim bukti', data: { file: path, amount: '1000' } })
+  assert.equal((await who.admin.raw(path)).status, 200)
+  for (const name of ['cabang', 'leader', 'agen', 'agenmandiri', 'supplier']) assert.equal((await who[name].raw(path)).status, 404, name)
+})
 test('perintah · Admin saja, tanpa membocorkan galat dalam', async () => {
   for (const name of ['cabang', 'leader', 'agen', 'agenmandiri', 'supplier', 'pelanggan']) {
     await rejects(() => who[name].run('account.archive', { id: 3, archived: true, note: 'coba saja' }), 400, /ditolak|Hanya Admin/)
@@ -198,6 +232,63 @@ test('pelanggan mendaftar dan lupa sandi tanpa membocorkan akun yang ada', async
   const letters = await w.sql("SELECT payload FROM outbox")
   assert(letters.length && letters.every((x) => !JSON.stringify(x.payload).includes('/reset')), 'isi surat harus tersegel')
 })
+test('D34 · daftar dengan data yang sudah dipakai: layar sama, pemilik email diberi tahu', async () => {
+  // Surat ditahan supaya isinya bisa dibaca sebelum terkirim.
+  const hold = () => w.sql("UPDATE outbox SET next_at=next_at+INTERVAL 1 DAY WHERE status='PENDING'")
+  const guest = w.browser(),
+    seen = async (path, data) => {
+      const before = (await w.sql('SELECT COALESCE(MAX(id),0) n FROM outbox'))[0].n
+      assert.deepEqual(await guest.call(path, { name: 'Orang Lain', phone: '081355550099', email: 'x@surat.id', setuju: true, ...data }), { ok: true })
+      await hold()
+      return w.sql('SELECT id FROM outbox WHERE id>?', [before])
+    }
+  assert.equal((await seen('auth/daftar', { email: 'agen@example.com' })).length, 1, 'email terdaftar mendapat surat')
+  assert.equal((await seen('auth/daftar', { phone: '081200000004' })).length, 1, 'nomor HP terpakai mendapat surat')
+  assert.equal((await seen('public/mitra', { city: 'Solo', email: 'pelanggan@example.com' })).length, 1, 'pelanggan yang ingin jadi mitra mendapat surat')
+  for (let i = 0; i < 2; i++) await seen('auth/daftar', { email: 'agen@example.com' })
+  await rejects(() => guest.call('auth/daftar', { name: 'A', phone: '081355550099', email: 'agen@example.com', setuju: true }), 429)
+})
+test('D34 · email gagal terlihat oleh Admin saja dan bisa dikirim ulang', async () => {
+  const { admin } = who
+  await admin.load()
+  await admin.run('account.link', { id: 2 })
+  const [{ id }] = await w.sql('SELECT MAX(id) id FROM outbox')
+  const { seal } = w.load('server/crypto.js')
+  const broken = (path) =>
+    w.sql("UPDATE outbox SET status='FAILED',attempts=8,locked_until=NULL,payload=? WHERE id=?", [
+      JSON.stringify({ surat: seal(JSON.stringify({ to: 'leader@example.com', subject: 'Atur ulang', text: 'Halo', action: { label: 'x', path } }), 'surat') }), id,
+    ])
+  await new Promise((done) => setTimeout(done, 400))
+  await broken('/reset#' + 'a'.repeat(43))
+  for (const name of ['cabang', 'agen', 'pelanggan']) {
+    await rejects(() => who[name].call('surat'), 400, /Admin/)
+    await rejects(() => who[name].call('surat', { id: Number(id) }), 400, /Admin/)
+  }
+  await rejects(() => w.browser().call('surat'), 401)
+  const { gagal } = await admin.call('surat')
+  assert.deepEqual(gagal.map((x) => [x.id, x.kepada]), [[Number(id), 'leader@example.com']])
+  assert(!JSON.stringify(gagal).includes('/reset'), 'tautan rahasia tidak ikut keluar')
+  assert.deepEqual(await admin.call('surat', { id: Number(id) }), { terkirim: true })
+  const [old] = await w.sql('SELECT status FROM outbox WHERE id=?', [id])
+  assert.equal(old.status, 'REPLACED')
+  assert.equal((await w.sql('SELECT COUNT(*) n FROM outbox WHERE id>?', [id]))[0].n, 1, 'satu surat baru dengan tautan baru')
+  await rejects(() => admin.call('surat', { id: Number(id) }), 404)
+  assert.deepEqual((await admin.call('surat')).gagal, [])
+})
+test('D34 · biaya dan tagihan salah dibatalkan, tersimpan setelah server memuat ulang', async () => {
+  const { admin } = who
+  await admin.load()
+  await admin.run('expense.add', { note: 'Listrik salah ketik', amount: 9_000_000n, from: 'Bank' })
+  const x = admin.state.expenses[0]
+  await rejects(() => admin.run('expense.void', { time: x.time, note: 'a' }), 400, /alasan/i)
+  await rejects(() => who.cabang.run('expense.void', { time: x.time, note: 'bukan milik saya' }), 400)
+  await admin.run('expense.void', { time: x.time, note: 'Salah ketik nominal' })
+  await rejects(() => admin.run('expense.void', { time: x.time, note: 'Salah ketik nominal' }), 400, /sudah dibatalkan/)
+  w.load('server/store.js').forget()
+  await admin.login('admin')
+  assert.equal(admin.state.expenses.find((e) => e.time === x.time).void.reason, 'Salah ketik nominal')
+  assert.match(w.run('dist/reconcile.js'), /Semua cocok/)
+})
 test('akun yang diblokir langsung kehilangan sesinya', async () => {
   const b = await w.browser().login('agenmandiri')
   await who.admin.load()
@@ -249,4 +340,20 @@ test('kutipan hanya tampil setelah disetujui Admin', async () => {
   const shown = await agent.call('renungan')
   assert.equal(shown.length, all.length - 1)
   assert(!shown.some((x) => x.rujukan === all[0].rujukan))
+})
+// Terakhir, karena kata sandi Admin berganti.
+test('D34 · Admin yang kehilangan akses dipulihkan dari server', async () => {
+  const old = who.admin
+  await rejects(async () => { try { w.run('dist/pulihkan.js', ['agen@example.com']) } catch (e) { throw Object.assign(e, { status: 1 }) } }, 1, /dipakai akun lain/)
+  const said = w.run('dist/pulihkan.js', ['admin.baru@example.com']),
+    value = /reset#([\w-]{43})/.exec(said)[1]
+  await rejects(() => old.load(), 401)
+  const b = w.browser()
+  await b.call('auth/sandi', { token: value, sandi: 'kebun teh pagi berkabut' })
+  await b.load()
+  assert.equal(b.id, 0)
+  assert.equal(b.a.email, 'admin.baru@example.com')
+  assert(b.state.audit.some((x) => x.action === 'Pulihkan akses Admin'))
+  await rejects(() => w.browser().login('admin'), 401)
+  await who.admin.login('admin', 'kebun teh pagi berkabut')
 })

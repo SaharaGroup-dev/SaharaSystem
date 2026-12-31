@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { MenuGrid } from './admin'
+import { MailIssues } from './mail-issues'
 import { ask } from './server'
 import { financials, sale } from '@ara/core/finance'
 import { Trends } from './directory'
@@ -165,6 +166,7 @@ export function Home() {
             ))}
         </div>
       </section>
+      {!r && <MailIssues />}
       <MenuGrid />
       {!r ? (
         <>
@@ -279,7 +281,7 @@ export function Latest({ full = false }: { full?: boolean }) {
       })),
     ...s.expenses
       .filter((e) => e.owner === a.id && permittedPage(a, 'finance'))
-      .map((e) => ({ name: 'Pengeluaran · ' + e.note, at: e.time, to: 'finance' })),
+      .map((e) => ({ name: 'Pengeluaran · ' + e.note + (e.void ? ' (dibatalkan)' : ''), at: e.time, to: 'finance' })),
     ...s.purchases.flatMap((o) =>
       permittedPage(a, 'podetail')
         ? (o.history ?? []).map((h) => ({

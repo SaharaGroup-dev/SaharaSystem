@@ -35,11 +35,10 @@ function MoveSheet({ item, kind }: { item: number; kind: 'Masuk' | 'Keluar' }) {
     <Form
       submit={kind === 'Masuk' ? 'Tambah ke stok' : 'Keluarkan dari stok'}
       on={(d) => {
-        const qty = integer(d.qty),
-          raise = { raise: true }
+        const qty = integer(d.qty)
         return kind === 'Masuk'
-          ? run('stock.in', { product: item, origin: d.origin!, qty, cost: rupiah(d.cost), note: d.note! }, 'Stok bertambah.', undefined, raise)
-          : run('stock.out', { product: item, reason: d.reason!, qty, note: d.note! }, 'Stok berkurang.', undefined, raise)
+          ? run('stock.in', { product: item, origin: d.origin!, qty, cost: rupiah(d.cost), note: d.note! }, 'Stok bertambah.', undefined, { raise: true })
+          : run('stock.out', { product: item, reason: d.reason!, qty, note: d.note! }, 'Stok berkurang.', undefined, { raise: true })
       }}
     >
       <Row

@@ -17,7 +17,7 @@ const lists = [...front, ...back] as const
 export type ListKind = (typeof lists)[number]
 export type Kind = ListKind | (typeof maps)[number] | 'settings'
 /** Entri ini tidak pernah berubah setelah ditulis, jadi tidak perlu dibandingkan lagi. */
-const fixed = new Set<string>(['moves', 'holds', 'audit', 'expenses', 'closings'])
+const fixed = new Set<string>(['moves', 'holds', 'audit', 'closings'])
 
 const refs: Partial<Record<ListKind, (x: never) => string>> = {
   promos: (x: { code: string }) => x.code,

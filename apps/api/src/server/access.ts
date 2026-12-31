@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express'
 import {
   acceptLink,
+  applyPartner,
   identify,
   linkOwner,
   passwordChanged,
@@ -8,13 +9,14 @@ import {
   register,
   startRecovery,
 } from '@ara/core/access'
+import { log } from '@ara/core/audit'
 import { execute } from '@ara/core/commands'
-import { blocked, type Account, type State } from '@ara/core/domain'
+import { blocked, ensure, issueLink, normalizedPhone, validEmail, type Account, type State } from '@ara/core/domain'
 import { environment, secure } from './config'
 import { digest, hashPassword, token, verifyPassword } from './crypto'
 import { query, type Link, type Row } from './db'
 import { limit, release } from './limits'
-import { deliver, later, mailReady, queue } from './mail'
+import { deliver, later, mailReady, queue, undelivered, withdraw } from './mail'
 import { problem } from './problem'
 import { change, onChange, read, type Change } from './store'
 
@@ -218,10 +220,40 @@ export async function forgot(request: Request, identifier: string) {
 }
 /** Tanpa SMTP, lingkungan uji menyerahkan tautannya langsung supaya alurnya tetap bisa dicoba. */
 const handOver = () => environment() === 'uji' && !mailReady()
-export async function signUp(request: Request, fields: { name: string; phone: string; email: string }) {
+type Applicant = { name: string; phone: string; email: string }
+/** Layar menjawab sama untuk semua orang. Pemilik email yang diberi tahu bahwa datanya sudah dipakai. */
+async function occupied(s: State, tx: Link, fields: Applicant, partner = false) {
+  const email = fields.email.trim().toLowerCase(),
+    phone = normalizedPhone(fields.phone),
+    x = s.accounts.find((y) => y.email.toLowerCase() === email)
+  if (!x && !s.accounts.some((y) => normalizedPhone(y.phone) === phone)) return
+  if (x?.verified === false && x.active && !x.archived) return void issueLink(s, x, 'Aktivasi')
+  await queue(tx, {
+    to: x?.email ?? email,
+    subject: 'Pendaftaran ARASS & Co',
+    text:
+      `Halo ${(x?.name ?? fields.name).trim()},\n` +
+      (x ? 'Email ini sudah punya akun ARASS & Co, jadi akun baru tidak dibuat.' : 'Akun baru belum bisa dibuat karena email atau nomor HP yang diisi sudah dipakai.') +
+      (partner
+        ? ' Untuk menjadi mitra dengan data yang sama, hubungi Customer Service kami.'
+        : ' Masuk dengan akun yang sudah ada, atau pilih Lupa kata sandi bila tidak ingat sandinya.') +
+      ' Abaikan pesan ini bila bukan Anda yang mendaftar.',
+    action: { label: 'Masuk', path: '/login' },
+  })
+}
+export async function apply(fields: Parameters<typeof applyPartner>[1]) {
+  await limit('mitra/' + fields.email.trim().toLowerCase(), 3, hour)
+  await change(async (s, tx) => {
+    if (applyPartner(s, fields) === undefined) await occupied(s, tx, fields, true)
+  })
+  flush()
+}
+export async function signUp(request: Request, fields: Applicant) {
   await limit('daftar-ip/' + address(request), 10, hour)
+  await limit('daftar/' + fields.email.trim().toLowerCase(), 3, hour)
   const path = await change(async (s, tx) => {
     const x = register(s, fields)
+    if (!x) await occupied(s, tx, fields)
     return () => (x ? issued.get(tx)?.get(x.id) : undefined)
   }).then((f) => f())
   flush()
@@ -235,5 +267,51 @@ export async function copyLink(who: Session, id: number) {
     return () => issued.get(tx)?.get(id)
   })
   return path()
+}
+/* Surat yang tidak sampai */
+const admin = (s: State, who: Session) => ensure(owner(s, who).role === 0, 'Hanya Admin Pusat.')
+export async function lostMail(who: Session) {
+  await read((s) => admin(s, who))
+  return { siap: mailReady() || !process.env.VERCEL, gagal: await undelivered() }
+}
+/** Tautan lama bisa sudah kedaluwarsa, jadi surat berisi tautan akses diganti dengan tautan baru. */
+export async function resend(who: Session, id: number) {
+  const sent = await change(async (s, tx) => {
+    admin(s, who)
+    const letter = await withdraw(tx, id)
+    if (!letter) throw problem(404, 'Surat ini sudah terkirim atau sudah diganti.')
+    if (!letter.action?.path.startsWith(pathOf(''))) {
+      await queue(tx, letter)
+      return true
+    }
+    // Akun yang sudah aktif, dinonaktifkan, atau berganti email tidak perlu surat lama ini lagi.
+    const x = s.accounts.find((y) => y.email === letter.to)
+    if (!x?.active || x.archived || (!x.link && x.verified !== false)) return false
+    if (x.role) execute(s, who.id, 'account.link', { id: x.id })
+    else issueLink(s, x, 'Pemulihan')
+    return true
+  })
+  flush()
+  return sent
+}
+/** Hanya dari komputer yang memegang akses database. Dipakai bila Admin kehilangan email dan kata sandinya. */
+export async function rescueAdmin(email: string) {
+  const next = email.trim().toLowerCase()
+  return (
+    await change((s, tx) => {
+      const x = s.accounts.find((y) => y.role === 0)
+      ensure(x, 'Akun Admin tidak ditemukan.')
+      ensure(!next || validEmail(next), 'Periksa alamat email.')
+      ensure(!s.accounts.some((y) => y.id !== x.id && y.email.toLowerCase() === next), 'Email ini dipakai akun lain.')
+      const before = x.email
+      if (next) x.email = next
+      x.epoch++
+      x.active = true
+      x.pendingRecovery = undefined
+      issueLink(s, x, 'Pemulihan')
+      log(s, x, 'Pulihkan akses Admin', x.name, { before, after: x.email, reason: 'Dijalankan dari server' })
+      return () => issued.get(tx)?.get(x.id)
+    })
+  )()
 }
 export { flush }

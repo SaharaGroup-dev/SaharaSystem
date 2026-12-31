@@ -229,7 +229,7 @@ export function Branches() {
                     'Alih pengelolaan',
                     <Form
                       submit={k.active ? 'Kelola sementara' : 'Kembalikan penugasan'}
-                      on={(d) => run('branch.toggle', { id: k.id, active: !k.active, note: d.note! })}
+                      on={(d) => run('branch.toggle', { id: k.id, active: !k.active, note: d.note! }, undefined, undefined, { raise: true })}
                     >
                       <p>
                         Rekening, barang dan dokumen lama tetap pada pemiliknya. Akses Kepala Cabang
@@ -251,7 +251,7 @@ export function Branches() {
                     'Tunjuk Kepala Cabang',
                     <Form
                       submit="Tetapkan pengganti"
-                      on={(d) => run('branch.appoint', { former: k.id, head: Number(d.head), note: d.note! })}
+                      on={(d) => run('branch.appoint', { former: k.id, head: Number(d.head), note: d.note! }, undefined, undefined, { raise: true })}
                     >
                       <Field
                         name="head"
@@ -330,7 +330,8 @@ export function Directory({ members }: { members: Account[] }) {
     [branch, setBranch] = useFilter('branch'),
     [savedRole, choose] = useFilter('role'),
     [status, narrow] = useFilter('status'),
-    [mode, toggle] = useFilter('mode'),
+    // Semua Mitra dibuka sebagai hierarki. Halaman per peran dan Tim Saya tetap daftar.
+    [mode, toggle] = useFilter('layout', !a.role && !legacy ? 'tree' : ''),
     [period, when] = useFilter('since')
   const [selection, select] = useState<number[]>([])
   const [group, view] = useFilter('team-tab', '0')
@@ -391,7 +392,7 @@ export function Directory({ members }: { members: Account[] }) {
         submit="Terapkan"
         on={async (d) => {
           ensure(list.length, 'Pilih akun lebih dulu.')
-          if (await run('account.active', { ids: list.map((x) => x.id), active, note: d.note! })) select([])
+          if (await run('account.active', { ids: list.map((x) => x.id), active, note: d.note! }, undefined, undefined, { raise: true })) select([])
         }}
       >
         <p>
@@ -474,14 +475,16 @@ export function Directory({ members }: { members: Account[] }) {
       return (
         <div className="member-select" key={x.id}>
           {batch && !x.archived && (
-            <input
-              type="checkbox"
-              aria-label={'Pilih ' + x.name}
-              checked={selection.includes(x.id)}
-              onChange={(e) =>
-                select(e.target.checked ? [...selection, x.id] : selection.filter((n) => n !== x.id))
-              }
-            />
+            <label className="pick">
+              <input
+                type="checkbox"
+                aria-label={'Pilih ' + x.name}
+                checked={selection.includes(x.id)}
+                onChange={(e) =>
+                  select(e.target.checked ? [...selection, x.id] : selection.filter((n) => n !== x.id))
+                }
+              />
+            </label>
           )}
           <Row
             name={x.name}
@@ -774,7 +777,8 @@ export function Trends({ directory = false, report = false }: { directory?: bool
   const [query, search] = useFilter('branch-name')
   const [view, change] = useFilter('branch-view', 'list')
   const [key, choose] = useFilter('metric', '0'),
-    [range, pick] = useFilter('period', '0'),
+    // Di awal bulan, "Bulan ini" baru berisi satu dua titik dan belum bisa dibaca sebagai tren.
+    [range, pick] = useFilter('period', Number(day().slice(8)) < 7 ? '1' : '0'),
     [selected, select] = useFilter('branches'),
     { show, s, a, close, go } = useScreen()
   const metric = key === '1' ? 1 : 0,
@@ -1027,8 +1031,8 @@ export function Trends({ directory = false, report = false }: { directory?: bool
           </div>
           <small className="spread">
             <span>{dates[0]}</span>
-            {dates[Math.floor(data.length / 2)]}
-            <span>{dates.at(-1)}</span>
+            {dates.length > 2 && dates[Math.floor(data.length / 2)]}
+            {dates.length > 1 && <span>{dates.at(-1)}</span>}
           </small>
           {(report || directory) && (
             <details>

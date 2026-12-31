@@ -163,7 +163,7 @@ export function installStage(root: HTMLElement, photos: Record<Scent, string>, n
   sight.observe(canvas)
   sight.observe(veil)
 
-  let grabbed: number | undefined
+  let grabbed: { x: number; y: number } | undefined
   hero.addEventListener(
     'pointermove',
     (e) => {
@@ -171,14 +171,15 @@ export function installStage(root: HTMLElement, photos: Record<Scent, string>, n
     },
     options,
   )
-  stage.addEventListener('pointerdown', (e) => (grabbed = e.clientX), options)
+  stage.addEventListener('pointerdown', (e) => (grabbed = { x: e.clientX, y: e.clientY }), options)
   window.addEventListener(
     'pointerup',
     (e) => {
       if (grabbed === undefined) return
-      const moved = e.clientX - grabbed
+      const moved = e.clientX - grabbed.x,
+        down = e.clientY - grabbed.y
       grabbed = undefined
-      if (Math.abs(moved) <= 40) return
+      if (Math.abs(moved) <= 40 || Math.abs(moved) < Math.abs(down)) return
       hold()
       next(moved < 0 ? 1 : -1)
     },

@@ -1,6 +1,6 @@
 import { Controller, Get, HttpCode, Param, Post, Query, Req, Res } from '@nestjs/common'
 import type { Request, Response } from 'express'
-import { applyPartner, askHelp } from '@ara/core/access'
+import { askHelp } from '@ara/core/access'
 import { decode, encode } from '@ara/core/codec'
 import { ensure } from '@ara/core/domain'
 import { storefront } from '@ara/core/view'
@@ -63,7 +63,7 @@ export class ApiController {
       name: text(d, 'name', 120), phone: text(d, 'phone', 30), email: text(d, 'email', 190), city: text(d, 'city', 120),
       referral: text(d, 'referral', 30, true), note: text(d, 'note', 1000, true),
     }
-    await change((s) => applyPartner(s, fields))
+    await access.apply(fields)
     return { ok: true }
   }
 
@@ -133,6 +133,17 @@ export class ApiController {
     const id = body(request).id
     ensure(Number.isSafeInteger(id), 'Akun tidak ditemukan.')
     return { tautan: await access.copyLink(await signedIn(request), id as number) }
+  }
+  @Get('surat')
+  async mail(@Req() request: Request) {
+    return access.lostMail(await signedIn(request))
+  }
+  @Post('surat')
+  @HttpCode(200)
+  async resend(@Req() request: Request) {
+    const id = body(request).id
+    ensure(Number.isSafeInteger(id), 'Surat tidak ditemukan.')
+    return { terkirim: await access.resend(await signedIn(request), id as number) }
   }
   @Get('auth/google')
   async google(@Req() request: Request, @Res() response: Response, @Query('tujuan') next: unknown, @Query('taut') bind: unknown) {

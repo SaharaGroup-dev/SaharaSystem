@@ -40,7 +40,7 @@ function Placement({ member: x }: { member: Account }) {
         run(
           'account.placement',
           { id: x.id, epoch: x.epoch, role: x.role, title: current.title, impact: current.impact, reason: d.reason! },
-          'Penempatan diperbarui.',
+          'Penempatan diperbarui.', undefined, { raise: true },
         )
       }
     >

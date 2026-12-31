@@ -4,7 +4,7 @@ import { available, currency, day, ensure, fmt, integer, rupiah, type PO } from 
 import { PurchaseLetter } from './documents'
 import { Notice } from './readiness'
 import { isLow, toLimit } from '@ara/core/stock'
-import { matchPO, needsReason, poLines, purchaseStatus } from '@ara/core/purchasing'
+import { activeBills, matchPO, needsReason, poLines, purchaseStatus } from '@ara/core/purchasing'
 import { Empty, Field, FilePreview, Filter, Form, Icon, Print, Row, Quantity, useFilter, useScreen } from './ui'
 import './catalog.css'
 import './ordering.css'
@@ -15,7 +15,7 @@ export function ContactForm({ id }: { id: number }) {
   return (
     <Form
       submit="Simpan kontak"
-      on={(d) => run('supplier.phone', { id, phone: d.phone })}
+      on={(d) => run('supplier.phone', { id, phone: d.phone }, undefined, undefined, { raise: true })}
     >
       <Field label="Nomor WhatsApp" name="phone" value={vendor.phone} optional inputMode="tel" />
     </Form>
@@ -288,7 +288,7 @@ function Match({ po }: { po: PO }) {
       ).map(([name, value]) => (
         <div key={name}>
           <dt>{name}</dt>
-          <dd>{name === 'Ditagih' && !po.bills?.length ? 'Belum ada' : currency(value)}</dd>
+          <dd>{name === 'Ditagih' && !activeBills(po).length ? 'Belum ada' : currency(value)}</dd>
         </div>
       ))}
     </dl>
@@ -333,12 +333,33 @@ export function PurchasePage() {
         <Field label="Alasan atau referensi" name="note" />
       </Form>,
     )
+  const bill = (x: NonNullable<PO['bills']>[number]) =>
+    show(
+      'Tagihan ' + x.number,
+      <>
+        <Row name="Nilai tagihan" sub={dateText(x.date)} side={currency(x.amount)} />
+        <FilePreview src={x.file} />
+        {x.void ? (
+          <Row name="Dibatalkan" sub={x.void.reason} side={fmt(x.void.at)} />
+        ) : (
+          <Form
+            submit="Batalkan tagihan"
+            draftScope={'batal-tagihan-' + x.number}
+            on={(d) =>
+              run('po.bill.void', { id, number: x.number, note: d.note! }, 'Tagihan dibatalkan.', undefined, { raise: true })
+            }
+          >
+            <Field name="note" label="Alasan pembatalan" placeholder="Minimal 5 karakter" />
+          </Form>
+        )}
+      </>,
+    )
   const acts: Record<string, () => void> = {}
   if (central) {
     if (!po.closed) acts['Terima barang'] = () => show('Terima barang', <Receive po={po} />)
     if (po.refund > 0n)
       acts['Terima refund'] = () => finish('Terima refund')
-    if (m.gap < 0n || !po.bills?.length)
+    if (m.gap < 0n || !activeBills(po).length)
       acts['Catat tagihan'] = () =>
         show(
           'Catat tagihan',
@@ -380,7 +401,7 @@ export function PurchasePage() {
       : po.refund > 0n
         ? 'Supplier perlu mengembalikan ' + currency(po.refund) + '.'
         : m.open > 0n
-          ? po.bills?.length
+          ? activeBills(po).length
             ? 'Bayar sisa ' + currency(m.open) + '.'
             : 'Catat tagihan dari ' + vendor.name + '.'
           : 'Pesanan selesai dan lunas.'
@@ -434,7 +455,7 @@ export function PurchasePage() {
       })}
       <Match po={po} />
       {po.refund > 0n && <Row name="Refund tertunda" side={currency(po.refund)} />}
-      {central && !!po.bills?.length && m.gap !== 0n && (
+      {central && !!activeBills(po).length && m.gap !== 0n && (
         <Notice>
           Tagihan {m.gap > 0n ? 'lebih' : 'kurang'} {currency(m.gap < 0n ? -m.gap : m.gap)} dari barang yang
           diterima.
@@ -485,8 +506,15 @@ export function PurchasePage() {
           on={x.proof ? () => show('Bukti transfer', <FilePreview src={x.proof} />) : undefined}
         />
       ))}
-      {po.bills?.map((x) => (
-        <Row key={x.number} icon="FileText" name={'Tagihan ' + x.number} sub={dateText(x.date)} side={currency(x.amount)} />
+      {po.bills?.map((x, i) => (
+        <Row
+          key={i}
+          icon="FileText"
+          name={'Tagihan ' + x.number}
+          sub={dateText(x.date) + (x.void ? ' · Dibatalkan' : '')}
+          side={x.void ? <s>{currency(x.amount)}</s> : currency(x.amount)}
+          on={central ? () => bill(x) : undefined}
+        />
       ))}
       {po.damages?.map((x, i) => (
         <Row
@@ -513,7 +541,7 @@ export function PurchasePage() {
           ))}
           <Form
             submit="Catat evaluasi"
-            on={(d) => run('po.review', { id, reason: d.reason!, note: d.note! }, 'Evaluasi dicatat.')}
+            on={(d) => run('po.review', { id, reason: d.reason!, note: d.note! }, 'Evaluasi dicatat.', undefined, { raise: true })}
           >
             <Field
               name="reason"

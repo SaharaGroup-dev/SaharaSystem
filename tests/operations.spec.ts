@@ -29,9 +29,9 @@ test('D26 · merchant hingga pembayaran QRIS', async ({ page }) => {
 })
 test('D26 · navigasi jaringan', async ({ page }) => {
   await buka(page, 0, 'members?tab=4')
-  if (test.info().project.name === 'hp') await page.getByLabel('Tampilan mitra').selectOption('tree')
-  else await page.getByRole('button', { name: 'Hierarki' }).click()
-  await page.locator('.org-branches button,.org-unit').filter({ hasText: 'Solo' }).first().click()
+  if (test.info().project.name === 'hp')
+    await page.getByRole('group', { name: 'Cabang' }).getByRole('button', { name: /Solo/ }).click()
+  else await page.locator('.org-branches button').filter({ hasText: 'Solo' }).first().click()
   await page.locator('.org-person').first().click()
   await page.getByText('Ubah jabatan / pindah').click()
   await expect(page.getByLabel('Alasan perubahan')).toBeVisible()
@@ -73,20 +73,14 @@ test('D26 · pemindahan agen, tampilan HP dan bagan gelap', async ({ page }) => 
     localStorage.saharaNight = '1'
   })
   await buka(page, 0, 'members?tab=4')
-  if (test.info().project.name === 'desktop') {
-    await page.getByRole('button', { name: 'Hierarki' }).click()
+  const strip = page.getByRole('group', { name: 'Cabang' })
+  const phone = test.info().project.name === 'hp'
+  if (phone) await strip.getByRole('button', { name: /Solo/ }).click()
+  else {
     await page.getByRole('button', { name: 'Bagan', exact: true }).click()
-  } else {
-    await page.getByLabel('Tampilan mitra').selectOption('tree')
-  }
-  const branch = page.locator('.org-branches button,.org-unit')
-  if (test.info().project.name === 'desktop')
     await page.locator('.org-unit').filter({ hasText: 'Solo' }).first().click()
-  else await branch.filter({ hasText: 'Solo' }).first().click()
+  }
   const agent = page.locator('.org-person').filter({ hasText: 'Dimas Putra' })
-  // D29: di HP daftar agen tertutup di bawah leadernya.
-  if (test.info().project.name === 'hp')
-    await page.locator('.org-agents').filter({ hasText: 'Dimas Putra' }).locator('summary').click()
   await expect(agent).toBeVisible()
   await agent.click()
   await page.getByText('Ubah jabatan / pindah').click()
@@ -94,8 +88,15 @@ test('D26 · pemindahan agen, tampilan HP dan bagan gelap', async ({ page }) => 
   await page.getByLabel('Alasan perubahan').fill('Permintaan pindah dari agen')
   await page.getByRole('button', { name: 'Simpan perubahan', exact: true }).click()
   await expect(agent).toHaveCount(0)
-  await page.getByText(/← Semua cabang/).click()
-  await page.getByLabel('Lingkup cabang').selectOption('Independen')
+  if (phone) {
+    // D34: cabang yang jauh di baris pilihan juga bisa dicari.
+    await page.getByRole('button', { name: 'Semua cabang' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /independen/i }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  } else {
+    await page.getByText(/← Semua cabang/).click()
+    await page.getByLabel('Lingkup cabang').selectOption('Independen')
+  }
   await expect(agent).toBeVisible()
   if (test.info().project.name === 'desktop') {
     await page.setViewportSize({ width: 390, height: 844 })

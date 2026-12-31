@@ -600,7 +600,7 @@ dialog {
     gap: 6px;
   }
   .d20 .module-stats dt {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 /* Komunikasi: daftar dan percakapan berada di dua panel sejajar. */
@@ -663,7 +663,6 @@ dialog {
   min-width: 0;
   width: 100%;
   font-size: 13px;
-  border: none;
   padding-inline: 12px;
   background-color: var(--bg);
   border-radius: 6px;
@@ -726,7 +725,7 @@ dialog {
   line-height: 1.45;
 }
 .d20 .chat-list .row time {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   align-self: flex-start;
 }
@@ -786,10 +785,10 @@ dialog {
 }
 .d20 .transcript .bubble small {
   display: inline;
-  font-size: 11px;
+  font-size: 12px;
 }
 .d20 .transcript .bubble .link {
-  font-size: 11px;
+  font-size: 12px;
   padding: 0 0 0 9px;
   min-height: 32px;
 }

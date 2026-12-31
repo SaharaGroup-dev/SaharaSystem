@@ -1,11 +1,14 @@
 import { log } from './audit.ts'
+import { closingOf } from './journal.ts'
 import {
   adjustSale,
   available,
   blocked,
   charge,
   currency,
+  day,
   ensure,
+  fmtTime,
   holdSale,
   integer,
   move,
@@ -114,6 +117,36 @@ export function reopenSale(s: State, a: Account, o: Order, mode: 'qris' | 'cart'
   o.shiftId = a.shifts?.find((x) => !x.report)?.id
   charge(s, o)
   o.notes.push('QR baru dibuat')
+}
+
+const hour = 3_600_000
+/** Harga sebelumnya hanya diterima selama satu hari, supaya tidak menjadi cara menjual dengan harga lama. */
+export const lateSale = (at: number | undefined) => !!at && Date.now() - at <= 24 * hour
+/** Nota offline memakai waktu jual, supaya laporan harian dan jurnalnya tidak bergeser ke hari pengiriman. */
+export function backdate(s: State, a: Account, o: Order, at: number | undefined) {
+  // Jam HP yang meleset jauh tidak dipercaya.
+  if (!at || at >= o.time || o.time - at > 7 * dayMs || closingOf(s, a.id, day(at).slice(0, 7))) return
+  const sent = o.time
+  o.time = at
+  if (o.paid) o.paid = at
+  if (o.shippedAt) o.shippedAt = at
+  if (o.received) o.received = at
+  for (const x of o.payments ?? []) x.at = at
+  if (o.paymentRecord) {
+    o.paymentRecord.paid = at
+    o.paymentRecord.issued = at
+  }
+  for (const m of s.moves) {
+    if (m.time < sent) break
+    if (m.ref === o.id && m.owner === a.id) m.time = at
+  }
+}
+/** Nota offline yang tidak bisa dikirim dihapus dari perangkat, jejaknya tetap ada di server. */
+export function dropSale(s: State, a: Account, d: { key: string; total: bigint; at: number; note: string }) {
+  const reason = d.note.trim()
+  ensure(reason.length >= 5, 'Tuliskan alasan minimal 5 karakter.')
+  ensure(!s.orders.some((o) => o.pos && o.seller === a.id && o.saleKey === d.key), 'Nota ini sudah tercatat di server. Tekan Coba kirim lagi.')
+  log(s, a, 'Hapus nota offline', 'Nota ' + fmtTime(d.at), { to: 'pos', before: currency(d.total), reason })
 }
 
 export type ReturnItem = { index: number; qty: number; damaged: boolean }

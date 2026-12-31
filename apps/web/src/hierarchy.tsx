@@ -3,7 +3,33 @@ import { branchNames } from '@ara/core/catalog'
 import { canMonitor, personas, type Account } from '@ara/core/domain'
 import { group, parent } from '@ara/core/placement'
 import { Marks, marks } from './member-panel'
-import { Face, Icon, useScreen, useFilter } from './ui'
+import { Chips, Empty, Face, Filter, Icon, Row, useScreen, useFilter } from './ui'
+
+const title = (g: string) => (g === 'Independen' ? 'Agen independen' : g)
+/** Daftar semua cabang di HP, dipakai saat deretannya terlalu panjang untuk digeser. */
+function BranchList({ groups, active, on }: { groups: [string, number][]; active: string; on: (g: string) => void }) {
+  const { close } = useScreen()
+  const [q, find] = useState('')
+  const found = groups.filter(([g]) => title(g).toLowerCase().includes(q.trim().toLowerCase()))
+  return (
+    <>
+      <Filter value={q} on={find} placeholder="Nama cabang" />
+      {found.map(([g, count]) => (
+        <Row
+          key={g}
+          name={title(g)}
+          side={count}
+          current={g === active}
+          on={() => {
+            close()
+            on(g)
+          }}
+        />
+      ))}
+      {!found.length && <Empty kind="search">Cabang tidak ditemukan.</Empty>}
+    </>
+  )
+}
 
 export function Hierarchy({
   members,
@@ -16,7 +42,7 @@ export function Hierarchy({
   current?: number
   select: (x: Account) => void
 }) {
-  const { s, a, go, compact: preview } = useScreen()
+  const { s, a, go, show, compact: preview } = useScreen()
   const compact = preview || window.matchMedia('(max-width:899px)').matches
   const [selected, pick] = useFilter(chart ? 'chart-scope' : 'network-scope')
   const [expanded, expand] = useState(!compact)
@@ -26,11 +52,9 @@ export function Hierarchy({
   )
   const active = groups.includes(selected)
     ? selected
-    : a.role
+    : a.role || (!chart && !selected)
       ? groups[0]
-      : !compact && !chart && !selected
-        ? scope.find((x) => x.role === 1)?.branch || groups[0]
-        : ''
+      : ''
   const rows = scope.filter((x) => group(x) === active)
   function node(x: Account) {
     const promoted = x.role === 2 && x.inviter !== undefined && s.accounts[x.inviter]?.role === 2
@@ -76,7 +100,7 @@ export function Hierarchy({
       )}
       {groups.map((g) => (
         <button className="row" aria-pressed={active === g} key={g} onClick={() => pick(g)}>
-          <span>{g === 'Independen' ? 'Agen independen' : g}</span>
+          <span>{title(g)}</span>
           <strong>{count(g)}</strong>
         </button>
       ))}
@@ -92,11 +116,40 @@ export function Hierarchy({
       ))}
     </select>
   )
+  // Di HP panel kiri menjadi satu baris cabang yang bisa digeser, isinya tetap tepat di bawahnya.
+  const strip = (
+    <div className="org-strip">
+      <Chips
+        label="Cabang"
+        items={[
+          { name: 'Semua', count: scope.length },
+          ...groups.map((g) => ({ name: title(g), count: count(g) })),
+        ]}
+        value={active ? title(active) : 'Semua'}
+        on={(name) => pick(groups.find((g) => title(g) === name) ?? '*')}
+      />
+      {groups.length > 5 && (
+        <button
+          className="square"
+          aria-label="Semua cabang"
+          onClick={() =>
+            show(
+              'Pilih cabang',
+              <BranchList groups={groups.map((g) => [g, count(g)])} active={active ?? ''} on={pick} />,
+            )
+          }
+        >
+          <Icon name="Search" size={19} />
+        </button>
+      )}
+    </div>
+  )
   return (
     <div className={'org-layout ' + (panels ? 'panels' : '') + (visual ? ' visual' : '')}>
       {panels && rail}
       <section>
-        {!a.role && !panels && (
+        {!a.role && compact && !!groups.length && strip}
+        {!a.role && !compact && chart && (
           <div className="org-switch">
             {!!active && (
               <button className="link" onClick={() => pick('*')}>
@@ -133,7 +186,7 @@ export function Hierarchy({
                 return (
                   <section key={g} className="network-branch">
                     <button className="org-unit" onClick={() => pick(g)}>
-                      <strong>{g === 'Independen' ? 'Agen independen' : g}</strong>
+                      <strong>{title(g)}</strong>
                       <small>
                         {leads.length} leader · {list.filter((m) => m.role >= 3).length} agen
                       </small>
@@ -162,7 +215,7 @@ export function Hierarchy({
           <>
             <div className="org-heading">
               <div>
-                <h3>{active === 'Independen' ? 'Agen independen' : active}</h3>
+                <h3>{title(active)}</h3>
                 <small>
                   {active !== 'Independen' && a.role !== 2 ? leaders.length + ' leader · ' : ''}
                   {rows.filter((x) => x.role >= 3).length} agen
@@ -184,7 +237,7 @@ export function Hierarchy({
                   <div key={x.id} className="org-team">
                     {node(x)}
                     {!!children.length &&
-                      (compact ? (
+                      (compact && rows.length > 12 ? (
                         <details className="org-agents">
                           <summary>Lihat {children.length} agen</summary>
                           <div className="org-children">{children.map(node)}</div>

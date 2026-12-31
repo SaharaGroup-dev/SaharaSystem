@@ -9,6 +9,7 @@ import {
   type Standing,
 } from '@ara/core/accounts'
 import { useMember } from './member-panel'
+import { MailIssues } from './mail-issues'
 import { memberTemplate, readRows, saveFile } from './spreadsheet'
 import { Card, Download, Empty, Face, Field, Filter, Form, Icon, Link, Row, useFilter, useScreen } from './ui'
 
@@ -179,6 +180,7 @@ export function Accounts() {
   return (
     <>
       {panel}
+      <MailIssues />
       <div className="list-head accounts-head">
         <div className="head-row">
           {search}

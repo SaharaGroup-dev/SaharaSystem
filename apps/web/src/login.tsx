@@ -310,10 +310,11 @@ function Forgot() {
 function Reset() {
   const { go, say } = useScreen()
   const token = useLocation().hash.slice(1)
-  const [owner, know] = useState<{ name: string; first: boolean } | 'putus' | null>()
+  const [owner, know] = useState<{ name: string; first: boolean } | 'putus' | null | undefined>(token ? undefined : null)
   useEffect(() => {
+    if (!token) return
     let alive = true
-    tell<{ name: string; first: boolean }>('auth/tautan', { token: token || '-' }).then(
+    tell<{ name: string; first: boolean }>('auth/tautan', { token }).then(
       (x) => alive && know(x),
       (e) => alive && know(e instanceof Refused ? null : 'putus'),
     )

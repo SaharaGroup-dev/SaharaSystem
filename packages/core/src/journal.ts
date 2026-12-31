@@ -284,11 +284,17 @@ export function ledger(s: State, owner: number): Entry[] {
   if (!owner)
     for (const p of s.purchases)
       supplied(p, (time, title, legs) => post(time, title + ' PO #' + p.id, 'podetail/' + p.id, legs))
-  for (const x of s.expenses.filter((e) => e.owner === owner))
+  for (const x of s.expenses.filter((e) => e.owner === owner)) {
+    const pocket: Ledger = x.from === 'Kas' ? 'kas' : 'bank'
     post(x.time, 'Biaya ' + x.note, 'finance?tab=1', [
       ['beban', x.amount],
-      [x.from === 'Kas' ? 'kas' : 'bank', -x.amount],
+      [pocket, -x.amount],
     ])
+    post(x.void?.at, 'Batalkan biaya ' + x.note, 'finance?tab=1', [
+      [pocket, x.amount],
+      ['beban', -x.amount],
+    ])
+  }
   for (const shift of s.accounts[owner]?.shifts ?? []) {
     // Retur dan void sudah dicatat dari notanya.
     for (const x of shift.entries.filter((e) => !/^(Void|Retur nota) #/.test(e.reason)))

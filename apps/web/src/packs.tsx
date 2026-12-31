@@ -62,6 +62,7 @@ function Compose() {
             <input
               name="title"
               required
+              maxLength={120}
               value={title}
               placeholder="Contoh, Paket mulai jualan"
               onChange={(e) => name(e.target.value)}

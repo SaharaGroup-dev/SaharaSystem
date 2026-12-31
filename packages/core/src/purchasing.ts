@@ -47,11 +47,12 @@ export function poDue(p: PO) {
     return n + l.cost * BigInt((p.closed ? l.got : l.qty) - got)
   }, receivedValue(p))
 }
+export const activeBills = (p: PO) => (p.bills ?? []).filter((b) => !b.void)
 /** Bandingkan pesanan, penerimaan, dan tagihan. `gap` positif berarti ditagih lebih dari yang diterima. */
 export function matchPO(p: PO) {
   const received = receivedValue(p),
     ordered = poDue(p),
-    billed = (p.bills ?? []).reduce((n, b) => n + b.amount, 0n)
+    billed = activeBills(p).reduce((n, b) => n + b.amount, 0n)
   return { ordered, received, billed, paid: p.paid, open: ordered - p.paid, gap: billed - received }
 }
 function requirePOAdmin(a: Account) {
@@ -216,7 +217,7 @@ export function recordBill(
   ensure(
     !s.purchases.some(
       (x) =>
-        x.supplier === p.supplier && x.bills?.some((b) => b.number.toLowerCase() === number.toLowerCase()),
+        x.supplier === p.supplier && activeBills(x).some((b) => b.number.toLowerCase() === number.toLowerCase()),
     ),
     'Nomor tagihan ini sudah tercatat.',
   )
@@ -227,10 +228,24 @@ export function recordBill(
     reason: 'Tagihan ' + number,
   })
 }
+/** Tagihan yang salah catat tetap terlihat, tetapi tidak dihitung lagi. */
+export function voidBill(s: State, a: Account, p: PO, number: string, note: string) {
+  requirePOAdmin(a)
+  const bill = activeBills(p).find((b) => b.number === number),
+    reason = note.trim()
+  ensure(bill, 'Tagihan ini tidak ditemukan atau sudah dibatalkan.')
+  ensure(reason.length >= 5, 'Tuliskan alasan minimal 5 karakter.')
+  bill.void = { at: Date.now(), reason }
+  log(s, a, 'Batalkan tagihan', 'PO #' + p.id, {
+    to: 'podetail/' + p.id,
+    before: 'Tagihan ' + number + ' ' + currency(bill.amount),
+    reason,
+  })
+}
 /** Alasan wajib bila tagihan belum ada, berbeda dari penerimaan, atau dibayar sebelum barang datang. */
 export function needsReason(p: PO, amount: bigint) {
   const m = matchPO(p)
-  if (!p.bills?.length) return 'Tagihan Supplier belum dicatat.'
+  if (!activeBills(p).length) return 'Tagihan Supplier belum dicatat.'
   if (m.gap) return 'Tagihan berbeda ' + currency(m.gap < 0n ? -m.gap : m.gap) + ' dari barang yang diterima.'
   if (m.paid + amount > m.received) return 'Pembayaran melebihi nilai barang yang sudah diterima.'
   return ''
@@ -269,7 +284,7 @@ export function payPO(
     to: 'podetail/' + p.id,
     before: 'Sisa ' + currency(matchPO(p).open + d.amount),
     after: 'Sisa ' + currency(matchPO(p).open),
-    reason: d.reason?.trim() || 'Sesuai tagihan ' + p.bills!.map((b) => b.number).join(', '),
+    reason: d.reason?.trim() || 'Sesuai tagihan ' + activeBills(p).map((b) => b.number).join(', '),
   })
   notify(s, [p.supplier], 'PO #' + p.id, 'Pembayaran ' + currency(d.amount) + ' dikirim', 'podetail/' + p.id)
 }

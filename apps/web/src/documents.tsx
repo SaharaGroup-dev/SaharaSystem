@@ -201,9 +201,7 @@ function LetterPreview({ letter, id }: { letter: Letter; id: number }) {
           <a className="btn" href={url} download={'PO-' + id + '-v' + letter.version + '.pdf'}>
             Unduh PDF
           </a>
-          <object type="application/pdf" data={url} aria-label="Pratinjau PDF" width="100%" height="350">
-            Gunakan Unduh PDF untuk membuka dokumen.
-          </object>
+          {navigator.pdfViewerEnabled && <iframe src={url} title="Pratinjau PDF" width="100%" height="350" />}
         </>
       ) : (
         <p role="status">

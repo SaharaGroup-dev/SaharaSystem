@@ -40,6 +40,7 @@ import {
   validEmail,
   voidSale,
   type Account,
+  type Order,
   type Role,
   type State,
 } from './domain.ts'
@@ -60,9 +61,10 @@ import {
   recordBill,
   revisePO,
   settlePO,
+  voidBill,
 } from './purchasing.ts'
 import { dynamicQr, parseQr } from './qris.ts'
-import { remindBank, reopenSale, returnSale, saveBank } from './sales.ts'
+import { backdate, dropSale, lateSale, remindBank, reopenSale, returnSale, saveBank } from './sales.ts'
 import {
   bool,
   cash,
@@ -98,6 +100,16 @@ const central = (a: Account) => ensure(a.role === 0, 'Hanya Admin Pusat.')
 /** Halaman tempat perintah ini berada harus terbuka untuk akun tersebut. */
 const page = (a: Account, path: string) => ensure(permittedPage(a, path), denied)
 const cashier = (a: Account) => ensure(a.role <= 4 && !blocked(a, 'pos'), 'Akses kasir ditolak.')
+/** Buku kas dimiliki pemegang stok. Halaman Keuangan milik Supplier hanya berisi tagihannya ke pusat. */
+const keeper = (a: Account) => {
+  page(a, 'finance')
+  ensure(a.role <= 4, denied)
+}
+/** Tagihan QRIS dibuat atau dibatalkan oleh penjual atau pembeli pesanan itu. */
+const party = (a: Account, o: Order) => {
+  ensure(o.buyer === a.id || o.seller === a.id, 'Akses pesanan ditolak.')
+  ensure(!blocked(a, o.pos ? 'pos' : 'orders'), 'Akses transaksi dibatasi.')
+}
 const buyer = (a: Account) => ensure(![0, 5].includes(a.role) && !blocked(a, 'orders'), 'Akses pesanan ditolak.')
 function find<T extends { id: number }>(items: T[], n: number, name: string) {
   const x = items.find((v) => v.id === n)
@@ -507,12 +519,12 @@ export const commands = {
   'order.bank': cmd({ id }, (s, a, d) => remindBank(s, a, orderOf(s, d.id))),
   'order.qr': cmd({ id }, (s, a, d) => {
     const o = orderOf(s, d.id)
-    ensure(o.buyer === a.id || o.seller === a.id, 'Akses pesanan ditolak.')
+    party(a, o)
     charge(s, o)
   }),
   'order.qr.cancel': cmd({ id }, (s, a, d) => {
     const o = orderOf(s, d.id)
-    ensure(o.buyer === a.id || o.seller === a.id, 'Akses pesanan ditolak.')
+    party(a, o)
     cancelQr(s, o)
   }),
   'order.voucher': cmd({ id, amount: cash, revision: num(1) }, (s, a, d) => {
@@ -642,6 +654,7 @@ export const commands = {
         address: '',
         cash: d.cash,
         saleKey: d.key,
+        late: !!d.lines && lateSale(d.at),
       })
       ensure(o.total === d.total, 'Total berubah. Tinjau kembali keranjang.')
       if (d.lines) {
@@ -650,12 +663,17 @@ export const commands = {
         a.tillInvalid = kept.invalid
         o.queue = 'done'
         o.offerPrint = false
+        backdate(s, a, o, d.at)
         o.notes.push('Dibuat saat offline ' + new Date(d.at ?? o.time).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }))
         log(s, a, 'Sinkron nota', 'Nota #' + o.id, { to: 'order/' + o.id })
       }
       return o.id
     },
   ),
+  'pos.drop': cmd({ key: str(60), total: cash, at: num(1), note: reason }, (s, a, d) => {
+    cashier(a)
+    dropSale(s, a, d)
+  }),
   'pos.reopen': cmd({ id, mode: one('qris', 'cart') }, (s, a, d) => reopenSale(s, a, orderOf(s, d.id), d.mode)),
   'pos.return': cmd(
     {
@@ -828,10 +846,20 @@ export const commands = {
 
   /* Keuangan */
   'expense.add': cmd({ note: str(300), amount: cash, from: one('Kas', 'Bank') }, (s, a, d) => {
-    page(a, 'finance')
+    keeper(a)
     ensure(d.amount > 0n && d.note.trim(), 'Isi keterangan dan nominal.')
     s.expenses.unshift({ owner: a.id, note: d.note.trim(), time: Date.now(), amount: d.amount, from: d.from })
     log(s, a, 'Catat biaya', d.note.trim(), { after: currency(d.amount), to: 'finance?tab=1' })
+  }),
+  'expense.void': cmd({ time: num(1), note: reason }, (s, a, d) => {
+    keeper(a)
+    const x = s.expenses.find((e) => e.owner === a.id && e.time === d.time),
+      note = d.note.trim()
+    ensure(x, 'Biaya ini tidak ditemukan.')
+    ensure(!x.void, 'Biaya ini sudah dibatalkan.')
+    ensure(note.length >= 5, 'Tuliskan alasan minimal 5 karakter.')
+    x.void = { at: Date.now(), reason: note }
+    log(s, a, 'Batalkan biaya', x.note, { before: currency(x.amount), reason: note, to: 'finance?tab=1' })
   }),
   'book.close': cmd({ month: str(7) }, (s, a, d) => closeMonth(s, a, d.month)),
   'book.opening': cmd({ cash, bank: cash }, (s, a, d) => setOpening(s, a, d.cash, d.bank)),
@@ -938,6 +966,7 @@ export const commands = {
     { id, number: str(120), date, amount: cash, file: opt(file) },
     (s, a, { id: n, ...d }) => recordBill(s, a, poOf(s, n), d),
   ),
+  'po.bill.void': cmd({ id, number: str(120), note: reason }, (s, a, d) => voidBill(s, a, poOf(s, d.id), d.number, d.note)),
   'po.pay': cmd(
     { id, amount: cash, date, reference: str(120), proof: opt(file), reason: opt(reason) },
     (s, a, { id: n, ...d }) => payPO(s, a, poOf(s, n), d),

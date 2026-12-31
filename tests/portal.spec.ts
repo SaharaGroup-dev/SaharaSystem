@@ -159,7 +159,8 @@ test('U09 U53 · checkout kemudian verifikasi oleh penjual yang benar', async ({
 async function payPOS(page: Page) {
   await expect(page.locator('.pos-layout')).toBeVisible()
   const tray = page.getByRole('button', { name: /Lihat Keranjang/ })
-  if (await tray.isVisible()) await tray.click()
+  // Di HP keranjang selalu berada di balik bilah bawah, dan isinya bisa menyusul sesaat setelah halaman tampil.
+  if (test.info().project.name === 'hp') await tray.click()
   await button(page, 'Bayar').click()
 }
 async function finishPOS(page: Page) {
@@ -875,8 +876,7 @@ test('U29 U36 · pencabutan batas POS tidak mengaktifkan izin pemesanan yang mas
   const dialog = page.getByRole('dialog')
   await buka(page, 0, 'member/3')
   for (const right of ['POS', 'Pesanan']) {
-    // Sejak D31 sidebar juga punya menu Kelola akun.
-    await page.locator('main').getByRole('button', { name: 'Kelola akun', exact: true }).click()
+    await page.locator('main').getByRole('button', { name: 'Atur akun ini' }).click()
     await button(page, 'Pembatasan akun').click()
     await dialog.getByLabel('Alasan').fill('Evaluasi ' + right)
     await dialog.getByLabel('Mulai').fill('2025-01-01')
@@ -891,7 +891,7 @@ test('U29 U36 · pencabutan batas POS tidak mengaktifkan izin pemesanan yang mas
   await expect(page.getByText(/Akses ditolak. Pilih/)).toBeVisible()
   await choose(page, 'Admin Pusat')
   await buka(page, 0, 'member/3')
-  await page.locator('main').getByRole('button', { name: 'Kelola akun', exact: true }).click()
+  await page.locator('main').getByRole('button', { name: 'Atur akun ini' }).click()
   await dialog.getByRole('button', { name: /Evaluasi POS.*Cabut/ }).click()
   await expect(dialog).toHaveCount(0)
   await choose(page, 'Agen Terafiliasi')
@@ -910,7 +910,9 @@ test('U36 U56 U62 · Tautan lama Pesanan Baru pusat memakai satu keranjang POS d
   await expect(page.locator('main .tabs')).toHaveCount(0)
   await expect(page.locator('main').getByRole('button', { name: 'Pesanan Baru', exact: true })).toHaveCount(0)
   await buka(page, 0, 'new')
+  const saved = page.waitForResponse((x) => x.url().endsWith('/perintah') && x.ok())
   await button(page, 'Tambah MATARA').click()
+  await saved
   await buka(page, 0, 'pos')
   await payPOS(page)
   await expect(page.getByLabel('Sumber penjualan')).toHaveCount(0)

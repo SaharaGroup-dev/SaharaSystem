@@ -18,7 +18,7 @@ import { nextStep, timeline } from '@ara/core/orders'
 import { PaymentTools } from './payments'
 import { BankForm, BankLine, Notice } from './readiness'
 import { DocumentActions } from './transaction-documents'
-import { Card, Empty, Field, FilePreview, Form, Icon, Link, Row, useScreen, type Data } from './ui'
+import { Card, Empty, Field, FilePreview, Form, group, grouped, Icon, Link, Row, useScreen, type Data } from './ui'
 import './ordering.css'
 
 /** Label tombol berubah mengikuti selisih, jadi penjual tahu akibatnya sebelum menekan. */
@@ -49,15 +49,17 @@ function VerifyTransfer({ o, perform }: { o: Order; perform: (label: string, d: 
         name={paidIn(o) ? 'Sisa tagihan' : 'Tagihan'}
         side={<strong>{currency(o.pos ? o.total : due)}</strong>}
       />
-      <label>
-        Nominal transfer
+      <label className="money">
+        <span>Nominal transfer</span>
         <input
           name="amount"
-          type="number"
-          min={0}
+          data-money
+          inputMode="numeric"
+          maxLength={18}
           required
-          value={value}
-          onChange={(e) => type(e.target.value)}
+          value={grouped(value)}
+          onInput={group}
+          onChange={(e) => type(e.target.value.replace(/\D/g, ''))}
         />
       </label>
       <Field

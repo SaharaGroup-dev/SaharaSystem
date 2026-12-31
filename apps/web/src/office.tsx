@@ -6,7 +6,7 @@ import { Inventory } from './inventory'
 import { Import } from './product-page'
 import { ModuleLinks } from './admin'
 import { Books, PeriodPicker } from './books'
-import { financials, sale, reportOrders, cashIn } from '@ara/core/finance'
+import { expensesIn, financials, sale, reportOrders, cashIn } from '@ara/core/finance'
 import { Trends } from './directory'
 import { Latest } from './home'
 import {
@@ -24,6 +24,7 @@ import {
   refundDue,
   rupiah,
   voucherBalance,
+  type State,
 } from '@ara/core/domain'
 import {
   Card,
@@ -117,7 +118,7 @@ function Vouchers() {
                   'Alokasikan voucher',
                   <Form
                     submit="Terapkan"
-                    on={(d) => run('order.voucher', { id: o.id, amount: rupiah(d.amount), revision: o.revision })}
+                    on={(d) => run('order.voucher', { id: o.id, amount: rupiah(d.amount), revision: o.revision }, undefined, undefined, { raise: true })}
                   >
                     <Field name="amount" label="Nominal" type="money" min={1} />
                   </Form>,
@@ -149,7 +150,7 @@ function Vouchers() {
   )
 }
 function Money() {
-  const { s, a, p, tab, go, run, compact } = useScreen()
+  const { s, a, p, tab, go, run, show, compact } = useScreen()
   const sharedPeriod =
     !a.role && (p === 'finance' || p === 'cost')
       ? 'finance:0'
@@ -161,7 +162,7 @@ function Money() {
   const sells = s.orders.filter((o) => o.seller === a.id && o.paid && valid(o.paid))
   const buys = s.orders.filter((o) => o.buyer === a.id && o.paid && valid(o.paid))
   const costs = s.expenses.filter((x) => x.owner === a.id && valid(x.time))
-  const expenses = costs.reduce((n, x) => n + x.amount, 0n)
+  const expenses = expensesIn(s, a.id, valid)
   const values = financials(s, a.id, period)
   if (p === 'ledger') return <Latest full />
   if (p === 'reports' || p === 'margin') {
@@ -288,7 +289,7 @@ function Money() {
               'expense.add',
               { note: d.note!, amount: rupiah(d.amount), from: d.from === 'Kas' ? 'Kas' : 'Bank' },
               outsidePeriod ? 'Biaya dicatat. Menampilkan bulan ini.' : 'Biaya dicatat.',
-              a.role ? 'finance' : 'finance?tab=1',
+              a.role ? 'finance' : 'finance?tab=1', { raise: true },
             )
             if (saved && outsidePeriod) select(day().slice(0, 7))
           }}
@@ -446,6 +447,27 @@ function Money() {
       <Print />
     </div>
   )
+  const cost = (x: State['expenses'][number]) =>
+    show(
+      'Pengeluaran',
+      <>
+        <Row name={x.note} sub={fmt(x.time)} side={currency(x.amount)} />
+        <Row name="Dibayar dari" side={x.from === 'Kas' ? 'Kas' : 'Bank'} />
+        {x.void ? (
+          <Row name="Dibatalkan" sub={x.void.reason} side={fmt(x.void.at)} />
+        ) : (
+          <Form
+            submit="Batalkan pengeluaran"
+            draftScope={'batal-biaya-' + x.time}
+            on={(d) =>
+              run('expense.void', { time: x.time, note: d.note! }, 'Pengeluaran dibatalkan.', undefined, { raise: true })
+            }
+          >
+            <Field name="note" label="Alasan pembatalan" placeholder="Minimal 5 karakter" />
+          </Form>
+        )}
+      </>,
+    )
   const outlays = (
     <Card
       title={a.role ? 'Biaya operasional' : 'Pengeluaran'}
@@ -455,8 +477,14 @@ function Money() {
         </Link>
       }
     >
-      {costs.map((x, i) => (
-        <Row key={i} name={x.note} sub={fmt(x.time)} side={currency(x.amount)} />
+      {costs.map((x) => (
+        <Row
+          key={x.time}
+          name={x.note}
+          sub={fmt(x.time) + (x.void ? ' · Dibatalkan' : '')}
+          side={x.void ? <s>{currency(x.amount)}</s> : currency(x.amount)}
+          on={() => cost(x)}
+        />
       ))}
       {!costs.length && <Empty>Belum ada pengeluaran pada periode ini.</Empty>}
     </Card>
@@ -585,7 +613,7 @@ function PromoForm() {
             quota: integer(d.quota),
             start: d.start!,
             end: d.end!,
-          })
+          }, undefined, undefined, { raise: true })
         }
       >
         <Field name="code" label="Kode" />
@@ -612,10 +640,10 @@ function PromoForm() {
           ]}
           value="all"
         />
-        <Field name="pct" type="number" label="Persentase" value={10} />
+        <Field name="pct" type="number" min={1} max={100} label="Persentase" value={10} />
         <Field name="min" type="money" label="Minimum" value={0} />
         <Field name="cap" type="money" label="Batas potongan (0 tanpa batas)" value={0} />
-        <Field name="quota" type="number" label="Kuota" value={100} />
+        <Field name="quota" type="number" min={1} max={1e6} label="Kuota" value={100} />
         <Field name="start" type="date" label="Mulai" value={day()} />
         <Field name="end" type="date" label="Berakhir" />
       </Form>

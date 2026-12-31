@@ -3,11 +3,11 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 import { start } from '../apps/api/test/setup.mjs'
-import { initial } from '../packages/core/test/fixtures.ts'
 import { sandi } from './akun.mjs'
+import { keadaan } from './audit/keadaan.mjs'
 
 const port = Number(process.argv[2] ?? 5101)
-const w = await start('web' + port, { PUBLIC_ORIGIN: 'http://127.0.0.1:' + port }, { port, builtWeb: true })
+const w = await start('web' + port, { PUBLIC_ORIGIN: process.env.E2E_ORIGIN ?? 'http://127.0.0.1:' + port }, { port, builtWeb: true })
 const { change, forget } = w.load('server/store.js'),
   { storePassword, startSession } = w.load('server/access.js'),
   { hashPassword } = w.load('server/crypto.js')
@@ -22,7 +22,7 @@ const clock = Date.now.bind(Date)
 Date.now = () => clock() + ahead
 
 /** Kembali ke data contoh. `at` menyetel jam server, supaya tanggal data contoh ikut bergeser. */
-async function reset(at) {
+async function reset(at, state = 'contoh') {
   const used = []
   for (const name of tables) if ((await w.sql('SELECT 1 FROM `' + name + '` LIMIT 1')).length) used.push(name)
   await w.sql('SET FOREIGN_KEY_CHECKS=0')
@@ -32,7 +32,7 @@ async function reset(at) {
   forget()
   ahead = at ? at - clock() : 0
   since = Date.now()
-  await change((s) => void Object.assign(s, initial()))
+  await change((s) => void Object.assign(s, keadaan[state]()))
   await change(async (s, link) => {
     for (const a of s.accounts) await storePassword(link, a.id, hash)
   })
@@ -59,7 +59,7 @@ createServer(async (request, response) => {
   try {
     const q = url.searchParams
     const answer = await {
-      '/reset': () => reset(Number(q.get('pada'))),
+      '/reset': () => reset(Number(q.get('pada')), q.get('keadaan') ?? undefined),
       '/masuk': () => enter(Number(q.get('akun'))),
       '/surat': () => letter(q.get('to')),
       '/jam': () => void (ahead = Number(q.get('pada')) - clock()),

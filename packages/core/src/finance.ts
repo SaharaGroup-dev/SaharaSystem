@@ -77,11 +77,19 @@ export function sale(o: Order, period = '') {
   }
   return { net, cost, units }
 }
+/** Biaya pada rentang waktu. Pembatalan mengurangi rentang saat dibatalkan, jadi bulan lama tidak berubah. */
+export const expensesIn = (s: State, owner: number, valid: (at: number) => boolean) =>
+  s.expenses.reduce(
+    (n, x) =>
+      x.owner === owner
+        ? n + (valid(x.time) ? x.amount : 0n) - (x.void && valid(x.void.at) ? x.amount : 0n)
+        : n,
+    0n,
+  )
 export function financials(s: State, owner: number, period = '') {
   const valid = (at: number) => day(at).startsWith(period)
   const orders = s.orders.filter((o) => o.seller === owner && (o.paid || o.latePayment || o.payments?.length))
-  const costs = s.expenses.filter((x) => x.owner === owner && valid(x.time))
-  const expenses = costs.reduce((n, x) => n + x.amount, 0n)
+  const expenses = expensesIn(s, owner, valid)
   let net = 0n,
     cost = 0n,
     personal = 0n,

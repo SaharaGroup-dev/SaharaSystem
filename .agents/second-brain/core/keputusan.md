@@ -139,10 +139,22 @@ Keputusan pemilik setelah mencoba, 31 Desember 2026:
 - Mitra yang diklik menampilkan ringkasan: panel kanan di desktop, lembar dari bawah di HP. Isinya data orang itu saja, dengan Buka profil di paling bawah. Berlaku untuk Admin, Kepala Cabang, dan Leader. Leader tetap tidak melihat nominal dan nomor HP.
 - Harga per role menjadi kartu sendiri di rincian produk.
 - Formulir promo (Admin) menampilkan catatan voucher sesuai penerima. Voucher cabang hanya terbit untuk pembelian Leader dan Agen Terafiliasi, karena Agen Independen dan Pelanggan membeli langsung dari Pusat.
-- Tampilan awal Semua Mitra adalah Daftar. Hierarki dan Bagan dipilih sendiri.
-- Web utama: satu gulir berarti satu bagian, dan gulir cepat melewati beberapa bagian. Gerakannya tetap halus dan tidak menahan tangan. Scroll-snap bawaan browser tidak dipakai lagi karena menarik geseran pendek kembali di HP.
+- Tampilan awal Semua Mitra adalah Daftar. (Diganti D34.)
+- Web utama: satu gulir berarti satu bagian. (Gulir cepat yang melewati beberapa bagian dicabut D34.) Scroll-snap bawaan browser tidak dipakai lagi karena menarik geseran pendek kembali di HP.
 - Kepala web utama menempel di atas setelah digulir.
 - Produk tanpa foto memakai gambar berlogo ARASS & Co.
 - Momen parfum yang memakai parfum sama tetap berganti foto dan kalimat. Zoom pelan hanya pada tiga foto.
 
 [Status D33](../../planning/BackendD33/STATUS.md).
+
+## D34 · 31 Desember 2026 · Audit global dan koreksi
+
+- Semua Mitra dibuka sebagai Hierarki dua panel. Di HP panel kiri menjadi baris cabang yang digeser, dengan tombol cari cabang. Isi cabang tampil tepat di bawahnya. Daftar dan Bagan tetap bisa dipilih.
+- Web utama: satu gerakan gulir selalu berhenti di satu bagian berikutnya, sekencang apa pun. Bagian yang lebih tinggi dari layar HP berhenti dulu di ujungnya.
+- Daftar sebagai mitra di kaki web utama tampil untuk semua orang, juga saat masuk sebagai Admin atau mitra.
+- Akun Admin tetap satu dengan kata sandi saja. Risikonya diterima pemilik. Pemulihannya lewat `scripts/pulihkan-admin.mjs`, hanya untuk pemegang akses database.
+- Biaya dan tagihan supplier yang salah dibatalkan dengan alasan. Catatan lama tetap terlihat, biaya mendapat jurnal pembalik bertanggal hari pembatalan, dan bulan yang sudah ditutup tidak berubah. Tagihan supplier tidak pernah masuk jurnal, jadi tidak perlu pembalik.
+- Nota offline memakai waktu jual, kecuali bulannya sudah ditutup. Harga sebelum perubahan terakhir diterima sampai 24 jam. Menghapus nota yang ditolak wajib beralasan, dan tutup shift menunggu antrean kosong.
+- Pendaftaran dengan email atau nomor HP yang sudah dipakai: layar menjawab sama, pemiliknya diberi tahu lewat email.
+
+[Status D34](../../planning/AuditD34/STATUS.md).

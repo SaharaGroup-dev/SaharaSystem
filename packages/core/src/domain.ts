@@ -330,7 +330,7 @@ export type PO = {
   /** Isi pesanan. PO lama tanpa kolom ini dibaca lewat poLines() di purchasing.ts. */
   lines?: POLine[]
   damages?: { at: number; item: number; qty: number; note: string; photo?: string }[]
-  bills?: { number: string; date: string; amount: bigint; file?: string; at: number }[]
+  bills?: { number: string; date: string; amount: bigint; file?: string; at: number; void?: Voided }[]
   payments?: {
     at: number
     date: string
@@ -340,6 +340,7 @@ export type PO = {
     reason?: string
   }[]
 }
+export type Voided = { at: number; reason: string }
 export type POLine = { item: number; qty: number; cost: bigint; got: number; bad: number }
 export type Request = {
   id: number
@@ -387,7 +388,15 @@ export type State = {
   vouchers: { owner: number; source: number; amount: bigint; used: bigint }[]
   voucherCommands?: Record<string, { order: number; value: bigint }>
   allocations: { order: number; source: number; value: bigint; released?: number }[]
-  expenses: { owner: number; amount: bigint; note: string; time: number; from?: 'Kas' | 'Bank' }[]
+  expenses: {
+    owner: number
+    amount: bigint
+    note: string
+    time: number
+    from?: 'Kas' | 'Bank'
+    /** Salah catat. Nilainya dibalik pada tanggal pembatalan, catatannya tetap ada. */
+    void?: Voided
+  }[]
   /** Saldo kas dan bank sebelum memakai sistem, per pemilik buku. */
   openings?: Record<number, { cash: bigint; bank: bigint }>
   closings?: Closing[]
@@ -421,6 +430,8 @@ export const currency = (x: bigint | number) => 'Rp' + x.toLocaleString('id-ID')
 export const day = (t = Date.now()) => new Date(t + 25200000).toISOString().slice(0, 10)
 export const fmt = (t: number) =>
   new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' })
+export const fmtTime = (t: number) =>
+  fmt(t) + ', ' + new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })
 export function ensure(x: unknown, reason: string): asserts x {
   if (!x) throw Error(reason)
 }
@@ -653,12 +664,14 @@ export function place(
 export const canRead = (a: Account, o: Order) =>
   a.active && !a.archived && (o.buyer === a.id || o.seller === a.id || (a.role === 0 && !o.pos))
 export const subtotal = (lines: Line[]) => lines.reduce((v, l) => v + l.price * BigInt(l.qty), 0n)
-export function basket(s: State, a: Account, pos = false): Line[] {
+/** `late` untuk nota tunai yang terjadi saat offline: barangnya sudah diserahkan dengan harga yang berlaku saat itu. */
+export function basket(s: State, a: Account, pos = false, late = false): Line[] {
   const cart = pos ? a.till : a.cart
   return Object.entries(cart).map(([id, c]) => {
     const g = s.goods[+id]
-    ensure(g?.active, 'Produk tidak tersedia.')
-    const unit = price(g, a.role, pos)
+    ensure(g && (g.active || late), 'Produk tidak tersedia.')
+    const now = price(g, a.role, pos),
+      unit = late && c.price === g.history.at(-1)?.[0] ? c.price : now
     ensure(unit > 0n && unit === c.price, 'Harga berubah. Tinjau ulang keranjang.')
     return {
       qty: integer(c.qty),
@@ -723,6 +736,7 @@ export function checkout(
     source?: string
     saleKey?: string
     redirect?: boolean
+    late?: boolean
     acceptedFee?: bigint
     region?: string
   },
@@ -748,7 +762,7 @@ export function checkout(
     const existing = s.orders.find((o) => o.seller === a.id && o.pos && o.saleKey === options.saleKey)
     if (existing) return existing
   }
-  const lines = basket(s, a, pos),
+  const lines = basket(s, a, pos, options.late),
     owner = pos ? a.id : seller(a)
   ensure(lines.length, 'Keranjang kosong.')
   ensure(

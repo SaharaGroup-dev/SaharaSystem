@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
-import { currency, fmt, rupiah, totals } from '@ara/core/domain'
+import { currency, fmt, fmtTime, rupiah, totals } from '@ara/core/domain'
 import { Row, Field, Form, useScreen, Link } from './ui'
 import './operations.css'
 import { ReadyChip } from './readiness'
-import { dropSale, offlineSales, refresh, sendSales } from './server'
+import { dropSale, offlineSales, refresh, sendSales, type Sale } from './server'
 
 export function useOnline() {
   const [online, setOnline] = useState(navigator.onLine)
@@ -60,7 +60,7 @@ function useShift() {
         {mode === 'Tutup shift' ? (
           <label>
             Catatan jika ada selisih
-            <textarea name="note" />
+            <textarea name="note" maxLength={500} />
           </label>
         ) : (
           mode !== 'Buka shift' && <Field name="note" label="Alasan" />
@@ -77,13 +77,28 @@ export function useShiftSheet() {
 }
 /** Nota tunai yang dibuat tanpa koneksi. Yang ditolak server dicocokkan dulu dengan uang di laci. */
 function Queue() {
-  const { say } = useScreen()
-  const [asked, ask] = useState(0)
+  const { say, show, close } = useScreen()
+  const drop = (x: Sale) =>
+    show(
+      'Hapus nota offline',
+      <Form
+        submit="Hapus nota"
+        draftScope={'hapus-nota-' + x.local}
+        on={async (d) => {
+          await dropSale(x.local, d.note!)
+          close()
+          say('Nota dihapus dan dicatat.')
+        }}
+      >
+        <Row name={currency(x.input.total)} sub={fmtTime(x.input.at!)} />
+        <Field name="note" label="Alasan" placeholder="Minimal 5 karakter" />
+      </Form>,
+    )
   return offlineSales().map((x) => (
     <div key={x.local} className="queue-item">
       <Row
         name={'Nota offline ' + currency(x.input.total)}
-        sub={fmt(x.input.at!) + ' · ' + (x.issue ?? 'Menunggu koneksi')}
+        sub={fmtTime(x.input.at!) + ' · ' + (x.issue ?? 'Menunggu koneksi')}
         side={<Link to={'receipt/' + x.local}>Periksa</Link>}
       />
       {x.issue && (
@@ -91,30 +106,24 @@ function Queue() {
           <button className="btn" onClick={() => void sendSales().catch((e: Error) => say(e.message, true))}>
             Coba kirim lagi
           </button>
-          {asked === x.local ? (
-            <button className="link danger" onClick={() => void dropSale(x.local)}>
-              Ya, hapus nota ini
-            </button>
-          ) : (
-            <button className="link" onClick={() => ask(x.local)}>
-              Hapus
-            </button>
-          )}
+          <button className="link danger" onClick={() => drop(x)}>
+            Hapus
+          </button>
         </div>
       )}
     </div>
   ))
 }
 export function CashDesk() {
-  const { a, show } = useScreen()
+  const { a, show, say } = useScreen()
   const online = useOnline()
   const { active, summary, enter } = useShift()
   const queue = offlineSales()
   return (
     <ReadyChip
       icon="Clock"
-      name={'Shift' + (queue.length ? ' · ' + queue.length + ' antrean' : '')}
-      status={active ? 'aktif' : 'belum dibuka'}
+      name={'Shift' + (queue.length ? ' · ' + queue.length : '')}
+      status={(active ? 'aktif' : 'belum dibuka') + (queue.length ? ', ' + queue.length + ' nota belum terkirim' : '')}
       ready={!!active && !queue.length}
       on={() =>
         show(
@@ -140,7 +149,12 @@ export function CashDesk() {
                   <button className="btn" onClick={() => enter('Kas keluar')}>
                     Kas keluar
                   </button>
-                  <button className="primary" onClick={() => enter('Tutup shift')}>
+                  <button className="primary" onClick={() =>
+                      offlineSales().length
+                        ? say('Kirim atau hapus nota offline sebelum menutup shift.', true)
+                        : enter('Tutup shift')
+                    }
+                  >
                     Tutup shift
                   </button>
                 </>

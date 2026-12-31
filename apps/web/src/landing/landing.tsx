@@ -2,7 +2,7 @@ import { Fragment, useEffect, useEffectEvent, useRef, useState, type CSSProperti
 import { useNavigate } from 'react-router'
 import { currency, price, type Product } from '@ara/core/domain'
 import { stockFor } from '@ara/core/cart'
-import { useScreen } from '../ui'
+import { Icon, useScreen } from '../ui'
 import { useSite } from '../site'
 import { scents, type Scent } from './sea'
 import { installGlide } from './glide'
@@ -387,6 +387,7 @@ export function Landing() {
         </div>
         <Foot />
       </section>
+      <Rise />
     </main>
   )
 }
@@ -433,6 +434,32 @@ function TopBar() {
     </header>
   )
 }
+/** Muncul setelah pembuka lewat, dan naik di atas kaki halaman bila bisa menutupi tombolnya. */
+function Rise() {
+  const link = useRef<HTMLAnchorElement>(null)
+  const [shown, show] = useState(false)
+  useEffect(() => {
+    const page = link.current!.parentElement!,
+      hero = page.querySelector('[data-hero]')!,
+      foot = page.querySelector<HTMLElement>('.ar-foot')!
+    const sight = new IntersectionObserver(
+      (entries) => {
+        for (const x of entries)
+          if (x.target === hero) show(x.intersectionRatio < 0.5)
+          else link.current!.style.setProperty('--lift', (x.isIntersecting ? -foot.offsetHeight : 0) + 'px')
+      },
+      { threshold: [0, 0.5] },
+    )
+    sight.observe(hero)
+    sight.observe(foot)
+    return () => sight.disconnect()
+  }, [])
+  return (
+    <a ref={link} className="ar-rise" href="#atas" aria-label="Kembali ke atas" data-shown={shown || undefined}>
+      <Icon name="ChevronLeft" />
+    </a>
+  )
+}
 function Foot() {
   const { account, enter, open } = useSite()
   return (
@@ -457,14 +484,12 @@ function Foot() {
           </button>
         </nav>
       </div>
-      {(!account || account.role === 6) && (
-        <div className="ar-wrap ar-join">
-          <b className="ar-disp">Ikut menjual ARASS &amp; Co</b>
-          <button type="button" className="ar-door" onClick={() => open('daftar-mitra')}>
-            Daftar sebagai mitra
-          </button>
-        </div>
-      )}
+      <div className="ar-wrap ar-join">
+        <b className="ar-disp">Ikut menjual ARASS &amp; Co</b>
+        <button type="button" className="ar-door" onClick={() => open('daftar-mitra')}>
+          Daftar sebagai mitra
+        </button>
+      </div>
     </footer>
   )
 }

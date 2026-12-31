@@ -53,6 +53,7 @@ const central = {
   'po.create': { lines: [{ item: 0, qty: 1 }] },
   'po.receive': { id: 1, lines: [{ item: 0, good: 1, bad: 0 }], freight: 0n, reference: 'x' },
   'po.bill': { id: 1, number: 'x', date: '2027-01-01', amount: 1n },
+  'po.bill.void': { id: 1, number: 'x', note: 'alasan panjang' },
   'po.pay': { id: 1, amount: 1n, date: '2027-01-01', reference: 'x' },
   'po.finish': { id: 1, act: 'Tutup sisa', note: 'x' },
   'po.review': { id: 1, reason: 'x', note: 'x' },

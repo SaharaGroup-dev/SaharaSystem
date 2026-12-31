@@ -378,13 +378,13 @@ function SearchChoices({
   )
 }
 
-const grouped = (text: string) =>
+export const grouped = (text: string) =>
   text
     .replace(/\D/g, '')
     .replace(/^0+(?=\d)/, '')
     .replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 /** Titik ribuan sambil mengetik. Kursor dihitung dari kanan supaya tidak meloncat. */
-function group(e: FormEvent<HTMLInputElement>) {
+export function group(e: FormEvent<HTMLInputElement>) {
   const input = e.currentTarget,
     tail = input.value.length - (input.selectionEnd ?? input.value.length)
   input.value = grouped(input.value)
@@ -393,6 +393,10 @@ function group(e: FormEvent<HTMLInputElement>) {
 }
 /** Galat dari pemeriksaan formulir, dibagikan ke isian bernama sama. */
 const Problems = createContext<Data>({})
+/** Batas panjang isian yang lebih pendek daripada umumnya. Sama dengan yang diterima server. */
+const lengths: Record<string, number> = {
+  phone: 30, referral: 30, unit: 30, number: 40, code: 40, nickname: 60, sku: 60, branch: 60, category: 60, address: 500,
+}
 export function Field({
   label,
   name,
@@ -401,6 +405,7 @@ export function Field({
   type = 'text',
   optional = false,
   min,
+  max,
   placeholder,
   accept,
   issue: given,
@@ -417,6 +422,8 @@ export function Field({
   type?: string
   optional?: boolean
   min?: number
+  /** Angka terbesar, atau panjang teks bila berbeda dari batas umum. */
+  max?: number
   placeholder?: string
   accept?: string
   issue?: string
@@ -435,6 +442,12 @@ export function Field({
   const money = type === 'money'
   const secret = type === 'password'
   const select = useRef<HTMLSelectElement>(null)
+  const length =
+    ['number', 'date', 'month', 'file'].includes(type) || options
+      ? undefined
+      : money
+        ? 18
+        : (max ?? lengths[name] ?? (type === 'textarea' ? 500 : secret ? 200 : type === 'email' ? 190 : 120))
   const props = {
     name,
     'aria-invalid': !!issue,
@@ -460,7 +473,7 @@ export function Field({
           )}
         </select>
       ) : type === 'textarea' ? (
-        <textarea {...props} />
+        <textarea {...props} maxLength={length} />
       ) : type === 'file' ? (
         <FileInput
           {...props}
@@ -471,7 +484,7 @@ export function Field({
       ) : type === 'date' || type === 'month' ? (
         <DateInput {...props} aria-label={label} type={type} />
       ) : suggestions ? (
-        <Suggest {...props} aria-label={label} options={suggestions} placeholder={placeholder} />
+        <Suggest {...props} aria-label={label} options={suggestions} placeholder={placeholder} maxLength={length} />
       ) : (
         <input
           {...props}
@@ -484,6 +497,8 @@ export function Field({
           spellCheck={secret || autoComplete === 'username' ? false : undefined}
           autoCapitalize={secret || autoComplete === 'username' ? 'none' : undefined}
           min={type === 'number' ? (min ?? 0) : undefined}
+          max={type === 'number' ? (max ?? 1e8) : undefined}
+          maxLength={length}
           placeholder={placeholder}
           inputMode={money ? 'numeric' : inputMode}
         />
@@ -596,13 +611,13 @@ export function Form({
   async function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (busy) return
-    error('')
     mark({})
     if (!noValidate) {
       const wrong = Array.from(e.currentTarget.elements as HTMLCollectionOf<Control>).filter(
         (el) => el.willValidate && !el.validity.valid,
       )
       if (wrong.length) {
+        error('')
         const other = wrong.find((el) => !el.hasAttribute('data-field'))
         mark(Object.fromEntries(wrong.map((el) => [el.name, complaint(el)])))
         if (other)
@@ -634,13 +649,19 @@ export function Form({
       await on(values)
       form.current?.querySelectorAll<HTMLInputElement>('[data-secret]').forEach((el) => (el.value = ''))
       if (!keepDraft) sessionStorage.removeItem(draftKey)
+      error('')
     } catch (e) {
       error(e instanceof Error ? e.message : 'Periksa isian.')
     } finally {
       setBusy(false)
     }
   }
-  const problem = err && <p role="alert">{err}</p>
+  // Tempat galat lama dipertahankan selama menunggu, supaya tombol tidak bergeser di bawah jari saat dicoba lagi.
+  const problem = err && (
+    <p role="alert" style={busy ? { visibility: 'hidden' } : undefined}>
+      {err}
+    </p>
+  )
   const finish = (
     <>
       {/* Bilah menempel di bawah layar, jadi galat di atas tombol tidak menggesernya. */}
@@ -820,8 +841,11 @@ export function Filter({
   )
 }
 export function Download({ name, rows }: { name: string; rows: (string | number)[][] }) {
-  const { say } = useScreen()
+  const { say } = useScreen(),
+    [busy, wait] = useState(false)
   async function save() {
+    // Pustaka Excel baru dimuat saat dipakai, jadi klik pertama bisa beberapa detik di sinyal lemah.
+    wait(true)
     try {
       const { Workbook } = await import('exceljs')
       const book = new Workbook(),
@@ -837,12 +861,14 @@ export function Download({ name, rows }: { name: string; rows: (string | number)
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 15000)
     } catch {
-      say('Ekspor gagal. Coba lagi.')
+      say('Ekspor gagal. Coba lagi.', true)
+    } finally {
+      wait(false)
     }
   }
   return (
-    <button className="btn" onClick={save}>
-      {name === 'Template' ? 'Unduh template' : 'Ekspor Excel'}
+    <button className="btn" disabled={busy} onClick={save}>
+      {busy ? 'Menyiapkan…' : name === 'Template' ? 'Unduh template' : 'Ekspor Excel'}
     </button>
   )
 }

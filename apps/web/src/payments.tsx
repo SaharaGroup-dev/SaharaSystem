@@ -205,6 +205,7 @@ export function QrisSettings({ done }: { done?: () => void }) {
                 <textarea
                   rows={2}
                   value={raw}
+                  maxLength={500}
                   onChange={(e) => {
                     set(e.target.value)
                     fail('')
@@ -462,7 +463,7 @@ export function PaymentTools({ o }: { o: Order }) {
               <Form
                 submit="Konfirmasi pembatalan"
                 on={(d) =>
-                  run('pos.void', { id: o.id, reason: d.reason! }, 'Stok dikembalikan dan penerimaan dibalik.')
+                  run('pos.void', { id: o.id, reason: d.reason! }, 'Stok dikembalikan dan penerimaan dibalik.', undefined, { raise: true })
                 }
               >
                 <p>Pastikan uang {currency(o.total)} sudah dikembalikan dan barang diterima kembali.</p>

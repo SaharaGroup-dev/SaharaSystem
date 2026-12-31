@@ -25,6 +25,11 @@ for (const name of [
   'night.png',
   'tray.webp',
   'tanpa-foto.webp',
+  'aplikasi.webmanifest',
+  'aplikasi-192.png',
+  'aplikasi-512.png',
+  'aplikasi-maskable.png',
+  'aplikasi-apple.png',
 ]) {
   const asset = 'aset/' + name
   assert(files.includes(asset))

@@ -33,6 +33,7 @@ import {
   type Screen,
 } from './ui'
 import { ActionTray, Badge, BottomItem, PageEnd, ProfileMenu, MenuGrid, ModuleHome } from './admin'
+import { Fault } from './fault'
 import { Home, Latest } from './home'
 import { authPages } from '@ara/core/access'
 import { Login } from './login'
@@ -646,7 +647,9 @@ function App() {
                     </div>
                   )}
                 </header>
-                <Content key={view} />
+                <Fault key={view}>
+                  <Content />
+                </Fault>
                 {p !== 'communication' && (
                   <PageEnd />
                 )}
@@ -714,7 +717,7 @@ function App() {
               ...panel,
               body: (
                 <>
-                  {panel.body}
+                  <Fault>{panel.body}</Fault>
                   {notice.text && (
                     <div role="status" className={notice.bad ? 'bad' : undefined}>
                       {notice.text}
@@ -750,7 +753,9 @@ void Promise.all([
   boot(!area ? 'landing' : area === 'dokumen' ? 'invoice' : area === 'app' ? opened : undefined, () =>
     createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
-        <App />
+        <Fault>
+          <App />
+        </Fault>
       </BrowserRouter>,
     ),
   ),
