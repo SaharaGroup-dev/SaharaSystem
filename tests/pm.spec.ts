@@ -34,7 +34,7 @@ async function confirmDialog(page: Page, name: string) {
   await dialog.getByRole('button', { name, exact: true }).click()
   await expect(dialog).toHaveCount(0)
 }
-const proof = resolve('apps/web/public/aset/p0.webp')
+const proof = resolve('apps/web/public/aset/tanpa-foto.webp')
 async function startCheckout(page: Page, role: string, id: number) {
   await choose(page, role)
   await buka(page, id, 'catalog')

@@ -111,9 +111,28 @@
   z-index: -1;
 }
 .ar .ar-nav {
-  position: absolute;
+  position: fixed;
   inset: 0 0 auto;
-  z-index: 5;
+  z-index: 20;
+  border-bottom: 1px solid transparent;
+  transition: background-color 0.35s ease, border-color 0.35s ease;
+}
+.ar .ar-nav .ar-wrap,
+.ar .ar-logo img {
+  transition: padding 0.35s ease, height 0.35s ease;
+}
+/* Setelah digulir, kepala halaman mengecil dan berlatar gelap. */
+.ar .ar-nav[data-stuck] {
+  background: rgba(13, 4, 5, 0.82);
+  border-color: rgba(227, 185, 120, 0.22);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.ar .ar-nav[data-stuck] .ar-wrap {
+  padding-block: 4px;
+}
+.ar .ar-nav[data-stuck] .ar-logo img {
+  height: 34px;
 }
 .ar .ar-nav .ar-wrap {
   display: grid;
@@ -1172,23 +1191,30 @@
   .ar .ar-scent,
   .ar .ar-jam,
   .ar .ar-film {
-    padding-block: 20px;
+    /* Atasnya disisakan untuk kepala halaman yang menempel. */
+    padding-block: 64px 20px;
   }
   .ar .ar-scent h3 {
-    font-size: min(12.4vw, 20vh);
+    font-size: min(12.4vw, 15vh);
+  }
+  /* Botol mengikuti tinggi layar, jadi harga dan tombol Pesan tidak terpotong. */
+  .ar .ar-scent .ar-bot {
+    max-width: calc((100svh - 60px) * 0.62);
   }
   .ar .ar-mat .ar-bot {
-    margin-top: 104px !important;
+    max-width: calc((100svh - 150px) * 0.64);
+    margin-top: 96px !important;
+  }
+  .ar .ar-frame {
+    min-height: 300px;
+    max-height: calc(100svh - 270px);
   }
   .ar .ar-film .ar-wrap {
-    margin-bottom: 24px;
+    margin-bottom: 12px;
   }
 }
-@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
-  html.ar-stops {
-    scroll-snap-type: y proximity;
-  }
-  .ar > section {
-    scroll-snap-align: start;
+@media (max-width: 860px) {
+  .ar .ar-film {
+    padding-top: 72px;
   }
 }

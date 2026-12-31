@@ -217,7 +217,7 @@ async function become(page: Page, id: number, path: string) {
 async function sendProof(page: Page, amount?: string) {
   await byName(page, 'Kirim bukti').click()
   const sheet = page.getByRole('dialog')
-  await sheet.locator('input[type=file]').setInputFiles(resolve('apps/web/public/aset/p0.webp'))
+  await sheet.locator('input[type=file]').setInputFiles(resolve('apps/web/public/aset/tanpa-foto.webp'))
   if (amount) await sheet.getByLabel('Nominal transfer').fill(amount)
   await sheet.getByRole('button', { name: 'Kirim bukti', exact: true }).click()
   await expect(sheet).toHaveCount(0)
@@ -381,7 +381,7 @@ test('D29 · pembelian banyak produk dari pesanan sampai lunas', async ({ page }
   await byName(page, 'Catat pembayaran').click()
   await expect(sheet.getByLabel('Alasan pembayaran')).toHaveCount(0)
   await sheet.getByLabel('Referensi mutasi').fill('TRF-100')
-  await sheet.getByLabel('Bukti transfer').setInputFiles(resolve('apps/web/public/aset/p0.webp'))
+  await sheet.getByLabel('Bukti transfer').setInputFiles(resolve('apps/web/public/aset/tanpa-foto.webp'))
   await sheet.getByRole('button', { name: 'Catat pembayaran' }).click()
   await expect(sheet).toHaveCount(0)
   await expect(page.locator('.order-next')).toContainText('Pesanan selesai dan lunas.')

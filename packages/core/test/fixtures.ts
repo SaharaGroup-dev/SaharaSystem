@@ -292,7 +292,7 @@ export function initial(): State {
       if (stage === 'Selesai') o.received = now
     }
     if (['Verifikasi', 'Lunas', 'Dikirim', 'Selesai'].includes(stage)) {
-      o.proof = '/aset/p0.webp'
+      o.proof = '/aset/tanpa-foto.webp'
       o.amount = o.total
     }
     s.orders.unshift(o)

@@ -122,7 +122,6 @@ Keputusan teknis selama pengerjaan:
 - Berkas disimpan di database, bukan Vercel Blob, supaya satu cadangan memuat semuanya.
 - Segel struk ditandatangani server. Sertifikat per perangkat dihapus.
 - Sepuluh tabel login lama dihapus setelah isinya dicadangkan (D16).
-- Web utama bergulir halus dan melambat di dekat awal bagian, tanpa hentakan pindah. Ini menggantikan henti per bagian yang dinilai pemilik terlalu kaku. Pilihan mengurangi gerakan memakai gulir biasa.
 
 Keputusan pemilik setelah mencoba, 31 Desember 2026:
 
@@ -140,6 +139,10 @@ Keputusan pemilik setelah mencoba, 31 Desember 2026:
 - Mitra yang diklik menampilkan ringkasan: panel kanan di desktop, lembar dari bawah di HP. Isinya data orang itu saja, dengan Buka profil di paling bawah. Berlaku untuk Admin, Kepala Cabang, dan Leader. Leader tetap tidak melihat nominal dan nomor HP.
 - Harga per role menjadi kartu sendiri di rincian produk.
 - Formulir promo (Admin) menampilkan catatan voucher sesuai penerima. Voucher cabang hanya terbit untuk pembelian Leader dan Agen Terafiliasi, karena Agen Independen dan Pelanggan membeli langsung dari Pusat.
+- Tampilan awal Semua Mitra adalah Daftar. Hierarki dan Bagan dipilih sendiri.
+- Web utama: satu gulir berarti satu bagian, dan gulir cepat melewati beberapa bagian. Gerakannya tetap halus dan tidak menahan tangan. Scroll-snap bawaan browser tidak dipakai lagi karena menarik geseran pendek kembali di HP.
+- Kepala web utama menempel di atas setelah digulir.
+- Produk tanpa foto memakai gambar berlogo ARASS & Co.
 - Momen parfum yang memakai parfum sama tetap berganti foto dan kalimat. Zoom pelan hanya pada tiga foto.
 
 [Status D33](../../planning/BackendD33/STATUS.md).

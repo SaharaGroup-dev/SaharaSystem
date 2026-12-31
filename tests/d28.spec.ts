@@ -21,9 +21,15 @@ async function account(page: Page) {
 }
 test('D28 · pohon jaringan dan hapus chat langsung', async ({ page }) => {
   await buka(page, 0, 'members?tab=4')
+  // Tampilan awalnya daftar. Hierarki dan bagan dipilih sendiri.
+  await expect(page.locator('.member-select').first()).toBeVisible()
+  await expect(page.locator('.org-layout')).toHaveCount(0)
   if (test.info().project.name === 'desktop') await page.getByRole('button', { name: 'Bagan' }).click()
-  // D29: di HP hierarki tertutup di awal.
-  else await page.getByText('Buka semua').click()
+  else {
+    await page.getByLabel('Tampilan mitra').selectOption('tree')
+    // D29: di HP hierarki tertutup di awal.
+    await page.getByText('Buka semua').click()
+  }
   await expect(page.locator('.org-root')).toContainText('Pusat')
   await expect(page.locator('.network-branch')).toHaveCount(7)
   await expect(page.locator('.network-tree .org-person')).toHaveCount(55)

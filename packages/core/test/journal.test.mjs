@@ -17,7 +17,7 @@ import { createPO, payPO, receiveLines, recordBill, settlePO, closePO } from '..
 import { returnSale } from '../src/sales.ts'
 import { issueStock, receiveStock, releaseQuarantine, saveCount } from '../src/stock.ts'
 
-const file = '/aset/p0.webp'
+const file = '/aset/tanpa-foto.webp'
 const balances = (s, owner) => {
   const { rows, balanced } = trialBalance(ledger(s, owner))
   assert.ok(balanced, 'neraca saldo seimbang')

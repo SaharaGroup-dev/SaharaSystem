@@ -949,3 +949,9 @@ Uji toko 18 lulus di desktop dan HP, struk dan akun 21 lulus, core 147, API 24, 
 Revisi halaman kerja semua peran: skeleton, Kembali, Ke atas, ringkasan mitra di panel kanan atau lembar HP, minus di kasir, harga per role terpisah, catatan voucher, tambah cabang, tinjauan keamanan
 
 147 aturan, 24 API, 132 desktop dan 131 HP lulus. Dua uji yang gagal dibetulkan dan diulang lulus
+
+## 2026-12-31T11:39:01.014Z · selesai
+
+Web utama: satu gulir satu bagian, gulir HP tanpa scroll-snap, kepala menempel. Semua Mitra mulai dari Daftar. Gambar produk tanpa foto berlogo ARASS & Co
+
+147 aturan, 24 API, 134 desktop dan 134 HP lulus

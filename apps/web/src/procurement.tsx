@@ -213,7 +213,7 @@ export function Procurement() {
             <Row
               key={o.id}
               name={'PO #' + o.id}
-              img={s.supply[o.item]!.photo ?? s.goods[s.supply[o.item]!.product]?.photo ?? '/aset/p0.webp'}
+              img={s.supply[o.item]!.photo ?? s.goods[s.supply[o.item]!.product]?.photo ?? '/aset/tanpa-foto.webp'}
               sub={
                 s.supply[o.item]!.name +
                 (poLines(o).length > 1 ? ' dan ' + (poLines(o).length - 1) + ' produk lain' : '') +
@@ -270,7 +270,7 @@ export function Procurement() {
             .map((g) => (
               <Row
                 key={g.id}
-                img={g.photo ?? s.goods[g.product]?.photo ?? '/aset/p0.webp'}
+                img={g.photo ?? s.goods[g.product]?.photo ?? '/aset/tanpa-foto.webp'}
                 name={g.name}
                 sub={g.sku + ' · ' + g.unit}
                 side={currency(g.price)}

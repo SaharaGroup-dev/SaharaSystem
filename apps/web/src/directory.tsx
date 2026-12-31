@@ -330,7 +330,7 @@ export function Directory({ members }: { members: Account[] }) {
     [branch, setBranch] = useFilter('branch'),
     [savedRole, choose] = useFilter('role'),
     [status, narrow] = useFilter('status'),
-    [mode, toggle] = useFilter('mode', !a.role && tab === 4 && !savedRole ? 'tree' : ''),
+    [mode, toggle] = useFilter('mode'),
     [period, when] = useFilter('since')
   const [selection, select] = useState<number[]>([])
   const [group, view] = useFilter('team-tab', '0')

@@ -53,7 +53,7 @@ export function saveProduct(s: State, actor: Account, d: ProductInput) {
     name: d.name,
     category: d.category || 'Lainnya',
     unit: d.unit,
-    photo: d.photo || old?.photo || '/aset/p0.webp',
+    photo: d.photo || old?.photo || '/aset/tanpa-foto.webp',
     active: d.active,
     limit: integer(d.limit, 0),
     prices: d.prices,

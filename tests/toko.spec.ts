@@ -97,7 +97,7 @@ test('D32 · pesan dari landing sampai barang diterima, Admin di perangkat lain'
 
   await expect(buyer.locator('.order-next')).toContainText('Bayar Rp813.000', slow)
   await byName(buyer, 'Kirim bukti').click()
-  await buyer.getByRole('dialog').locator('input[type=file]').setInputFiles(resolve('apps/web/public/aset/p0.webp'))
+  await buyer.getByRole('dialog').locator('input[type=file]').setInputFiles(resolve('apps/web/public/aset/tanpa-foto.webp'))
   await confirm(buyer, 'Kirim bukti')
 
   await byName(admin, 'Verifikasi transfer').click(slow)
@@ -105,7 +105,7 @@ test('D32 · pesan dari landing sampai barang diterima, Admin di perangkat lain'
   await confirm(admin, 'Verifikasi transfer')
   await byName(admin, 'Kirim barang').click()
   await admin.getByRole('dialog').getByLabel('Kurir', { exact: true }).fill('Kurir Uji')
-  await admin.getByLabel('Bukti serah ke kurir').setInputFiles(resolve('apps/web/public/aset/p0.webp'))
+  await admin.getByLabel('Bukti serah ke kurir').setInputFiles(resolve('apps/web/public/aset/tanpa-foto.webp'))
   await admin.getByLabel('Nomor resi').fill('RESI-WEB-1')
   await confirm(admin, 'Kirim barang')
 
@@ -243,45 +243,73 @@ test('D32 · gulir halus hanya di web utama', async ({ page }) => {
   expect(await taken()).toBe(false)
 })
 
-test('D33 · gulir web utama halus dan berhenti di bagian', async ({ page, isMobile }) => {
+test('D33 · satu gulir satu bagian, gulir cepat melewati beberapa bagian', async ({ page, isMobile }) => {
   /** Bagian yang atasnya tepat di atas layar, setelah gulir benar-benar diam. */
   const rest = () =>
     page.evaluate(async () => {
-      for (let y = -1; y !== scrollY; await new Promise((done) => setTimeout(done, 300))) y = scrollY
+      for (let y = -1; y !== scrollY; await new Promise((done) => setTimeout(done, 400))) y = scrollY
       return [...document.querySelectorAll('main > section')].findIndex(
         (e) => Math.abs(e.getBoundingClientRect().top) < 2,
       )
     })
+  /** Rekam posisi, lalu pastikan halaman tidak pernah mundur. */
+  const record = () =>
+    page.evaluate(() => {
+      const seen = ((window as unknown as { seen: number[] }).seen = [scrollY])
+      addEventListener('scroll', () => seen.push(scrollY))
+    })
+  const forward = () =>
+    page.evaluate(() => (window as unknown as { seen: number[] }).seen.every((y, i, all) => !i || y >= all[i - 1]! - 1))
   await page.goto('/')
   await expect(page.locator('h1')).toBeVisible()
+  await record()
   if (isMobile) {
-    // HP memakai gulir bawaan: bebas di tengah bagian, dan hanya merapat bila sudah dekat.
-    const snap = await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)
-    // Browser menyingkat 'y proximity' menjadi 'y'. Yang tidak boleh adalah 'mandatory'.
-    expect(snap).toMatch(/^y( proximity)?$/)
-    await page.goto('/keranjang')
+    // Henti bawaan browser menarik geseran pendek kembali, jadi tidak boleh dipakai lagi.
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)).toBe('none')
+    const cdp = await page.context().newCDPSession(page)
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y = 0) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }] })
+    const last = await page.locator('main > section').first().evaluate((e) => e.getBoundingClientRect().height)
+    await page.evaluate((y) => scrollTo(0, y), Math.max(0, last - page.viewportSize()!.height))
+    await touch('touchStart', 520)
+    for (let i = 1; i <= 12; i++) await touch('touchMove', 520 - i * 20)
+    await touch('touchEnd')
+    await expect.poll(rest).toBe(1)
+    expect(await forward()).toBe(true)
     return
   }
+  /** Putaran roda dengan jeda pasti, supaya hasilnya tidak bergantung pada kecepatan komputer. */
+  const roll = (count: number, gap: number, size = 100) =>
+    page.evaluate(
+      async ([count, gap, size]) => {
+        const start = performance.now(),
+          part = document.querySelector('main > section')!
+        for (let i = 0; i < count!; i++) {
+          const event = new WheelEvent('wheel', { deltaY: size, bubbles: true, cancelable: true })
+          Object.defineProperty(event, 'timeStamp', { value: start + i * gap! })
+          part.dispatchEvent(event)
+          await new Promise((done) => setTimeout(done, gap))
+        }
+      },
+      [count, gap, size],
+    )
   await page.mouse.move(600, 400)
-  // Satu putaran mengalir sampai bagian berikutnya, tanpa pernah mundur atau melompat.
-  await page.evaluate(() => {
-    const seen = ((window as unknown as { seen: number[] }).seen = [scrollY])
-    addEventListener('scroll', () => (seen as number[]).push(scrollY))
-  })
   await page.mouse.wheel(0, 100)
   expect(await rest()).toBe(1)
-  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen)
-  expect(seen.every((y, i) => !i || y >= seen[i - 1]! - 1)).toBe(true)
-  expect(seen.length).toBeGreaterThan(8)
-  // Roda tidak pernah ditahan: arah baru langsung dituruti walau halaman masih bergerak.
-  await page.mouse.wheel(0, 100)
-  await page.waitForTimeout(250)
-  await page.mouse.wheel(0, -100)
-  expect(await rest()).toBe(1)
-  // Putaran panjang boleh melewati beberapa bagian, lalu tetap berhenti rapi.
-  for (let i = 0; i < 25; i++) await page.mouse.wheel(0, 100)
-  expect(await rest()).toBeGreaterThan(2)
+  // Satu sentilan jari sering berisi beberapa klik roda. Itu tetap satu bagian.
+  await roll(4, 40)
+  expect(await rest()).toBe(2)
+  // Putaran cepat dan panjang melewati beberapa bagian, lalu tetap berhenti rapi.
+  await roll(20, 20)
+  expect(await rest()).toBeGreaterThan(4)
+  expect(await forward()).toBe(true)
+  await roll(1, 0, -100)
+  const back = await rest()
+  expect(back).toBeGreaterThan(2)
+  // Arah baru langsung dituruti walau halaman masih bergerak.
+  await roll(1, 200)
+  await roll(1, 0, -100)
+  expect(await rest()).toBe(back)
   await page.evaluate(() => scrollTo(0, 0))
   await page.keyboard.press('PageDown')
   expect(await rest()).toBe(1)
@@ -290,6 +318,17 @@ test('D33 · gulir web utama halus dan berhenti di bagian', async ({ page, isMob
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
   await rest()
   await expect(page.locator('footer').getByRole('button', { name: 'Daftar sebagai mitra' })).toBeInViewport()
+})
+
+test('D33 · kepala web utama tetap terlihat setelah digulir', async ({ page }) => {
+  await page.goto('/')
+  const head = page.locator('header.ar-nav')
+  await expect(head).toBeVisible()
+  await expect(head).not.toHaveAttribute('data-stuck')
+  await page.evaluate(() => scrollTo(0, 2000))
+  await expect(head).toHaveAttribute('data-stuck', 'true')
+  await expect(head.getByRole('button', { name: 'Keranjang' })).toBeInViewport()
+  expect((await head.boundingBox())!.y).toBe(0)
 })
 
 test('D33 · setiap momen di jam tayang punya foto dan kalimat sendiri', async ({ page }) => {
@@ -335,7 +374,7 @@ test('D32 · daftar sebagai mitra dari bawah web utama sampai akun aktif', async
   await admin.getByRole('button', { name: /Mitra Web/ }).click()
   await expect(admin.locator('main')).toContainText('Web utama')
   await expect(admin.locator('main')).toContainText('Solo')
-  await admin.getByLabel('Bukti pendaftaran').setInputFiles(resolve('apps/web/public/aset/p0.webp'))
+  await admin.getByLabel('Bukti pendaftaran').setInputFiles(resolve('apps/web/public/aset/tanpa-foto.webp'))
   await admin.getByLabel('Identitas dan alamat telah diperiksa').check()
   // Terafiliasi harus punya pengundang.
   await admin.getByLabel('Penempatan').selectOption('Terafiliasi')

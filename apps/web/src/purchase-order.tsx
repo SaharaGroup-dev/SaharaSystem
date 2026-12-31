@@ -112,7 +112,7 @@ export function CreatePO() {
                 n = items[g.id] ?? 0
               return (
                 <div key={g.id} className="pack-item" data-on={n > 0 || undefined}>
-                  <img src={g.photo ?? own?.photo ?? '/aset/p0.webp'} alt="" />
+                  <img src={g.photo ?? own?.photo ?? '/aset/tanpa-foto.webp'} alt="" />
                   <span>
                     <strong>{g.name}</strong>
                     <small>
@@ -402,7 +402,7 @@ export function PurchasePage() {
         return (
           <Row
             key={l.item}
-            img={g.photo ?? s.goods[g.product]?.photo ?? '/aset/p0.webp'}
+            img={g.photo ?? s.goods[g.product]?.photo ?? '/aset/tanpa-foto.webp'}
             name={g.name}
             sub={
               <>

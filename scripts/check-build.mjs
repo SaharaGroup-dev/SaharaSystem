@@ -24,6 +24,7 @@ for (const name of [
   'day.webp',
   'night.png',
   'tray.webp',
+  'tanpa-foto.webp',
 ]) {
   const asset = 'aset/' + name
   assert(files.includes(asset))

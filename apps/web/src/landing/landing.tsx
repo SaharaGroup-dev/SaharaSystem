@@ -134,9 +134,9 @@ export function Landing() {
     ))
   return (
     <main className="ar" ref={root} tabIndex={-1}>
+      <TopBar />
       <section className="ar-hero" id="atas" data-hero aria-label="ARASS & Co">
         <canvas className="ar-sea" data-sea aria-hidden="true" />
-        <TopBar />
         <div className="ar-stage" data-stage>
           <div className="ar-mirror" data-mirror aria-hidden="true">
             {layers(false)}
@@ -392,8 +392,15 @@ export function Landing() {
 }
 function TopBar() {
   const { count, account, enter, open } = useSite()
+  const [stuck, stick] = useState(() => window.scrollY > 24)
+  useEffect(() => {
+    const look = () => stick(window.scrollY > 24)
+    look()
+    window.addEventListener('scroll', look, { passive: true })
+    return () => window.removeEventListener('scroll', look)
+  }, [])
   return (
-    <header className="ar-nav">
+    <header className="ar-nav" data-stuck={stuck || undefined}>
       <div className="ar-wrap">
         <nav aria-label="Utama">
           <a className="ar-l" href="#aroma">

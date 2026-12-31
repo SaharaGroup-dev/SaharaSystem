@@ -16,7 +16,7 @@
 
 ## Uji otomatis
 
-31 Desember 2026, versi terakhir. Aturan bisnis 147 lulus, API 24 lulus. Uji browser penuh: desktop 132 dan HP 131 lulus. Tiga kegagalan (dua uji) berasal dari pemeriksaannya sendiri, sudah dibetulkan, lalu lulus saat diulang. Enam dilewati karena khusus untuk ukuran layar lain.
+31 Desember 2026, versi terakhir. Aturan bisnis 147 lulus, API 24 lulus. Uji browser penuh: desktop 134 dan HP 134 lulus, tanpa kegagalan. Enam dilewati karena khusus untuk ukuran layar lain. HP fisik belum dicoba.
 
 ## Uji beban
 
