@@ -1,0 +1,25 @@
+name: Periksa
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  periksa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:workspace
+      - run: pnpm build
+      - run: pnpm check:build
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm --filter @ara/core test
+      - run: pnpm test:web

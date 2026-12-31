@@ -8,185 +8,6 @@ datasource db {
   provider = "mysql"
 }
 
-enum Role {
-  ADMIN_PUSAT
-  KEPALA_CABANG
-  LEADER
-  AGEN
-  SUPPLIER
-}
-
-enum AccountStatus {
-  PREPARED
-  ACTIVE
-  INACTIVE
-}
-
-enum Permission {
-  ORDER_CATALOG
-  ORDER_CONFIRM
-  DEMO_OPERATION
-  BRANCH_SALES
-  BUSINESS_ADMIN
-  WAREHOUSE
-  FINANCE
-}
-
-enum ChallengePurpose {
-  INITIAL_PASSWORD
-  VERIFY_EMAIL
-  CHANGE_PASSWORD
-  CHANGE_PHONE
-  CHANGE_USERNAME
-  EMAIL_RESET
-  MANUAL_RESET
-}
-
-enum RecoveryStatus {
-  PENDING
-  APPROVED
-  COMPLETED
-  CANCELLED
-}
-
-model Account {
-  id               String                 @id @default(uuid()) @db.Char(36)
-  name             String                 @db.VarChar(120)
-  username         String                 @unique(map: "Account_username_key") @db.VarChar(40)
-  phone            String                 @unique(map: "Account_phone_key") @db.VarChar(16)
-  email            String?                @unique(map: "Account_email_key") @db.VarChar(254)
-  emailVerifiedAt  DateTime?
-  status           AccountStatus          @default(PREPARED)
-  passwordHash     String?                @db.VarChar(200)
-  initialPassword  Boolean                @default(false)
-  resetRequired    Boolean                @default(false)
-  createdAt        DateTime               @default(now())
-  updatedAt        DateTime               @updatedAt
-  roles            RoleAssignment[]
-  permissions      PermissionAssignment[]
-  sessions         Session[]
-  challenges       Challenge[]
-  recoveryAttempts RecoveryAttempt[]
-  recoveryRequests RecoveryRequest[]
-  photo            ProfilePhoto?
-  auditActor       AuditEvent[]           @relation("AuditActor")
-  auditTarget      AuditEvent[]           @relation("AuditTarget")
-
-  @@map("transition_account")
-}
-
-model RoleAssignment {
-  accountId   String   @db.Char(36)
-  effectiveAt DateTime
-  role        Role
-  account     Account  @relation(fields: [accountId], references: [id], onDelete: Restrict, map: "RoleAssignment_accountId_fkey")
-
-  @@id([accountId, effectiveAt])
-  @@map("transition_roleassignment")
-}
-
-model PermissionAssignment {
-  accountId   String     @db.Char(36)
-  permission  Permission
-  effectiveAt DateTime
-  granted     Boolean
-  account     Account    @relation(fields: [accountId], references: [id], onDelete: Restrict, map: "PermissionAssignment_accountId_fkey")
-
-  @@id([accountId, permission, effectiveAt])
-  @@map("transition_permissionassignment")
-}
-
-model Session {
-  id        String    @id @default(uuid()) @db.Char(36)
-  digest    String    @unique(map: "Session_digest_key") @db.Char(64)
-  accountId String    @db.Char(36)
-  account   Account   @relation(fields: [accountId], references: [id], onDelete: Restrict, map: "Session_accountId_fkey")
-  device    String?   @db.VarChar(200)
-  createdAt DateTime  @default(now())
-  expiresAt DateTime
-  revokedAt DateTime?
-
-  @@index([accountId, revokedAt], map: "Session_accountId_revokedAt_idx")
-  @@map("transition_session")
-}
-
-model Challenge {
-  id                String           @id @default(uuid()) @db.Char(36)
-  digest            String           @unique(map: "Challenge_digest_key") @db.Char(64)
-  accountId         String           @db.Char(36)
-  account           Account          @relation(fields: [accountId], references: [id], onDelete: Restrict, map: "Challenge_accountId_fkey")
-  purpose           ChallengePurpose
-  value             String?          @db.VarChar(254)
-  recoveryRequestId String?          @db.Char(36)
-  recoveryRequest   RecoveryRequest? @relation(fields: [recoveryRequestId], references: [id], onDelete: Restrict, map: "Challenge_recoveryRequestId_fkey")
-  createdAt         DateTime         @default(now())
-  expiresAt         DateTime
-  consumedAt        DateTime?
-  revokedAt         DateTime?
-
-  @@index([accountId, purpose, revokedAt], map: "Challenge_accountId_purpose_revokedAt_idx")
-  @@index([recoveryRequestId], map: "Challenge_recoveryRequestId_fkey")
-  @@map("transition_challenge")
-}
-
-model ProfilePhoto {
-  accountId String   @id @db.Char(36)
-  account   Account  @relation(fields: [accountId], references: [id], onDelete: Restrict, map: "ProfilePhoto_accountId_fkey")
-  bytes     Bytes    @db.MediumBlob
-  savedAt   DateTime @updatedAt
-
-  @@map("transition_profilephoto")
-}
-
-model RecoveryAttempt {
-  digest     String    @id @db.Char(64)
-  accountId  String?   @db.Char(36)
-  account    Account?  @relation(fields: [accountId], references: [id], onDelete: Restrict, map: "RecoveryAttempt_accountId_fkey")
-  expiresAt  DateTime
-  consumedAt DateTime?
-
-  @@index([accountId], map: "RecoveryAttempt_accountId_fkey")
-  @@map("transition_recoveryattempt")
-}
-
-model RecoveryRequest {
-  id                 String         @id @default(uuid()) @db.Char(36)
-  accountId          String         @db.Char(36)
-  account            Account        @relation(fields: [accountId], references: [id], onDelete: Restrict, map: "RecoveryRequest_accountId_fkey")
-  status             RecoveryStatus @default(PENDING)
-  scenario           String?        @db.VarChar(32)
-  destinationChecked Boolean        @default(false)
-  createdAt          DateTime       @default(now())
-  decidedAt          DateTime?
-  challenges         Challenge[]
-
-  @@index([status, createdAt], map: "RecoveryRequest_status_createdAt_idx")
-  @@index([accountId], map: "RecoveryRequest_accountId_fkey")
-  @@map("transition_recoveryrequest")
-}
-
-model AuditEvent {
-  id        String   @id @default(uuid()) @db.Char(36)
-  actorId   String?  @db.Char(36)
-  actor     Account? @relation("AuditActor", fields: [actorId], references: [id], onDelete: Restrict, map: "AuditEvent_actorId_fkey")
-  targetId  String?  @db.Char(36)
-  target    Account? @relation("AuditTarget", fields: [targetId], references: [id], onDelete: Restrict, map: "AuditEvent_targetId_fkey")
-  action    String   @db.VarChar(48)
-  outcome   String   @db.VarChar(24)
-  reason    String?  @db.VarChar(240)
-  createdAt DateTime @default(now())
-
-  @@index([targetId, createdAt], map: "AuditEvent_targetId_createdAt_idx")
-  @@index([actorId], map: "AuditEvent_actorId_fkey")
-  @@map("transition_auditevent")
-}
-
-model AuthPolicy {
-  id Int @id
-
-  @@map("transition_authpolicy")
-}
-
 // B01
 model AccountsRecord {
   id                                    BigInt                  @id @default(autoincrement()) @db.UnsignedBigInt
@@ -2662,8 +2483,13 @@ model ReflectionsRecord {
   special_day                        String?                 @db.VarChar(191)
   verified_at                        DateTime?               @db.DateTime(3)
   enabled                            Boolean
+  arabic                             String?                 @db.Text
+  source                             String?                 @db.VarChar(191)
+  source_url                         String?                 @db.VarChar(191)
+  grade                              String?                 @db.VarChar(191)
   via_reflection_slots_reflection_id ReflectionSlotsRecord[] @relation("reflection_slots_reflection_id")
 
+  @@unique([kind, reference])
   @@index([audience, enabled])
   @@map("reflections")
 }
@@ -2728,6 +2554,7 @@ model FilesRecord {
   via_attachments_file_id     AttachmentsRecord[]   @relation("attachments_file_id")
   via_documents_file_id       DocumentsRecord[]     @relation("documents_file_id")
   via_imports_file_id         ImportsRecord[]       @relation("imports_file_id")
+  via_file_bytes              FileBytesRecord?
 
   @@index([uploader_id])
   @@index([parent_file_id])
@@ -2853,6 +2680,7 @@ model AuditEventsRecord {
   reason        String?         @db.Text
   trace         String          @db.VarChar(191)
   occurred_at   DateTime        @db.DateTime(3)
+  chain         String?         @db.Char(64)
 
   @@index([actor_id])
   @@index([subject_type, subject_id, occurred_at])
@@ -2895,4 +2723,65 @@ model OutboxRecord {
 
   @@index([status, next_at])
   @@map("outbox")
+}
+
+// D33
+model EntitiesRecord {
+  kind String  @db.VarChar(16)
+  ref  String  @db.VarChar(64)
+  pos  BigInt
+  rev  BigInt  @db.UnsignedBigInt
+  data String? @db.LongText
+
+  @@id([kind, ref])
+  @@index([rev])
+  @@map("entities")
+}
+
+model ClockRecord {
+  id          Int     @id @db.UnsignedTinyInt
+  rev         BigInt  @db.UnsignedBigInt
+  pos         BigInt
+  environment String? @db.VarChar(16)
+
+  @@map("clock")
+}
+
+model RateLimitsRecord {
+  id        String   @id @db.Char(64)
+  hits      Int      @db.UnsignedInt
+  resets_at DateTime @db.DateTime(3)
+
+  @@index([resets_at])
+  @@map("rate_limits")
+}
+
+model FileBytesRecord {
+  file_id BigInt      @id @db.UnsignedBigInt
+  data    Bytes       @db.LongBlob
+  file    FilesRecord @relation(fields: [file_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@map("file_bytes")
+}
+
+model SigningKeysRecord {
+  id          Int       @id @default(autoincrement()) @db.UnsignedInt
+  public_key  String    @db.Text
+  private_enc String    @db.Text
+  created_at  DateTime  @default(now()) @db.DateTime(3)
+  retired_at  DateTime? @db.DateTime(3)
+  revoked_at  DateTime? @db.DateTime(3)
+
+  @@map("signing_keys")
+}
+
+model SealsRecord {
+  doc         String   @id @db.VarChar(64)
+  token       String   @db.Text
+  kid         Int      @db.UnsignedInt
+  digest      String   @db.VarChar(32)
+  fingerprint String   @db.VarChar(64)
+  created_at  DateTime @default(now()) @db.DateTime(3)
+
+  @@map("seals")
 }

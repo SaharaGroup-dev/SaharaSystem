@@ -9,8 +9,7 @@ export default [
   ...tseslint.configs.recommended,
   { languageOptions: { globals: globals.node } },
   {
-    files: ['apps/api/test/**/*.cjs'],
-    languageOptions: { globals: globals.jest },
+    files: ['api/**/*.js'],
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {

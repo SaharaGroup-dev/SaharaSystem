@@ -18,7 +18,9 @@ for(const p of [
 for (const p of ['AGENTS.md','.agents/AGENTS.md','.agents/PRD.md']) {
   assert(read(p).includes('3.2') && read(p).includes('V11'),p)
 }
-assert.equal([...read('apps/api/prisma/schema.prisma').matchAll(/^model \w+Record \{/gm)].length,109)
-for (const name of ['domain.ts','fixtures.ts','navigation.ts','shop.tsx','office.tsx','people.tsx','home.tsx']) assert(existsSync('apps/web/src/'+name))
+assert.equal([...read('apps/api/prisma/schema.prisma').matchAll(/^model \w+Record \{/gm)].length,115)
+for (const p of ['packages/core/src/domain.ts','packages/core/src/commands.ts','apps/api/src/app.ts','api/index.js','vercel.json',...['server.ts','main.tsx','shop.tsx','office.tsx','people.tsx','home.tsx'].map(x=>'apps/web/src/'+x)]) assert(existsSync(p),p)
+const policy=/export const policy = \[([\s\S]*?)\]/.exec(read('apps/api/src/app.ts'))[1].match(/"[^"]+"/g).map(x=>x.slice(1,-1)).join('; ')
+assert(read('vercel.json').includes(policy),'Kebijakan keamanan di vercel.json harus sama dengan apps/api/src/app.ts')
 JSON.parse(read('.vscode/tasks.json'))
-console.log('SaharaSystem · V11 · 109 entitas · 26 workflow · Node',process.version)
+console.log('SaharaSystem · V11 · 115 entitas · 26 workflow · Node',process.version)

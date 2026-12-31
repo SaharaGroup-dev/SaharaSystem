@@ -1,10 +1,12 @@
 # Urutan kerja
 
+- [ ] [Backend D33](../../planning/BackendD33/STATUS.md) · server, database, dan semua layar tersambung. Tersisa pemasangan di Vercel dan Railway, uji beban, tinjauan keamanan, dan data asli dari pemilik.
+
 - [ ] [Web utama dan web kerja D32](../../planning/IntegrasiD32/STATUS.md) · kode selesai di web simulasi. Tersisa konfirmasi harga mitra dan uji HP fisik.
 
 - [ ] [Animasi, kendali, dan akun mitra D31](../../planning/AnimasiD31/STATUS.md) · kode selesai di web simulasi. Tersisa uji penuh ulang, sendatan 117 ms, dan HP fisik.
 
-- [ ] [Backend D30](../../planning/BackendD30/RENCANA.md) · usulan delapan tahap, menunggu persetujuan pemilik.
+- [x] [Backend D30](../../planning/BackendD30/RENCANA.md) · digantikan D33.
 
 - [ ] [Pembenahan semua role D29](../../planning/PembenahanD29/STATUS.md) · semua tahap selesai di web simulasi. Tersisa uji perangkat fisik, pengesahan SOP dan [syarat produksi](../../planning/PembenahanD29/SIAP-PRODUKSI.md).
 
@@ -20,7 +22,6 @@
 
 - [ ] [Renovasi V11 dan bukti pengujian](../../planning/RenovasiV11/STATUS.md)
 - [ ] Pemetaan identitas historis setelah verifikasi email.
-- [ ] Integrasi server memerlukan cakupan terpisah.
 
 - [ ] [Perbaikan alur dan pengujian publik V11](../../planning/PerbaikanAlur/STATUS.md) · ukur kembali selisih visual dan cakupan end-to-end.
 

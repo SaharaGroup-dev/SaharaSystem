@@ -1,5 +1,9 @@
-# SaharaSystem · 29 Desember 2026
+# ARASS & Co · 31 Desember 2026
 
-Web React TypeScript dan Vite berjalan mandiri. Prisma 7 dan MariaDB diuji terpisah. Modul akses lama dibatasi untuk regresi sintetis.
+- `packages/core` memuat aturan bisnis. Web dan server memakai kode yang sama.
+- `apps/web` adalah React dan Vite. Data diambil dari server setiap 20 detik dan setelah setiap perubahan.
+- `apps/api` adalah NestJS. Setiap perubahan adalah perintah bernama di `packages/core/src/commands.ts`, dijalankan dalam satu transaksi.
+- `api/index.js` dan `vercel.json` memasang API sebagai satu Function di Vercel.
+- MariaDB menyimpan semuanya. Prisma hanya dipakai untuk migrasi.
 
-[Rujukan aktif](../../PRD.md)
+[Keputusan D33](keputusan.md) · [Cara memasang](../../planning/BackendD33/PASANG.md) · [Rujukan aktif](../../PRD.md)

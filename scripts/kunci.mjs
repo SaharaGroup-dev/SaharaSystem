@@ -10,4 +10,4 @@ if (process.argv.includes('--lokal')) {
   const missing = Object.entries({ APP_ENV: 'uji', ...values }).filter(([k]) => !new RegExp('^' + k + '=\\S', 'm').test(now))
   if (missing.length) appendFileSync(file, (now.endsWith('\n') || !now ? '' : '\n') + missing.map(([k, v]) => k + '=' + v).join('\n') + '\n')
   console.log(missing.length ? 'Ditambahkan ke .env: ' + missing.map(([k]) => k).join(', ') : 'Kunci lokal sudah ada.')
-} else for (const [k, v] of Object.entries(values)) console.log(k + '=' + v)
+} else for (const [k, v] of Object.entries({ ...values, BACKUP_KEY: randomBytes(32).toString('base64url') })) console.log(k + '=' + v)

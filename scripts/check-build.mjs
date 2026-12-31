@@ -19,6 +19,7 @@ for (const name of [
   'landing/MAJES.webp',
   'landing/SEVRA.webp',
   'landing/logo.webp',
+  'landing/bagikan.jpg',
   'lucide-license.txt',
   'day.webp',
   'night.png',
@@ -33,10 +34,13 @@ for (const file of files) {
   if (!/\.(html|js|css)$/.test(file)) continue
   const code = readFileSync(resolve(root, file), 'utf8')
   assert(
-    !/Sahara-V11|chatgpt\.site|design-procedure|\/api\/(business|orders|home|auth)|DATABASE_URL|SHADOW_DATABASE_URL|data-qa-ready/.test(
+    !/Sahara-V11|chatgpt\.site|design-procedure|DATABASE_URL|SHADOW_DATABASE_URL|data-qa-ready/.test(
       code,
     ),
     file,
   )
+  // Tidak boleh ada sisa data contoh, akun uji, atau kata simulasi di web yang dirilis.
+  const left = /.{0,40}(?:\bdemo\b|simulasi|example\.invalid|SAHARA-DEMO|\b123123\b).{0,40}/i.exec(code)
+  assert(!left, file + ': ' + left?.[0])
 }
 console.log('Build web bersih, aset dan lisensi lokal tersedia.')

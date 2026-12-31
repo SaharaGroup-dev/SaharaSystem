@@ -3,10 +3,9 @@ import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 import { parseEnv } from 'node:util'
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
 
 const api = createRequire(new URL('../apps/api/package.json', import.meta.url))
-const driver = createRequire(api.resolve('@prisma/adapter-mariadb'))('mariadb')
+const driver = api('mariadb')
 const config = parseEnv(readFileSync(new URL('../.env', import.meta.url), 'utf8'))
 const url = new URL(config.DATABASE_URL),
   shadow = new URL(config.SHADOW_DATABASE_URL)
@@ -24,23 +23,10 @@ assert(url.pathname === '/ara_dev' && shadow.pathname === '/ara_dev_shadow')
 const test = /^ara_v11_test_\d+$/.test(target)
 assert(
   test ||
-    (action === 'check' && /^(ara_dev|ara_v11_restore_\d+)$/.test(target)) ||
-    (action === 'auth' && /^ara_v11_auth_\d+$/.test(target)),
+    (action === 'check' && /^(ara_dev|ara_v11_restore_\d+)$/.test(target)),
   'Cek target lokal khusus V11.',
 )
 url.pathname = '/' + target
-if (action === 'auth') {
-  const result = spawnSync(
-    process.execPath,
-    ['--experimental-vm-modules', 'node_modules/jest/bin/jest.js', '--runInBand'],
-    {
-      cwd: new URL('../apps/api/', import.meta.url),
-      stdio: 'inherit',
-      env: { ...process.env, NODE_ENV: 'test', DATABASE_URL: url.href, AUTH_TEST_DATABASE_URL: url.href },
-    },
-  )
-  process.exit(result.status ?? 1)
-}
 const connect = () =>
   driver.createConnection({
     host: url.hostname,
@@ -441,11 +427,11 @@ const checks = [
 ]
 async function verify() {
   const tables = await query(
-    "SELECT table_name AS n FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name NOT LIKE 'transition%' AND table_name<>'_prisma_migrations'",
+    "SELECT table_name AS n FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name <>'_prisma_migrations'",
   )
-  assert.equal(tables.length, 109)
+  assert.equal(tables.length, 115)
   for (const [i, sql] of checks.entries()) assert.equal((await query(sql)).length, 0, 'Selisih F' + (i + 1))
-  console.log(target, '109 tabel, F1–F12 dan lima harga sesuai')
+  console.log(target, '115 tabel, F1–F12 dan lima harga sesuai')
 }
 async function concurrency() {
   assert(test)

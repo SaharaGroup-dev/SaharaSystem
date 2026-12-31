@@ -105,3 +105,23 @@ DISETUJUI oleh pemilik. Menggantikan butir "tidak berubah: warna, logo, foto" pa
 11. Gulir halus hanya di web utama. Pemesanan dan halaman kerja memakai gulir biasa.
 
 [Status D32](../../planning/IntegrasiD32/STATUS.md).
+
+## D33 · 31 Desember 2026 · Backend penuh dan rilis ke Vercel
+
+DISETUJUI oleh pemilik. Menggantikan D30, aturan "portal berjalan mandiri", dan butir 7 pada D32.
+
+1. Situs dipasang di Vercel, database MariaDB di Railway wilayah Singapura.
+2. Ada dua lingkungan. `uji` memuat satu akun per peran bersandi 123123 yang tidak ditampilkan di halaman masuk. `produksi` hanya memuat satu Admin bersandi acak dan menolak menyala bila akun uji ditemukan.
+3. Masuk dengan Google hanya untuk pelanggan. Ini menggantikan PRD ID-01 yang juga mengizinkan mitra.
+4. Pembayaran lewat transfer dan QRIS statis. Admin memeriksa uang masuk lalu menandai lunas.
+5. Kutipan Al-Qur'an dan hadis berasal dari QuranEnc dan HadeethEnc, dan tampil setelah diperiksa.
+
+Keputusan teknis selama pengerjaan:
+
+- Isi aplikasi disimpan utuh di tabel `entities`. Tabel 3.2 untuk akun, stok, pesanan, dan jejak audit diisi dalam transaksi yang sama, jadi trigger pengaman tetap berlaku. Pembelian, voucher, promo, dan pesan baru ada di `entities`.
+- Berkas disimpan di database, bukan Vercel Blob, supaya satu cadangan memuat semuanya.
+- Segel struk ditandatangani server. Sertifikat per perangkat dihapus.
+- Sepuluh tabel login lama dihapus setelah isinya dicadangkan (D16).
+- Web utama berhenti di setiap bagian. Bagian yang lebih tinggi dari layar juga berhenti di ujung bawahnya. Pilihan mengurangi gerakan memakai gulir biasa.
+
+[Status D33](../../planning/BackendD33/STATUS.md).

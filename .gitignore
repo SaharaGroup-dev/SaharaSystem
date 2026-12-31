@@ -32,3 +32,4 @@ Thumbs.db
 /playground/data/
 __pycache__/
 *.pyc
+.vercel/

@@ -7,6 +7,20 @@ export default defineConfig({
     react(),
     tailwindcss(),
     {
+      name: 'ara-alamat',
+      transformIndexHtml: (html) => {
+        // Pratinjau tautan butuh alamat lengkap. Situs uji tidak boleh masuk mesin pencari.
+        const site =
+            process.env.PUBLIC_ORIGIN ||
+            (process.env.VERCEL_PROJECT_PRODUCTION_URL && 'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL) ||
+            '',
+          page = html.replace('content="/aset/', `content="${site.replace(/\/$/, '')}/aset/`)
+        return process.env.APP_ENV === 'produksi'
+          ? page
+          : page.replace('<meta name="referrer"', '<meta name="robots" content="noindex, nofollow" />\n    <meta name="referrer"')
+      },
+    },
+    {
       name: 'ara-offline',
       apply: 'build',
       generateBundle(_, bundle) {

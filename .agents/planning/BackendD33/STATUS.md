@@ -1,0 +1,24 @@
+# Status D33 · 31 Desember 2026
+
+[Rencana](RENCANA.md) · [Cara memasang](PASANG.md)
+
+| Tahap | Keadaan |
+|---|---|
+| 0 · Persiapan | Selesai di lokal. Paket Vercel diuji terpisah di Windows. Vercel dan Railway sungguhan belum dicoba |
+| 1 · Akun dan login | Selesai. Google dan email sungguhan menunggu kunci dari pemilik |
+| 2 · Katalog dan web utama | Selesai. Teks Privasi dan Syarat masih draf |
+| 3 · Pesanan dan pembayaran | Selesai |
+| 4 · POS | Selesai |
+| 5 · Pembelian dan keuangan | Selesai. Belum disalin ke tabel 3.2 |
+| 6 · Mitra, pesan, kutipan | Selesai. Kutipan di produksi menunggu persetujuan |
+| 7 · Keamanan | Perlindungan terpasang. Tinjauan keamanan menyeluruh belum dilakukan |
+| 8 · Rilis | Demo dibersihkan, cadangan dan pemulihan teruji di lokal. Uji beban belum dilakukan |
+
+## Dari pemilik
+
+- Akun Vercel Pro dan Railway, serta domain.
+- Google Client ID dan Secret, email pengirim (SMTP).
+- Harga per peran, HPP, stok awal, nomor CS, rekening, gambar QRIS, dan ongkir.
+- Persetujuan teks Privasi dan Syarat.
+- Aturan tanggal pengakuan dan pajak dari Finance.
+- Orang yang memeriksa daftar kutipan.

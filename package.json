@@ -4,7 +4,7 @@
   "private": true,
   "packageManager": "pnpm@10.32.1",
   "engines": {
-    "node": ">=24.23.0 <25",
+    "node": "24.x",
     "pnpm": "10.32.1"
   },
   "scripts": {
@@ -13,18 +13,19 @@
     "dev": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/dev-local.ps1",
     "dev:watch": "pnpm --filter @ara/web dev",
     "start": "pnpm --filter @ara/api start",
-    "lint": "eslint apps scripts tests playwright.config.ts",
-    "typecheck": "pnpm db:generate && pnpm -r typecheck && tsc -p tsconfig.tools.json",
-    "test": "pnpm test:web && pnpm --filter @ara/api test",
-    "build": "pnpm -r build",
+    "lint": "eslint apps packages api scripts tests playwright.config.ts",
+    "typecheck": "pnpm --filter @ara/core build && pnpm -r typecheck && tsc --noEmit -p tsconfig.tools.json",
+    "test": "pnpm --filter @ara/core test && pnpm test:web && pnpm --filter @ara/api test",
+    "build": "pnpm --filter @ara/core build && pnpm --filter @ara/api build && pnpm --filter @ara/web build",
     "test:e2e": "playwright test",
     "db:validate": "pnpm --filter @ara/api exec prisma validate",
-    "db:generate": "pnpm --filter @ara/api exec prisma generate",
-    "db:check": "pnpm --filter @ara/api build && pnpm --filter @ara/api exec node dist/check-database.js",
     "watch:progress": "node scripts/watch.mjs",
     "test:web": "pnpm --filter @ara/web test",
     "db:v11": "node scripts/database-v11.mjs",
-    "qa:parity": "node scripts/parity.mjs"
+    "qa:parity": "node scripts/parity.mjs",
+    "db:siapkan": "node scripts/siapkan.mjs",
+    "kunci": "node scripts/kunci.mjs",
+    "db:cadangan": "node scripts/cadangan.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

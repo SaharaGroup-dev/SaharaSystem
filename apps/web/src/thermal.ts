@@ -131,18 +131,19 @@ export function thermalBytes(o: Order, width: 32 | 48, style = defaultStyle, tok
     for (let i = 0; i < value.length; i += cols) stream.push(...encoder.encode(value.slice(i, i + cols)), 10)
   }
   stream.push(29, 33, 0)
-  if (style.qr !== 'none')
+  if (token && style.qr !== 'none') {
     stream.push(
       27,
       97,
       1,
-      ...qrBytes(token ?? 'SAHARA-DEMO/NOTA/' + o.id, width === 32 ? 4 : 5, style.qr === 'native'),
+      ...qrBytes(token, width === 32 ? 4 : 5, style.qr === 'native'),
       10,
       27,
       97,
       0,
     )
-  if (token && style.qr !== 'none') stream.push(...encoder.encode('Scan via Verifier ARASS & Co\n(Petugas)\n'))
+    stream.push(...encoder.encode('Scan via Verifier ARASS & Co\n(Petugas)\n'))
+  }
   return Uint8Array.from([...stream, 10, 10, 10, 29, 86, 0])
 }
 /** Slip uji: memastikan lebar kertas, huruf, dan pemotong sebelum dipakai berjualan. */
