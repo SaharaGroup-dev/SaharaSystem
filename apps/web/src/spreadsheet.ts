@@ -1,5 +1,5 @@
-import { ensure, normalizedPhone, personas, type State } from './domain'
-import { memberHeaders, memberKinds } from './accounts'
+import { ensure, normalizedPhone, personas, type State } from '@ara/core/domain'
+import { memberHeaders, memberKinds } from '@ara/core/accounts'
 
 /** Baca lembar pertama sebagai teks. Judul kolom harus sama supaya isian tidak tertukar. */
 export async function readRows(file: File, headers: readonly string[], empty: string) {
@@ -62,7 +62,7 @@ export async function memberTemplate(s: State) {
     ['Kolom', 'Cara mengisi', 'Contoh'],
     ['Nama lengkap', 'Sesuai identitas.', 'Sinta Ayu'],
     ['Nomor WhatsApp', 'Satu nomor untuk satu akun.', '081234567890'],
-    ['Email', 'Dipakai untuk membuat kata sandi. Selama simulasi harus berakhiran .test atau .invalid.', 'sinta@contoh.test'],
+    ['Email', 'Dipakai untuk membuat kata sandi.', 'sinta@contoh.com'],
     ['Jenis mitra', 'Terafiliasi berada di bawah cabang. Independen langsung ke pusat.', 'Terafiliasi'],
     [
       'Nomor pengundang',

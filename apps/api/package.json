@@ -5,32 +5,28 @@
   "scripts": {
     "dev": "nest start --watch --path tsconfig.dev.json",
     "start": "node dist/main.js --built-web",
-    "build": "prisma generate && nest build",
+    "build": "nest build",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "pnpm build && node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand"
+    "test": "node --test --test-concurrency=1 test/*.test.mjs"
   },
   "dependencies": {
+    "@ara/core": "workspace:*",
     "@nestjs/common": "11.2.14",
     "@nestjs/core": "11.2.14",
     "@nestjs/platform-express": "11.2.14",
-    "@nestjs/swagger": "11.4.8",
-    "@prisma/adapter-mariadb": "7.10.1",
-    "@prisma/client": "7.10.1",
-    "exceljs": "4.4.0",
+    "compression": "^1.8.2",
     "express": "5.3.0",
-    "pdfkit": "0.17.2",
+    "mariadb": "3.5.4",
+    "nodemailer": "^7.0.13",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
-    "sharp": "0.35.6",
-    "yauzl": "3.3.0"
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@nestjs/cli": "11.0.24",
+    "@types/compression": "^1.8.1",
     "@types/express": "5.0.6",
-    "@types/pdfkit": "0.17.5",
-    "@types/yauzl": "2.10.3",
-    "jest": "30.5.2",
-    "prisma": "7.10.1",
-    "supertest": "7.3.2"
+    "@types/nodemailer": "^7.0.12",
+    "prisma": "7.10.1"
   }
 }

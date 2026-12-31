@@ -1,10 +1,10 @@
 import { resolve } from 'node:path'
 import { openCart, placeOrder, submitOrder, toPromo, toReview } from './belanja'
-import { test, expect, type Page } from '@playwright/test'
+import { tamu as test, expect, type Page, as, buka, isiQris, jam, sandi as contoh, surat } from './sesi'
 
 const byName = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first()
 const identity = 'Email, username, atau nomor HP'
-const contoh = 'simulasi-sahara'
+const mismatch = 'Email, nomor HP, username, atau kata sandi tidak cocok.'
 const baru = 'kebun teh di lereng gunung'
 
 async function signIn(page: Page, who: string, password: string) {
@@ -15,25 +15,24 @@ async function signIn(page: Page, who: string, password: string) {
 
 test('D29 · satu form login membawa setiap akun ke halamannya', async ({ page }) => {
   for (const [who, path] of [
-    ['demo0@example.invalid', '/demo/0/home'],
-    ['08120000101', '/demo/1/home'],
-    ['+62 812 0000 102', '/demo/2/home'],
-    ['demo5@example.invalid', '/demo/5/home'],
-    ['pelanggan@example.com', '/demo/6/catalog'],
+    ['demo0@example.invalid', '/app/home'],
+    ['08120000101', '/app/home'],
+    ['+62 812 0000 102', '/app/home'],
+    ['demo5@example.invalid', '/app/home'],
+    ['pelanggan@example.com', '/app/catalog'],
   ] as const) {
+    await as(page, -1)
     await page.goto('/login')
-    await expect(page.getByLabel('Akun demo')).toHaveCount(0)
+    await expect(page.locator('.login')).not.toContainText(/demo|uji/i)
     await signIn(page, who, contoh)
     await expect(page).toHaveURL(path)
   }
 })
 
 test('D29 · tautan yang dibuka sebelum masuk dilanjutkan untuk pemiliknya', async ({ page }) => {
-  await page.goto('/login')
-  await page.evaluate(() => sessionStorage.setItem('persona', '-1'))
-  await page.goto('/demo/3/inventory')
+  await buka(page, -1, 'inventory')
   await signIn(page, 'demo3@example.invalid', contoh)
-  await expect(page).toHaveURL('/demo/3/inventory')
+  await expect(page).toHaveURL('/app/inventory')
 })
 
 test('D29 · sandi salah ditolak, tombol tidak bergeser, lalu ada jeda', async ({ page }) => {
@@ -47,10 +46,10 @@ test('D29 · sandi salah ditolak, tombol tidak bergeser, lalu ada jeda', async (
   const before = await place()
   await signIn(page, 'demo2@example.invalid', 'salah-total')
   const alert = page.getByRole('alert')
-  await expect(alert).toHaveText('Akun atau kata sandi tidak cocok.')
+  await expect(alert).toHaveText(mismatch)
   expect(await place()).toBe(before)
   await signIn(page, 'tidak.ada@example.test', 'salah-total')
-  await expect(alert).toHaveText('Akun atau kata sandi tidak cocok.')
+  await expect(alert).toHaveText(mismatch)
   for (let i = 0; i < 4; i++) {
     await signIn(page, 'demo2@example.invalid', 'salah-total')
     await expect(submit).toBeEnabled()
@@ -71,14 +70,14 @@ test('D29 · lupa kata sandi sampai masuk lagi, dan tautan hanya sekali pakai', 
   const answer = page.locator('.login-answer')
   await expect(answer).toContainText('Jika akun terdaftar')
   const text = await answer.innerText()
-  await expect(page.getByText('Kotak email simulasi · 0')).toBeVisible()
+  expect(await surat('tidak.ada@example.test')).toBeNull()
   await byName(page, 'Pakai akun lain').click()
   await page.getByLabel(identity).fill('08120000103')
   await byName(page, 'Kirim tautan').click()
   await expect(answer).toHaveText(text.replace(/\n+/g, ''))
-  await page.getByText('Kotak email simulasi · 1').click()
-  await page.getByRole('button', { name: /demo3@example.invalid/ }).click()
-  const link = page.url()
+  let link: string | undefined
+  await expect.poll(async () => (link = (await surat('demo3@example.invalid'))?.action?.path)).toBeTruthy()
+  await page.goto(link!)
   const first = page.getByLabel('Kata sandi baru', { exact: true }),
     second = page.getByLabel('Ulangi kata sandi baru', { exact: true })
   await first.fill('terlalu pendek')
@@ -94,15 +93,18 @@ test('D29 · lupa kata sandi sampai masuk lagi, dan tautan hanya sekali pakai', 
   await byName(page, 'Lihat kata sandi baru').click()
   await expect(first).toHaveAttribute('type', 'text')
   await byName(page, 'Simpan kata sandi').click()
-  await expect(page.getByLabel(identity)).toHaveValue('demo3@example.invalid')
-  await page.getByLabel('Kata sandi', { exact: true }).fill(contoh)
-  await byName(page, 'Masuk').click()
-  await expect(page.getByRole('alert')).toHaveText('Akun atau kata sandi tidak cocok.')
+  await expect(page).toHaveURL('/app/home')
+  await as(page, -1)
+  await page.goto('/login')
+  await signIn(page, 'demo3@example.invalid', contoh)
+  await expect(page.getByRole('alert')).toHaveText(mismatch)
   await page.getByLabel('Kata sandi', { exact: true }).fill(baru)
   await byName(page, 'Masuk').click()
-  await expect(page).toHaveURL('/demo/3/home')
+  await expect(page).toHaveURL('/app/home')
   expect(await page.evaluate(() => JSON.stringify([sessionStorage, localStorage]))).not.toContain(baru)
-  await page.goto(link)
+  await as(page, -1)
+  await page.goto('/login')
+  await page.goto(link!)
   await expect(answer).toContainText('Tautan tidak berlaku')
   await byName(page, 'Minta tautan baru').click()
   await expect(page).toHaveURL('/forgot')
@@ -111,8 +113,8 @@ test('D29 · lupa kata sandi sampai masuk lagi, dan tautan hanya sekali pakai', 
 test('D29 · ganti kata sandi meminta sandi sekarang dan tidak menyimpan draf', async ({ page }) => {
   await page.goto('/login')
   await signIn(page, 'demo4@example.invalid', contoh)
-  await expect(page).toHaveURL('/demo/4/home')
-  await page.goto('/demo/4/security')
+  await expect(page).toHaveURL('/app/home')
+  await buka(page, 4, 'security')
   const current = page.getByLabel('Kata sandi sekarang', { exact: true })
   await current.fill('bukan sandi saya')
   await page.getByLabel('Kata sandi baru', { exact: true }).fill(baru)
@@ -123,18 +125,13 @@ test('D29 · ganti kata sandi meminta sandi sekarang dan tidak menyimpan draf', 
   expect(await page.evaluate(() => JSON.stringify([sessionStorage, localStorage]))).not.toContain(baru)
   await current.fill(contoh)
   await byName(page, 'Ubah kata sandi').click()
-  await expect(page.getByText('Kata sandi diubah. Tautan lama dicabut.')).toBeVisible()
+  await expect(page.getByText('Kata sandi diubah. Perangkat lain sudah keluar.')).toBeVisible()
   await expect(current).toHaveValue('')
 })
 
-/** Tab baru langsung memakai akun contoh ini. */
-const as = (page: Page, id: number) =>
-  page.addInitScript((who) => {
-    sessionStorage.persona ??= String(who)
-  }, id)
 async function openPay(page: Page, id: number, ...items: string[]) {
   await as(page, id)
-  await page.goto('/demo/' + id + '/pos')
+  await buka(page, id, 'pos')
   for (const item of items) await byName(page, 'Tambah ' + item).click()
   const tray = page.getByRole('button', { name: /Lihat Keranjang/ })
   if (await tray.isVisible()) await tray.click()
@@ -147,10 +144,8 @@ test('D29 · QRIS diatur dari kasir tanpa kehilangan keranjang', async ({ page }
   const show = page.getByRole('button', { name: 'Tampilkan QRIS Rp798.000' })
   await expect(show).toBeDisabled()
   await byName(page, 'Atur sekarang').click()
-  await byName(page, 'Lihat contoh QRIS').click()
-  await byName(page, 'Gunakan contoh').click()
-  await byName(page, 'Simpan QRIS').click()
-  await expect(page).toHaveURL('/demo/1/pos?step=bayar')
+  await isiQris(page)
+  await expect(page).toHaveURL('/app/pos?step=bayar')
   await expect(page.getByRole('radio', { name: 'QRIS' })).toBeChecked()
   await show.click()
   await expect(page.getByRole('timer')).toContainText(/1[45]:\d\d/)
@@ -169,11 +164,10 @@ test('D29 · QR kedaluwarsa menawarkan QR baru', async ({ page }) => {
   await openPay(page, 1, 'MATARA')
   await page.getByRole('radio', { name: /QRIS/ }).click()
   await byName(page, 'Atur sekarang').click()
-  await byName(page, 'Lihat contoh QRIS').click()
-  await byName(page, 'Gunakan contoh').click()
-  await byName(page, 'Simpan QRIS').click()
+  await isiQris(page)
   await byName(page, 'Tampilkan QRIS Rp399.000').click()
   await expect(page.getByRole('timer')).toBeVisible()
+  await jam(Date.now() + 905_000)
   await page.clock.fastForward('15:05')
   await expect(page.getByRole('timer')).toHaveCount(0)
   await byName(page, 'Buat QR baru').click()
@@ -194,7 +188,7 @@ test('D29 · retur sebagian mengembalikan uang dan stok', async ({ page }) => {
   await sheet.getByLabel('Alasan').fill('Segel rusak saat dibuka')
   await sheet.getByRole('button', { name: 'Kembalikan Rp399.000' }).click()
   await expect(sheet).toHaveCount(0)
-  await page.goto('/demo/1/pos')
+  await buka(page, 1, 'pos')
   await expect(byName(page, 'Tambah MAJES')).toContainText('15 tersedia')
   await expect(byName(page, 'Tambah MATARA')).toContainText('5 tersedia')
 })
@@ -205,7 +199,7 @@ test('D29 · peramban tanpa Bluetooth menjelaskan jalur cetak lain', async ({ pa
       Object.defineProperty(navigator, name, { configurable: true, value: undefined })
   })
   await as(page, 2)
-  await page.goto('/demo/2/pos')
+  await buka(page, 2, 'pos')
   await page.getByRole('button', { name: 'Printer memakai dialog cetak' }).click()
   const sheet = page.getByRole('dialog')
   await expect(sheet).toContainText('iPhone')
@@ -218,8 +212,7 @@ test('D29 · peramban tanpa Bluetooth menjelaskan jalur cetak lain', async ({ pa
 
 /** Buka portal sebagai akun lain dalam tab yang sama, jadi datanya tetap satu. */
 async function become(page: Page, id: number, path: string) {
-  await page.evaluate((who) => sessionStorage.setItem('persona', String(who)), id)
-  await page.goto('/demo/' + id + '/' + path)
+  await buka(page, id, path)
 }
 async function sendProof(page: Page, amount?: string) {
   await byName(page, 'Kirim bukti').click()
@@ -232,7 +225,7 @@ async function sendProof(page: Page, amount?: string) {
 
 test('D29 · checkout menjaga isian per langkah dan menyimpan alamat', async ({ page }) => {
   await as(page, 3)
-  await page.goto('/demo/3/catalog')
+  await buka(page, 3, 'catalog')
   await byName(page, 'Tambah').click()
   await page.getByLabel('Jumlah MATARA').fill('3')
   await page.keyboard.press('Enter')
@@ -255,7 +248,7 @@ test('D29 · checkout menjaga isian per langkah dan menyimpan alamat', async ({ 
   await submitOrder(page)
   await expect(page).toHaveURL(/order\/\d+$/)
   await expect(page.locator('.order-next')).toContainText('Menunggu Cabang Solo')
-  await page.goto('/demo/3/catalog')
+  await buka(page, 3, 'catalog')
   await byName(page, 'Tambah').click()
   await openCart(page)
   await byName(page, 'Checkout').click()
@@ -266,7 +259,7 @@ test('D29 · checkout menjaga isian per langkah dan menyimpan alamat', async ({ 
 
 test('D29 · kurang bayar ditagih sisanya, lebih bayar masuk refund', async ({ page }) => {
   await as(page, 6)
-  await page.goto('/demo/6/order/1117')
+  await buka(page, 6, 'order/1117')
   await sendProof(page, '100000')
   await become(page, 0, 'order/1117')
   const sheet = page.getByRole('dialog')
@@ -292,8 +285,9 @@ test('D29 · kurang bayar ditagih sisanya, lebih bayar masuk refund', async ({ p
 test('D29 · pesanan yang lewat batas bayar batal dan bisa dipesan lagi', async ({ page }) => {
   await page.clock.install()
   await as(page, 6)
-  await page.goto('/demo/6/order/1117')
+  await buka(page, 6, 'order/1117')
   await expect(page.locator('.order-next')).toContainText('Batal otomatis')
+  await jam(Date.now() + 80 * 3600000)
   await page.clock.fastForward(80 * 3600000)
   await expect(page.locator('.order-next')).toContainText('Sudah ditutup')
   await expect(byName(page, 'Kirim bukti')).toHaveCount(0)
@@ -304,7 +298,7 @@ test('D29 · pesanan yang lewat batas bayar batal dan bisa dipesan lagi', async 
 
 test('D29 · Admin melihat pihak yang ditunggu, Kepala Cabang meninjau beruntun', async ({ page }) => {
   await as(page, 0)
-  await page.goto('/demo/0/order/1115')
+  await buka(page, 0, 'order/1115')
   await expect(page.locator('.order-next')).toContainText('Menunggu Cabang Solo (Nina Marlina)')
   await expect(byName(page, 'Terbitkan invoice')).toHaveCount(0)
   await become(page, 1, 'incoming')
@@ -319,7 +313,7 @@ test('D29 · Admin melihat pihak yang ditunggu, Kepala Cabang meninjau beruntun'
 
 test('D29 · opname satu sesi meninjau selisih sebelum menyimpan', async ({ page }) => {
   await as(page, 1)
-  await page.goto('/demo/1/count')
+  await buka(page, 1, 'count')
   await expect(byName(page, 'Tinjau hasil hitung')).toBeDisabled()
   await byName(page, 'MATARA sesuai').click()
   await page.getByLabel('Jumlah fisik MAJES').fill('14')
@@ -331,14 +325,14 @@ test('D29 · opname satu sesi meninjau selisih sebelum menyimpan', async ({ page
   await page.getByLabel('Alasan koreksi').fill('Hitung akhir tahun')
   await byName(page, 'Simpan hasil hitung').click()
   await expect(page).toHaveURL(/inventory/)
-  await page.goto('/demo/1/stock/2')
+  await buka(page, 1, 'stock/2')
   await expect(page.locator('.stock-figures')).toContainText('Fisik4')
   await expect(page.locator('main')).toContainText('Opname · Hitung akhir tahun')
 })
 
 test('D29 · barang masuk manual butuh asal, biaya dan alasan', async ({ page }) => {
   await as(page, 1)
-  await page.goto('/demo/1/stock/2')
+  await buka(page, 1, 'stock/2')
   await byName(page, 'Barang masuk').click()
   const sheet = page.getByRole('dialog')
   await sheet.getByLabel('Asal barang').selectOption('Barang temuan')
@@ -360,7 +354,7 @@ test('D29 · barang masuk manual butuh asal, biaya dan alasan', async ({ page })
 
 test('D29 · pembelian banyak produk dari pesanan sampai lunas', async ({ page }) => {
   await as(page, 0)
-  await page.goto('/demo/0/suppliers?tab=2')
+  await buka(page, 0, 'suppliers?tab=2')
   await byName(page, 'Tambah SEVRA').click()
   await page.getByLabel('Jumlah SEVRA').fill('10')
   await page.keyboard.press('Enter')
@@ -395,18 +389,18 @@ test('D29 · pembelian banyak produk dari pesanan sampai lunas', async ({ page }
 
 test('D29 · jurnal seimbang, jejak audit, dan batas akses pembukuan', async ({ page }) => {
   await as(page, 1)
-  await page.goto('/demo/1/stock/2')
+  await buka(page, 1, 'stock/2')
   await byName(page, 'Barang keluar').click()
   const sheet = page.getByRole('dialog')
   await sheet.getByLabel('Jumlah').fill('1')
   await sheet.getByLabel('Alasan').last().fill('Botol pecah di rak')
   await sheet.locator('.primary').click()
   await expect(sheet).toHaveCount(0)
-  await page.goto('/demo/1/finance')
+  await buka(page, 1, 'finance')
   await page.locator('main').getByRole('button', { name: 'Jurnal' }).click()
   await expect(page).toHaveURL(/journal/)
   await expect(page.locator('main')).toContainText('Seimbang. Debit dan kredit sama')
-  await page.goto('/demo/1/journal?tab=1')
+  await buka(page, 1, 'journal?tab=1')
   await expect(page.locator('.trial')).toContainText('Persediaan')
   await become(page, 0, 'activity?tab=2')
   await page.getByPlaceholder('Cari tindakan, nomor, atau alasan').fill('botol pecah')
@@ -417,7 +411,7 @@ test('D29 · jurnal seimbang, jejak audit, dan batas akses pembukuan', async ({ 
     await become(page, id, 'finance')
     await expect(page.locator('main')).toContainText('Ringkasan')
     await expect(page.locator('main').getByRole('button', { name: 'Jurnal' })).toHaveCount(0)
-    await page.goto('/demo/' + id + '/journal')
+    await buka(page, id, 'journal')
     await expect(page.locator('.trial, .journal')).toHaveCount(0)
     await expect(page.locator('main')).not.toContainText('Seimbang')
   }
@@ -426,10 +420,11 @@ test('D29 · jurnal seimbang, jejak audit, dan batas akses pembukuan', async ({ 
 test('D29 · tutup bulan mengunci saldo dan hanya sekali', async ({ page }) => {
   await page.clock.install()
   await as(page, 1)
-  await page.goto('/demo/1/journal?tab=2')
+  await buka(page, 1, 'journal?tab=2')
   await expect(page.locator('main')).toContainText('Belum ada bulan yang bisa ditutup')
+  await jam(Date.now() + 32 * 86400000)
   await page.clock.fastForward(32 * 86400000)
-  await page.goto('/demo/1/journal?tab=2')
+  await buka(page, 1, 'journal?tab=2')
   const close = page.getByRole('button', { name: /^Tutup [A-Z]\w+ \d{4}$/ })
   await close.click()
   await expect(page.locator('main')).toContainText('Bulan yang sudah ditutup')
@@ -439,7 +434,7 @@ test('D29 · tutup bulan mengunci saldo dan hanya sekali', async ({ page }) => {
 
 test('D29 · mitra dan Admin Pusat saling membalas dengan lampiran pesanan', async ({ page }) => {
   await as(page, 3)
-  await page.goto('/demo/3/mail')
+  await buka(page, 3, 'mail')
   await expect(page.getByRole('log', { name: 'Pesan' })).toContainText('Belum ada pesan')
   await byName(page, 'Mohon cek pesanan saya.').click()
   const box = page.getByLabel('Isi', { exact: true })
@@ -478,7 +473,7 @@ test('D29 · mitra dan Admin Pusat saling membalas dengan lampiran pesanan', asy
 
 test('D29 · bertanya dari halaman pesanan langsung melampirkan pesanannya', async ({ page }) => {
   await as(page, 4)
-  await page.goto('/demo/4/order/1112')
+  await buka(page, 4, 'order/1112')
   await byName(page, 'Tanya Admin Pusat').click()
   await expect(page.locator('.chat-attached')).toContainText('Pesanan #1112 ikut dikirim')
   await page.getByLabel('Isi', { exact: true }).fill('Rekeningnya yang mana?')

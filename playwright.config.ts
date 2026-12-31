@@ -1,10 +1,11 @@
 import { defineConfig } from '@playwright/test'
-const built = process.env.WEB_BUILD === '1'
-const port = Number(process.env.E2E_PORT ?? (built ? 5102 : 5101))
+// Uji berjalan pada hasil build dan database sendiri. Jalankan `pnpm build` lebih dulu.
+const port = Number(process.env.E2E_PORT ?? 5101)
 const url = 'http://127.0.0.1:' + port
 export default defineConfig({
   testDir: './tests',
   testMatch: '**/*.spec.ts',
+  outputDir: './test-results/' + port,
   workers: 1,
   timeout: 45000,
   use: {
@@ -20,13 +21,10 @@ export default defineConfig({
     { name: 'hp', use: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } },
   ],
   webServer: {
-    command:
-      'pnpm --filter @ara/web ' +
-      (built ? 'preview --host 127.0.0.1 --strictPort' : 'dev --mode e2e') +
-      ' --port ' +
-      port,
+    command: 'node tests/server.mjs ' + port,
     url,
     reuseExistingServer: false,
-    timeout: 90000,
+    timeout: 120000,
+    stdout: 'ignore',
   },
 })

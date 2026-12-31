@@ -427,6 +427,28 @@ nav {
   max-width: min(65%, 550px);
   letter-spacing: -0.025em;
   text-wrap: pretty;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.arabic {
+  font: 400 24px/2 'Traditional Arabic', 'Noto Naskh Arabic', 'Geeza Pro', serif;
+  text-align: right;
+}
+.quote-list {
+  display: grid;
+  gap: 16px;
+}
+.quote-list article {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+.quote-list .arabic {
+  justify-self: stretch;
 }
 .night .reflection {
   background: #052332;
@@ -1188,17 +1210,6 @@ form > [role='alert'] {
 }
 .login-answer p {
   margin-top: 6px;
-}
-.login-demo {
-  padding-top: 8px;
-  border-top: 1px dashed var(--line);
-}
-.login-demo p {
-  margin: 4px 0 8px;
-}
-.login-demo summary {
-  min-height: 44px;
-  align-content: center;
 }
 .secret {
   position: relative;

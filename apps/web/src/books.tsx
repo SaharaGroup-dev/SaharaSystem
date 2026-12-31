@@ -1,18 +1,8 @@
 import { DateInput } from './controls'
 import { useMemo } from 'react'
-import { auditChange, searchTrail, trail } from './audit'
-import { currency, day, fmt, rupiah } from './domain'
-import {
-  chart,
-  closeMonth,
-  closingDrift,
-  journal,
-  ledger,
-  nextClosing,
-  setOpening,
-  trialBalance,
-  type Entry,
-} from './journal'
+import { auditChange, searchTrail, trail } from '@ara/core/audit'
+import { currency, day, fmt, rupiah } from '@ara/core/domain'
+import { chart, closingDrift, journal, ledger, nextClosing, trialBalance, type Entry } from '@ara/core/journal'
 import { Notice } from './readiness'
 import { Card, Download, Empty, Field, Filter, Form, Icon, Link, Row, Tabs, useFilter, useScreen } from './ui'
 import './books.css'
@@ -211,7 +201,7 @@ function Balance({ rows, debit, credit }: ReturnType<typeof trialBalance>) {
   )
 }
 function Closings({ entries }: { entries: Entry[] }) {
-  const { s, a, apply, show } = useScreen()
+  const { s, a, run, show } = useScreen()
   const next = nextClosing(s, a.id, entries),
     done = (s.closings ?? []).filter((x) => x.owner === a.id).sort((x, y) => (x.period < y.period ? 1 : -1)),
     opening = s.openings?.[a.id]
@@ -241,7 +231,7 @@ function Closings({ entries }: { entries: Entry[] }) {
           <button
             className="primary"
             onClick={() =>
-              apply((d, x) => closeMonth(d, x, next), monthName(next) + ' ditutup.', undefined, { keep: true })
+              void run('book.close', { month: next }, monthName(next) + ' ditutup.', undefined, { keep: true })
             }
           >
             Tutup {monthName(next)}
@@ -259,14 +249,15 @@ function Closings({ entries }: { entries: Entry[] }) {
                   'Saldo awal',
                   <Form
                     submit="Simpan saldo awal"
-                    on={(d) => {
-                      apply(
-                        (draft, x) => setOpening(draft, x, rupiah(d.cash || 0), rupiah(d.bank || 0)),
+                    on={(d) =>
+                      run(
+                        'book.opening',
+                        { cash: rupiah(d.cash || 0), bank: rupiah(d.bank || 0) },
                         'Saldo awal disimpan.',
                         undefined,
                         { raise: true },
                       )
-                    }}
+                    }
                   >
                     <p>Uang yang sudah ada sebelum memakai sistem.</p>
                     <Field name="cash" type="money" label="Kas" value={opening?.cash ?? 0} />

@@ -1,5 +1,6 @@
 // Geometri Lucide. Lisensi ada di public/aset/lucide-license.txt.
 export const ikon: Record<string, [string,Record<string,string>][]> = {
+  "LogOut": [["path",{"d":"m16 17 5-5-5-5M21 12H9m0 9H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"}]],
   "Upload": [["path",{"d":"M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"}]],
   "Printer": [["path",{"d":"M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h1"}]],
   "Download": [["path",{"d":"M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"}]],

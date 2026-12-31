@@ -1,20 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import './chat.css'
-import { currency, ensure, fmt, notify, personas, type Account, type Message } from './domain'
+import { currency, ensure, fmt, personas, type Account, type Message } from '@ara/core/domain'
 import { Entrance } from './entrance'
+import { run as command } from './server'
 import {
   awaiting,
   isBroadcast,
   isPartner,
   lastMessages,
-  readChat,
-  removeChat,
-  sendChat,
   shareable,
   thread,
   unreadChat,
-} from './messaging'
-import { permittedPage } from './navigation'
+} from '@ara/core/messaging'
+import { permittedPage } from '@ara/core/navigation'
 import { Empty, Face, Field, FilePreview, Filter, Form, Icon, Row, useFilter, useScreen } from './ui'
 
 const zone = 'Asia/Jakarta'
@@ -85,7 +83,7 @@ export function Broadcast({ m }: { m: Message }) {
   )
 }
 function Bubble({ m }: { m: Message }) {
-  const { s, a, show, go, apply } = useScreen()
+  const { s, a, show, go, run } = useScreen()
   const mine = m.sender === a.id || (!a.role && !isPartner(s.accounts[m.sender ?? 0]))
   const side = 'bubble' + (mine ? '' : ' theirs')
   if (m.removedAt)
@@ -128,7 +126,7 @@ function Bubble({ m }: { m: Message }) {
                 <p>Isi pesan dan lampiran akan dihapus dari percakapan kedua pihak.</p>
                 <button
                   className="primary"
-                  onClick={() => apply((d, actor) => removeChat(d, actor, m.id), 'Pesan dihapus.')}
+                  onClick={() => void run('chat.remove', { id: m.id }, 'Pesan dihapus.')}
                 >
                   Hapus untuk semua
                 </button>
@@ -153,7 +151,7 @@ const replies = {
 }
 /** Riwayat dan kolom tulis satu mitra. Dipakai Admin Pusat maupun mitranya sendiri. */
 function Chat({ partner }: { partner: Account }) {
-  const { s, a, apply } = useScreen()
+  const { s, a } = useScreen()
   const list = thread(s, partner.id),
     last = list.at(-1),
     unread = unreadChat(s, a, partner.id)
@@ -170,8 +168,8 @@ function Chat({ partner }: { partner: Account }) {
     // Sekali per pesan, supaya kegagalan menyimpan tidak berulang terus.
     if (!unread || marked.current === last!.id) return
     marked.current = last!.id
-    apply((d, x) => readChat(d, x, partner.id), '', undefined, { keep: true })
-  }, [unread, last, partner.id, apply])
+    void command('chat.read', { partner: partner.id }).catch(() => undefined)
+  }, [unread, last, partner.id])
   const orders = s.orders.filter((o) => !o.pos && shareable(s, partner, o)).slice(0, 20)
   const attached = orders.find((o) => String(o.id) === order)
   const draftKey = ['draft', a.id, location.pathname + location.search, 'Pesan'].join(':')
@@ -232,21 +230,22 @@ function Chat({ partner }: { partner: Account }) {
             submit="Kirim"
             draftScope="Pesan"
             keepDraft
-            on={(d) => {
-              const sent = apply(
-                (draft, x) =>
-                  sendChat(draft, x, {
-                    ...d,
-                    to: partner.id,
-                    order: Number(order) || undefined,
-                    popup: !!d.popup,
-                  }),
-                '',
-                undefined,
-                { raise: true },
-              )
-              if (!sent) return
+            on={async (d) => {
+              // Kolom baru muncul bersama pesannya, jadi drafnya dihapus lebih dulu.
+              const draft = sessionStorage.getItem(draftKey)
               sessionStorage.removeItem(draftKey)
+              await command('chat.send', {
+                to: partner.id,
+                text: d.text,
+                title: d.title,
+                file: d.file,
+                destination: d.destination,
+                order: Number(order) || undefined,
+                popup: !!d.popup,
+              }).catch((e: unknown) => {
+                if (draft) sessionStorage.setItem(draftKey, draft)
+                throw e
+              })
               attach('')
             }}
           >
@@ -344,7 +343,7 @@ export function PartnerChat() {
 }
 
 export function Communication() {
-  const { s, a, tab, go, show, apply, compact } = useScreen()
+  const { s, a, tab, go, show, run, compact } = useScreen()
   const params = new URLSearchParams(location.search)
   const compose = params.has('compose')
   const [q, search] = useFilter('contact-search')
@@ -393,30 +392,12 @@ export function Communication() {
         )
         const ids = audience.map((x) => x.id)
         const draftKey = ['draft', a.id, location.pathname + location.search, 'Pratinjau'].join(':')
-        function send() {
+        async function send() {
           if (
-            apply(
-              (state, actor) => {
-                ensure(
-                  !actor.role &&
-                    ids.every((i) => {
-                      const x = state.accounts[i]
-                      return (
-                        x?.active &&
-                        !x.archived &&
-                        x.role > 0 &&
-                        x.role < 5 &&
-                        (!d.destination || permittedPage(x, d.destination))
-                      )
-                    }),
-                  'Penerima berubah. Periksa kembali daftar mitra.',
-                )
-                notify(state, ids, d.title!, d.text!, 'mail', d.file, !!d.popup)
-                state.messages[0]!.destination = d.destination
-                state.messages[0]!.broadcast = true
-                state.messages[0]!.sender = actor.id
-              },
-              'Siaran simulasi dikirim.',
+            await run(
+              'chat.broadcast',
+              { to: ids, title: d.title!, text: d.text!, file: d.file, destination: d.destination, popup: !!d.popup },
+              'Siaran dikirim.',
               'communication?tab=1',
             )
           )

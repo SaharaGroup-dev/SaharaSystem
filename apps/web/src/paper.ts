@@ -1,4 +1,4 @@
-import { currency, type PaymentRecord, type DocumentKind } from './domain'
+import { currency, type PaymentRecord, type DocumentKind } from '@ara/core/domain'
 
 export const documentName = (kind: DocumentKind) => (kind === 'receipt' ? 'Struk' : 'Invoice')
 export const documentTime = (t: number) =>
@@ -47,7 +47,7 @@ export function paperData(record: PaymentRecord, kind: DocumentKind, created: nu
       amount: currency(l.price * BigInt(l.qty)),
     })),
     footer: 'PDF dibuat ' + documentTime(created),
-    note: 'Simulasi lokal · ' + r.source,
+    note: r.source,
   }
 }
 export type PaperData = ReturnType<typeof paperData>

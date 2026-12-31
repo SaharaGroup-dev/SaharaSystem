@@ -1,5 +1,5 @@
 import QRCode from 'qrcode'
-import type { Order } from './domain.ts'
+import type { Order } from '@ara/core/domain'
 export function thermalLines(o: Order, width: 32 | 48) {
   const r = o.paymentRecord!
   const lines: string[] = []
@@ -45,7 +45,6 @@ export function thermalLines(o: Order, width: 32 | 48) {
     pair('Kembali', r.cash - r.total)
   }
   if (o.voidReason) line('Dibatalkan: ' + o.voidReason)
-  line('Simulasi lokal')
   return lines
 }
 export type PrintStyle = {
@@ -154,7 +153,6 @@ export function testBytes(width: 32 | 48, name: string) {
     'Kertas ' + (width === 32 ? 58 : 80) + ' mm',
     '-'.repeat(width),
     'Garis di atas harus satu baris penuh.',
-    'Simulasi lokal',
   ]
   const lines = text.flatMap((x) => x.match(new RegExp('.{1,' + width + '}', 'g')) ?? [])
   return Uint8Array.from([27, 64, ...new TextEncoder().encode(lines.join('\n')), 10, 10, 10, 10, 29, 86, 0])

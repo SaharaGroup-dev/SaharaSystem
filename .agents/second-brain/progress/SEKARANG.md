@@ -1,11 +1,11 @@
 # Serah terima
 
-## 2026-12-31T06:31:25.063Z · selesai
+## 2026-12-31T06:53:46.328Z · lanjut
 
-D32 web utama ARASS & Co dan web kerja menjadi satu, termasuk pendaftaran mitra, palet kerja dari kartu renungan, gulir halus web utama, dan penghapusan teks penjelas. Lihat .agents/planning/IntegrasiD32/STATUS.md
+Rencana D33 diperbarui dengan 11 bagian dari sinkronisasi web utama, disetujui pemilik
 
-**Pemeriksaan** Lint dan tipe bersih, 140 uji unit lulus, build bersih, E2E 250 lulus, 1 gagal karena label uji lalu lulus 20 kali setelah diperbaiki, 5 dilewati
+**Pemeriksaan** Rancangan penyimpanan dan perintah dicocokkan dengan kode serta skema
 
-**Berikutnya** Konfirmasi harga mitra oleh pemilik, uji HP fisik, lalu Backend D30
+**Berikutnya** Pindahkan aturan bisnis ke packages/core
 
 Cocokkan dengan BACKLOG.md, JURNAL.md dan kondisi file sebelum melanjutkan.

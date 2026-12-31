@@ -1,8 +1,8 @@
 import { Entrance } from './entrance'
-import { branches } from './fixtures'
-import { available, stock, key, canMonitor, personas, type Role } from './domain'
+import { branchNames } from '@ara/core/catalog'
+import { available, stock, key, canMonitor, personas, type Role } from '@ara/core/domain'
 import { useLayoutEffect, useRef } from 'react'
-import { unreadChats } from './messaging'
+import { unreadChats } from '@ara/core/messaging'
 import {
   groupOf,
   groupsFor,
@@ -13,7 +13,7 @@ import {
   shell,
   shortTitle,
   title,
-} from './navigation'
+} from '@ara/core/navigation'
 import { useSite } from './site'
 import { Empty, Face, Icon, useFilter, useScreen } from './ui'
 
@@ -323,13 +323,13 @@ export function Badge({ id, count, unit = 'menunggu' }: { id: string; count: num
 export function ProfileMenu({
   night,
   toggle,
-  roles,
+  leave,
 }: {
   night: boolean
   toggle: () => void
-  roles: () => void
+  leave: () => void
 }) {
-  const { a, go } = useScreen()
+  const { a } = useScreen()
   const { open } = useSite()
   const popup = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -373,15 +373,6 @@ export function ProfileMenu({
         <button
           onClick={() => {
             popup.current?.hidePopover()
-            roles()
-          }}
-        >
-          <Icon name="Users" />
-          Ganti peran
-        </button>
-        <button
-          onClick={() => {
-            popup.current?.hidePopover()
             open('')
           }}
         >
@@ -391,10 +382,10 @@ export function ProfileMenu({
         <button
           onClick={() => {
             popup.current?.hidePopover()
-            go('login')
+            leave()
           }}
         >
-          <Icon name="LockKeyhole" />
+          <Icon name="LogOut" />
           Keluar
         </button>
       </div>
@@ -627,7 +618,7 @@ export function ModuleHome() {
                 (x) => x.role > 0 && x.role < 5 && canMonitor(a, x) && x.active && !x.archived,
               ).length,
             ],
-            ['Cabang', branches.length],
+            ['Cabang', branchNames(s).length],
             ['Menunggu', s.requests.filter((r) => r.status === 'Menunggu').length],
           ]
         : p === 'products'

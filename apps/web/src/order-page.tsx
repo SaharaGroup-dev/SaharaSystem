@@ -2,7 +2,6 @@ import { useState } from 'react'
 import {
   blocked,
   canRead,
-  change,
   currency,
   fmt,
   outstanding,
@@ -12,19 +11,18 @@ import {
   closeAfterDays,
   subtotal,
   type Order,
-} from './domain'
+} from '@ara/core/domain'
 import { PrinterStatus } from './local-printer'
-import { isPartner } from './messaging'
-import { nextStep, reorder, timeline } from './orders'
+import { isPartner } from '@ara/core/messaging'
+import { nextStep, timeline } from '@ara/core/orders'
 import { PaymentTools } from './payments'
 import { BankForm, BankLine, Notice } from './readiness'
-import { remindBank } from './sales'
 import { DocumentActions } from './transaction-documents'
 import { Card, Empty, Field, FilePreview, Form, Icon, Link, Row, useScreen, type Data } from './ui'
 import './ordering.css'
 
 /** Label tombol berubah mengikuti selisih, jadi penjual tahu akibatnya sebelum menekan. */
-function VerifyTransfer({ o, perform }: { o: Order; perform: (label: string, d: Data) => void }) {
+function VerifyTransfer({ o, perform }: { o: Order; perform: (label: string, d: Data) => Promise<unknown> }) {
   const due = outstanding(o),
     [value, type] = useState(String(o.amount ?? due))
   const got = /^\d+$/.test(value) ? BigInt(value) : 0n,
@@ -40,12 +38,12 @@ function VerifyTransfer({ o, perform }: { o: Order; perform: (label: string, d: 
               ? 'Catat dan tagih sisa ' + currency(-gap)
               : 'Lunas, kembalikan kelebihan ' + currency(gap)
       }
-      on={(d) => {
+      on={(d) =>
         perform('Verifikasi transfer', {
           ...d,
           ...(gap ? { difference: gap < 0n ? 'tagih' : 'kembalikan' } : {}),
         })
-      }}
+      }
     >
       <Row
         name={paidIn(o) ? 'Sisa tagihan' : 'Tagihan'}
@@ -106,7 +104,7 @@ function OrderStatus({ o }: { o: Order }) {
 
 export function OrderPage() {
   const [opened] = useState(() => Date.now())
-  const { s, a, id, p, compact, apply, show, go, say } = useScreen(),
+  const { s, a, id, p, compact, run, show, go, say } = useScreen(),
     o = s.orders.find((x) => x.id === id && canRead(a, x))
   if (!o) return <Empty kind="denied">Pesanan tidak tersedia untuk akun ini.</Empty>
   const own = o.seller === a.id,
@@ -120,10 +118,9 @@ export function OrderPage() {
     } else go('order/' + queue[at + 1])
   }
   const perform = (label: string, d: Data = {}) =>
-    apply(
-      (draft, x) => {
-        change(draft, x, draft.orders.find((v) => v.id === id)!, label, d)
-      },
+    run(
+      'order.act',
+      { id, action: label, data: d },
       'Status pesanan diperbarui.',
       'order/' + id,
       { raise: true },
@@ -160,9 +157,7 @@ export function OrderPage() {
         <Row name="Total" side={<strong>{currency(outstanding(o))}</strong>} />
         <Form
           submit="Simpan"
-          on={(d) => {
-            perform('Kirim bukti', d)
-          }}
+          on={(d) => perform('Kirim bukti', d)}
         >
           <Field name="file" type="file" label="Foto bukti transfer" />
           <Field name="amount" type="money" label="Nominal transfer" value={outstanding(o)} />
@@ -175,9 +170,7 @@ export function OrderPage() {
     return (
       <Form
         submit={label}
-        on={(d) => {
-          perform(label, d)
-        }}
+        on={(d) => perform(label, d)}
       >
         {label === 'Kirim bukti' && <Field label="Foto atau PDF bukti" type="file" name="file" />}
         {label === 'Kirim bukti' && (
@@ -203,7 +196,7 @@ export function OrderPage() {
           <>
             <p>Kembalikan {currency(o!.overpaid!.amount)} ke rekening pembeli, lalu simpan buktinya.</p>
             <Field name="note" label="Referensi refund" />
-            <Field name="file" label="Bukti refund simulasi" type="file" />
+            <Field name="file" label="Bukti refund" type="file" />
           </>
         )}
         {label === 'Setujui ongkir' && (
@@ -233,7 +226,7 @@ export function OrderPage() {
           <>
             <p>Kembalikan {currency(o!.latePayment!.amount)} untuk pesanan batal.</p>
             <Field name="note" label="Referensi refund" />
-            <Field name="file" label="Bukti refund simulasi" type="file" />
+            <Field name="file" label="Bukti refund" type="file" />
           </>
         )}
         {['Kirim barang', 'Kirim ulang'].includes(label) && (
@@ -283,7 +276,7 @@ export function OrderPage() {
         {label === 'Selesaikan refund' && (
           <>
             <p>Nilai refund {currency(o!.refund ?? 0n)}</p>
-            <Field label="Bukti refund simulasi" type="file" name="file" optional={!o!.refund} />
+            <Field label="Bukti refund" type="file" name="file" optional={!o!.refund} />
           </>
         )}
         {label === 'Ajukan retur' && (
@@ -307,7 +300,7 @@ export function OrderPage() {
         )}
         {label !== 'Setujui ongkir' && (
           <small>
-            Simulasi pesanan #{id} · {currency(o!.total)}
+            Pesanan #{id} · {currency(o!.total)}
           </small>
         )}
       </Form>
@@ -385,16 +378,10 @@ export function OrderPage() {
       {again && (
         <button
           className="btn"
-          onClick={() => {
-            let missing: string[] = []
-            apply(
-              (draft, x) => {
-                missing = reorder(draft, x, draft.orders.find((v) => v.id === id)!)
-              },
-              'Barang masuk ke keranjang dengan harga terbaru.',
-              'basket',
-            )
-            if (missing.length) say(missing.join(', ') + ' tidak dijual lagi, sisanya masuk ke keranjang.')
+          onClick={async () => {
+            const done = await run('order.reorder', { id }, 'Barang masuk ke keranjang dengan harga terbaru.', 'basket')
+            if (done?.value.length)
+              say(done.value.join(', ') + ' tidak dijual lagi, sisanya masuk ke keranjang.')
           }}
         >
           Pesan lagi
@@ -509,12 +496,7 @@ export function OrderPage() {
         ) : (
           <Notice
             action="Ingatkan"
-            on={() =>
-              apply(
-                (draft, x) => remindBank(draft, x, draft.orders.find((v) => v.id === id)!),
-                'Penjual sudah diberi tahu.',
-              )
-            }
+            on={() => void run('order.bank', { id }, 'Penjual sudah diberi tahu.')}
           >
             Penjual belum mengisi rekening tujuan.
           </Notice>

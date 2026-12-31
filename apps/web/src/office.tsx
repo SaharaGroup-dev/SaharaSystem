@@ -1,18 +1,16 @@
 import { DateInput, dateText } from './controls'
-import { poDue } from './purchasing'
+import { poDue } from '@ara/core/purchasing'
 import { Procurement } from './procurement'
 import { Inventory } from './inventory'
 import { Import } from './product-page'
 import { Entrance } from './entrance'
 import { ModuleLinks } from './admin'
-import { log } from './audit'
 import { Books, PeriodPicker } from './books'
-import { financials, sale, reportOrders, cashIn } from './finance'
+import { financials, sale, reportOrders, cashIn } from '@ara/core/finance'
 import { Trends } from './directory'
 import { Latest } from './home'
 import {
   consumesPromo,
-  allocate,
   currency,
   day,
   ensure,
@@ -26,8 +24,7 @@ import {
   refundDue,
   rupiah,
   voucherBalance,
-  type Role,
-} from './domain'
+} from '@ara/core/domain'
 import {
   Card,
   Download,
@@ -41,10 +38,10 @@ import {
   useFilter,
   useScreen,
 } from './ui'
-import { tabs, permittedPage } from './navigation'
+import { tabs, permittedPage } from '@ara/core/navigation'
 
 function Vouchers() {
-  const { s, a, show, apply } = useScreen()
+  const { s, a, show, run } = useScreen()
   const lots = s.vouchers.filter((v) => !a.role || v.owner === a.id)
   const usage = s.allocations.filter((v) => lots.some((l) => l.source === v.source))
   const invoices = s.orders.filter(
@@ -120,18 +117,7 @@ function Vouchers() {
                   'Alokasikan voucher',
                   <Form
                     submit="Terapkan"
-                    on={(d) => {
-                      apply((draft, x) =>
-                        allocate(
-                          draft,
-                          x,
-                          draft.orders.find((z) => z.id === o.id)!,
-                          rupiah(d.amount),
-                          'alokasi-' + o.id + '-' + o.revision,
-                          o.revision,
-                        ),
-                      )
-                    }}
+                    on={(d) => run('order.voucher', { id: o.id, amount: rupiah(d.amount), revision: o.revision })}
                   >
                     <Field name="amount" label="Nominal" type="money" min={1} />
                   </Form>,
@@ -163,7 +149,7 @@ function Vouchers() {
   )
 }
 function Money() {
-  const { s, a, p, tab, go, apply, compact } = useScreen()
+  const { s, a, p, tab, go, run, compact } = useScreen()
   const sharedPeriod =
     !a.role && (p === 'finance' || p === 'cost')
       ? 'finance:0'
@@ -251,7 +237,7 @@ function Money() {
               )}
               <Print />
             </div>
-            <h2>Keuangan simulasi</h2>
+            <h2>Keuangan</h2>
           </>
         )}
         <Entrance as="section" className="branch-summary">
@@ -296,19 +282,11 @@ function Money() {
       <Card title="Pengeluaran">
         <Form
           submit="Simpan biaya"
-          on={(d) => {
+          on={async (d) => {
             const outsidePeriod = !a.role && !valid(Date.now())
-            const saved = apply(
-              (draft, x) => {
-                draft.expenses.unshift({
-                  owner: x.id,
-                  note: d.note!,
-                  time: Date.now(),
-                  amount: rupiah(d.amount),
-                  from: d.from === 'Kas' ? 'Kas' : 'Bank',
-                })
-                log(draft, x, 'Catat biaya', d.note!, { after: currency(rupiah(d.amount)), to: 'finance?tab=1' })
-              },
+            const saved = await run(
+              'expense.add',
+              { note: d.note!, amount: rupiah(d.amount), from: d.from === 'Kas' ? 'Kas' : 'Bank' },
               outsidePeriod ? 'Biaya dicatat. Menampilkan bulan ini.' : 'Biaya dicatat.',
               a.role ? 'finance' : 'finance?tab=1',
             )
@@ -421,9 +399,7 @@ function Money() {
           <button
             className="link"
             onClick={() =>
-              apply((_, x) => {
-                x.hide = !x.hide
-              })
+              void run('profile.hide', { hide: !a.hide })
             }
           >
             {a.hide ? 'Tampilkan' : 'Sembunyikan'}
@@ -586,7 +562,7 @@ function Money() {
   )
 }
 function Promos() {
-  const { s, p, show, apply } = useScreen()
+  const { s, p, show, run } = useScreen()
   return (
     <Card
       title="Promo pusat"
@@ -598,28 +574,19 @@ function Promos() {
               'Buat promo',
               <Form
                 submit="Simpan promo"
-                on={(d) => {
-                  apply((draft) => {
-                    const code = d.code!.trim().toUpperCase(),
-                      pct = integer(d.pct)
-                    ensure(
-                      code && pct <= 100 && d.start! <= d.end! && !draft.promos.some((v) => v.code === code),
-                      'Periksa kode, periode, atau persentase.',
-                    )
-                    draft.promos.unshift({
-                      code,
-                      pct,
-                      min: rupiah(d.min),
-                      cap: rupiah(d.cap),
-                      quota: integer(d.quota),
-                      active: true,
-                      role: Number(d.role) as Role,
-                      start: d.start!,
-                      end: d.end!,
-                      sku: d.sku === 'all' ? undefined : Number(d.sku),
-                    })
+                on={(d) =>
+                  run('promo.create', {
+                    code: d.code!,
+                    role: Number(d.role),
+                    product: d.sku === 'all' ? undefined : Number(d.sku),
+                    pct: integer(d.pct),
+                    min: rupiah(d.min),
+                    cap: rupiah(d.cap),
+                    quota: integer(d.quota),
+                    start: d.start!,
+                    end: d.end!,
                   })
-                }}
+                }
               >
                 <Field name="code" label="Kode" />
                 <Field
@@ -669,14 +636,14 @@ function Promos() {
                 />
                 <Row name="Minimum" side={currency(x.min)} />
                 <Form
-                  submit="Simulasikan"
+                  submit="Hitung potongan"
                   on={(d) => {
                     const base = rupiah(d.base)
                     ensure(base >= x.min, 'Belum mencapai minimum pembelian.')
                     const raw = (base * BigInt(x.pct)) / 100n,
                       part = x.cap > 0n && raw > x.cap ? x.cap : raw
                     show(
-                      'Simulasi ' + x.code,
+                      'Potongan ' + x.code,
                       <>
                         <Row name="Potongan" side={currency(part)} />
                         <Row name="Setelah promo" side={currency(base - part)} />
@@ -690,9 +657,7 @@ function Promos() {
                   <button
                     className="btn"
                     onClick={() =>
-                      apply((draft) => {
-                        draft.promos.find((v) => v.code === x.code)!.active = false
-                      })
+                      void run('promo.stop', { code: x.code })
                     }
                   >
                     Nonaktifkan

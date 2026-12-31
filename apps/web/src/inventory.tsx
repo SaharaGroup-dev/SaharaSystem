@@ -1,6 +1,6 @@
 import { SwitchView } from './admin'
-import { available, currency, fmt, integer, key, price, reserved, rupiah, stock } from './domain'
-import { isLow, issueStock, origins, reasons, receiveStock, releaseQuarantine, saveCount, toLimit, type Counted } from './stock'
+import { available, currency, fmt, integer, key, reserved, rupiah, stock } from '@ara/core/domain'
+import { isLow, origins, reasons, toLimit, type Counted } from '@ara/core/stock'
 import {
   Card,
   Chips,
@@ -28,24 +28,18 @@ export function Inventory() {
 }
 /** Barang masuk dan keluar di luar dokumen pesanan. */
 function MoveSheet({ item, kind }: { item: number; kind: 'Masuk' | 'Keluar' }) {
-  const { s, a, apply } = useScreen()
+  const { s, a, run } = useScreen()
   const g = s.goods[item]!,
     cost = s.costs[key(a.id, item)] ?? 0n
   return (
     <Form
       submit={kind === 'Masuk' ? 'Tambah ke stok' : 'Keluarkan dari stok'}
       on={(d) => {
-        apply(
-          (draft, x) => {
-            const qty = integer(d.qty)
-            if (kind === 'Masuk')
-              receiveStock(draft, x, item, { origin: d.origin!, qty, cost: rupiah(d.cost), note: d.note! })
-            else issueStock(draft, x, item, { reason: d.reason!, qty, note: d.note! })
-          },
-          kind === 'Masuk' ? 'Stok bertambah.' : 'Stok berkurang.',
-          undefined,
-          { raise: true },
-        )
+        const qty = integer(d.qty),
+          raise = { raise: true }
+        return kind === 'Masuk'
+          ? run('stock.in', { product: item, origin: d.origin!, qty, cost: rupiah(d.cost), note: d.note! }, 'Stok bertambah.', undefined, raise)
+          : run('stock.out', { product: item, reason: d.reason!, qty, note: d.note! }, 'Stok berkurang.', undefined, raise)
       }}
     >
       <Row
@@ -191,7 +185,7 @@ function StockList() {
   )
 }
 function StockPage() {
-  const { s, a, id, show, apply } = useScreen()
+  const { s, a, id, show, run } = useScreen()
   const g = s.goods[id]
   if (!g) return <Empty kind="search">Produk tidak ditemukan.</Empty>
   const free = available(s, a.id, id),
@@ -201,17 +195,7 @@ function StockPage() {
     want = toLimit(s, a.id, g)
   const moves = s.moves.filter((m) => m.owner === a.id && m.product === id)
   function restock() {
-    apply(
-      (draft, x) => {
-        x.cart[id] = {
-          ...x.cart[id],
-          qty: Math.max(x.cart[id]?.qty ?? 0, want),
-          price: price(draft.goods[id]!, x.role),
-        }
-      },
-      'Masuk keranjang.',
-      'basket',
-    )
+    void run('cart.set', { items: [{ id, qty: Math.max(a.cart[id]?.qty ?? 0, want) }] }, 'Masuk keranjang.', 'basket')
   }
   return (
     <>
@@ -331,26 +315,21 @@ function Movements() {
   )
 }
 function Decide({ item }: { item: number }) {
-  const { s, a, apply } = useScreen()
+  const { s, a, run } = useScreen()
   const g = s.goods[item]!,
     n = s.bad[key(a.id, item)] ?? 0
   return (
     <Form
       submit="Catat keputusan"
-      on={(d) => {
-        apply(
-          (draft, x) => {
-            releaseQuarantine(draft, x, item, {
-              qty: integer(d.qty),
-              sellable: d.action === 'Layak jual',
-              note: d.note ?? '',
-            })
-          },
+      on={(d) =>
+        run(
+          'stock.release',
+          { product: item, qty: integer(d.qty), sellable: d.action === 'Layak jual', note: d.note ?? '' },
           'Keputusan dicatat.',
           undefined,
           { raise: true },
         )
-      }}
+      }
     >
       <Row img={g.photo} name={g.name} side={n + ' unit di karantina'} />
       <Field label="Keputusan" name="action" options={['Layak jual', 'Rusak permanen']} />
@@ -384,7 +363,7 @@ function Quarantined() {
 type Sheet = Record<number, Counted>
 /** Hitung semua barang dalam satu sesi. Hitungan disimpan di tab sampai selesai. */
 function CountSession() {
-  const { s, a, p, apply, go } = useScreen()
+  const { s, a, p, run, go } = useScreen()
   const [raw, write] = useFilter('hitung', '{}', 'opname'),
     [q, set] = useFilter('q', '', 'opname')
   const sheet: Sheet = JSON.parse(raw)
@@ -412,18 +391,12 @@ function CountSession() {
         <Form
           submit="Simpan hasil hitung"
           footer={left > 0 && <small>{left} barang belum dihitung dan tidak diubah.</small>}
-          on={(d) => {
-            let sold = 0
-            apply(
-              (draft, x) => {
-                sold = saveCount(draft, x, lines, d.note ?? '').sold
-              },
-              'Hasil hitung disimpan.',
-              undefined,
-              { raise: true },
-            )
+          on={async (d) => {
+            const done = await run('stock.count', { lines, note: d.note }, 'Hasil hitung disimpan.', undefined, {
+              raise: true,
+            })
             write('{}')
-            go(sold ? 'pos' : 'inventory?tab=0')
+            go(done?.value.sold ? 'pos' : 'inventory?tab=0')
           }}
         >
           {wrong.map((l) => {

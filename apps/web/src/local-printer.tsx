@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon, useScreen } from './ui'
-import type { Order } from './domain'
+import type { Order } from '@ara/core/domain'
 import { testBytes, thermalBytes, type PrintStyle } from './thermal'
 import { Notice, ReadyChip } from './readiness'
 

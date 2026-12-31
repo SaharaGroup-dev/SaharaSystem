@@ -1,72 +1,30 @@
 import { dateText } from './controls'
 import { useState, type ReactNode } from 'react'
-import { available, currency, day, ensure, fmt, integer, normalizedPhone, rupiah, type PO } from './domain'
+import { available, currency, day, ensure, fmt, integer, rupiah, type PO } from '@ara/core/domain'
 import { PurchaseLetter } from './documents'
-import { log } from './audit'
 import { Notice } from './readiness'
-import { isLow, toLimit } from './stock'
-import {
-  closePO,
-  createPO,
-  matchPO,
-  needsReason,
-  payPO,
-  poDue,
-  poLines,
-  purchaseStatus,
-  receiveLines,
-  recordBill,
-  revisePO,
-  settlePO,
-} from './purchasing'
-import {
-  Empty,
-  Field,
-  Filter,
-  Form,
-  Icon,
-  Print,
-  Row,
-  Quantity,
-  useFilter,
-  useScreen,
-  type Data,
-} from './ui'
+import { isLow, toLimit } from '@ara/core/stock'
+import { matchPO, needsReason, poLines, purchaseStatus } from '@ara/core/purchasing'
+import { Empty, Field, FilePreview, Filter, Form, Icon, Print, Row, Quantity, useFilter, useScreen } from './ui'
 import './catalog.css'
 import './ordering.css'
 
 export function ContactForm({ id }: { id: number }) {
-  const { s, apply } = useScreen()
+  const { s, run } = useScreen()
   const vendor = s.accounts[id]!
   return (
     <Form
       submit="Simpan kontak"
-      on={(d) => {
-        apply((draft, x) => {
-          const phone = d.phone ?? ''
-          ensure(
-            !x.role &&
-              (!phone ||
-                (/^62\d{8,13}$/.test(normalizedPhone(phone)) &&
-                  !draft.accounts.some(
-                    (v) => v.id !== id && normalizedPhone(v.phone) === normalizedPhone(phone),
-                  ))),
-            'Periksa nomor WhatsApp.',
-          )
-          draft.accounts[id]!.phone = phone
-          log(draft, x, 'Ubah kontak Supplier', vendor.name, { to: 'vendor/' + vendor.id })
-        })
-      }}
+      on={(d) => run('supplier.phone', { id, phone: d.phone })}
     >
       <Field label="Nomor WhatsApp" name="phone" value={vendor.phone} optional inputMode="tel" />
-      <small>Kosongkan nomor untuk menonaktifkan pratinjau WhatsApp.</small>
     </Form>
   )
 }
 
 /** Satu PO untuk satu Supplier, dengan banyak produk. */
 export function CreatePO() {
-  const { s, apply, go } = useScreen()
+  const { s, run, go } = useScreen()
   const vendors = s.accounts.filter((x) => x.role === 5 && x.active && !x.archived && x.verified !== false)
   const [vendor, pick] = useFilter('po-supplier', String(vendors[0]?.id ?? '')),
     [raw, write] = useFilter('po-isi', '{}'),
@@ -91,25 +49,17 @@ export function CreatePO() {
             <strong>{currency(total)}</strong>
           </div>
         }
-        on={(d) => {
+        on={async (d) => {
           ensure(chosen.length, 'Pilih minimal satu produk.')
-          let id = 0
-          apply(
-            (draft, x) => {
-              id = createPO(draft, x, {
-                lines: chosen.map((g) => ({
-                  item: g.id,
-                  qty: items[g.id]!,
-                  link: g.product < 0 ? integer(d['link' + g.id], 0) : undefined,
-                })),
-              }).id
-            },
-            'PO dibuat.',
-            undefined,
-            { raise: true },
-          )
+          const lines = chosen.map((g) => ({
+            item: g.id,
+            qty: items[g.id]!,
+            link: g.product < 0 ? integer(d['link' + g.id], 0) : undefined,
+          }))
+          const made = await run('po.create', { lines }, 'PO dibuat.', undefined, { raise: true })
+          if (!made) return
           put({})
-          go('podetail/' + id)
+          go('podetail/' + made.value)
         }}
       >
         <label>
@@ -201,7 +151,7 @@ export function CreatePO() {
 }
 
 function Receive({ po }: { po: PO }) {
-  const { s, apply } = useScreen()
+  const { s, run } = useScreen()
   const lines = poLines(po).filter((l) => l.qty > l.got)
   const [bad, count] = useState<Record<number, number>>({}),
     [good, take] = useState<Record<number, number>>({})
@@ -211,25 +161,26 @@ function Receive({ po }: { po: PO }) {
   return (
     <Form
       submit="Terima barang"
-      on={(d) => {
-        apply(
-          (draft, x) =>
-            receiveLines(draft, x, draft.purchases.find((y) => y.id === po.id)!, {
-              lines: lines.map((l) => ({
-                item: l.item,
-                good: integer(d['good' + l.item] || 0, 0),
-                bad: integer(d['bad' + l.item] || 0, 0),
-              })),
-              freight: rupiah(d.fee || 0),
-              reference: d.event!,
-              note: d.note,
-              photo: d.photo,
-            }),
+      on={(d) =>
+        run(
+          'po.receive',
+          {
+            id: po.id,
+            lines: lines.map((l) => ({
+              item: l.item,
+              good: integer(d['good' + l.item] || 0, 0),
+              bad: integer(d['bad' + l.item] || 0, 0),
+            })),
+            freight: rupiah(d.fee || 0),
+            reference: d.event!,
+            note: d.note,
+            photo: d.photo,
+          },
           'Barang diterima dan stok Pusat bertambah.',
           undefined,
           { raise: true },
         )
-      }}
+      }
     >
       {lines.map((l) => {
         const g = s.supply[l.item]!,
@@ -276,7 +227,7 @@ function Receive({ po }: { po: PO }) {
   )
 }
 function Pay({ po }: { po: PO }) {
-  const { apply } = useScreen()
+  const { run } = useScreen()
   const m = matchPO(po),
     ready = m.received - m.paid
   const [amount, type] = useState(ready > 0n && ready <= m.open ? ready : m.open)
@@ -284,21 +235,22 @@ function Pay({ po }: { po: PO }) {
   return (
     <Form
       submit="Catat pembayaran"
-      on={(d) => {
-        apply(
-          (draft, x) =>
-            payPO(draft, x, draft.purchases.find((y) => y.id === po.id)!, {
-              amount: rupiah(d.amount),
-              date: d.date!,
-              reference: d.reference!,
-              proof: d.file,
-              reason: d.reason,
-            }),
+      on={(d) =>
+        run(
+          'po.pay',
+          {
+            id: po.id,
+            amount: rupiah(d.amount),
+            date: d.date!,
+            reference: d.reference!,
+            proof: d.file,
+            reason: d.reason,
+          },
           'Pembayaran dicatat.',
           undefined,
           { raise: true },
         )
-      }}
+      }
     >
       <Match po={po} />
       <div
@@ -344,7 +296,7 @@ function Match({ po }: { po: PO }) {
 }
 
 export function PurchasePage() {
-  const { s, a, id, show, apply } = useScreen()
+  const { s, a, id, show, run } = useScreen()
   const central = !a.role
   const po = s.purchases.find((v) => v.id === id && (central || v.supplier === a.id))
   if (!po) return <Empty kind="denied">Pesanan ini tidak tersedia untuk akun Anda.</Empty>
@@ -352,60 +304,55 @@ export function PurchasePage() {
     lines = poLines(po),
     vendor = s.accounts[po.supplier]!,
     many = lines.length > 1
-  const change = (label: string, run: (v: PO, d: Data) => void, fields: ReactNode) =>
+  const revise = (item: number, fields: ReactNode) =>
     show(
-      label,
+      'Revisi PO',
       <Form
-        submit={label}
-        on={(d) => {
-          apply(
-            (draft, x) => {
-              ensure(!x.role, 'Hanya pusat.')
-              const target = draft.purchases.find((y) => y.id === id)!,
-                before = currency(poDue(target))
-              run(target, d)
-              log(draft, x, label, 'PO #' + id, {
-                to: 'podetail/' + id,
-                before,
-                after: currency(poDue(target)),
-                reason: d.note,
-              })
-            },
+        submit="Revisi PO"
+        on={(d) =>
+          run(
+            'po.revise',
+            { id, item, qty: integer(d.qty), price: rupiah(d.price), note: d.note! },
             'PO diperbarui.',
             undefined,
             { raise: true },
           )
-        }}
+        }
       >
         {fields}
+        <Field label="Alasan atau referensi" name="note" />
       </Form>,
     )
-  const reason = <Field label="Alasan atau referensi" name="note" />
+  const finish = (act: 'Terima refund' | 'Tutup sisa') =>
+    show(
+      act,
+      <Form
+        submit={act}
+        on={(d) => run('po.finish', { id, act, note: d.note! }, 'PO diperbarui.', undefined, { raise: true })}
+      >
+        <Field label="Alasan atau referensi" name="note" />
+      </Form>,
+    )
   const acts: Record<string, () => void> = {}
   if (central) {
     if (!po.closed) acts['Terima barang'] = () => show('Terima barang', <Receive po={po} />)
     if (po.refund > 0n)
-      acts['Terima refund'] = () => change('Terima refund', (v, d) => settlePO(a, v, d.note!), reason)
+      acts['Terima refund'] = () => finish('Terima refund')
     if (m.gap < 0n || !po.bills?.length)
       acts['Catat tagihan'] = () =>
         show(
           'Catat tagihan',
           <Form
             submit="Catat tagihan"
-            on={(d) => {
-              apply(
-                (draft, x) =>
-                  recordBill(draft, x, draft.purchases.find((y) => y.id === id)!, {
-                    number: d.number!,
-                    date: d.date!,
-                    amount: rupiah(d.amount),
-                    file: d.file,
-                  }),
+            on={(d) =>
+              run(
+                'po.bill',
+                { id, number: d.number!, date: d.date!, amount: rupiah(d.amount), file: d.file },
                 'Tagihan dicatat.',
                 undefined,
                 { raise: true },
               )
-            }}
+            }
           >
             <Field name="number" label="Nomor tagihan" />
             <Field name="date" type="date" label="Tanggal tagihan" value={day()} />
@@ -465,14 +412,13 @@ export function PurchasePage() {
                   <button
                     className="link inline-link"
                     onClick={() =>
-                      change(
-                        'Revisi PO',
-                        (v, d) => revisePO(a, v, integer(d.qty), rupiah(d.price), d.note!, l.item),
+                      revise(
+                        l.item,
                         <>
                           <Row name={g.name} side={l.got + ' sudah diterima'} />
                           <Field name="qty" type="number" min={1} label="Jumlah" value={l.qty} />
                           <Field name="price" type="money" label="Harga satuan" value={l.cost} />
-                          {reason}
+                          
                         </>,
                       )
                     }
@@ -512,13 +458,12 @@ export function PurchasePage() {
                 <button
                   className="btn"
                   onClick={() =>
-                    change(
-                      'Revisi PO',
-                      (v, d) => revisePO(a, v, integer(d.qty), rupiah(d.price), d.note!),
+                    revise(
+                      po.item,
                       <>
                         <Field name="qty" type="number" min={1} label="Jumlah" value={po.qty} />
                         <Field name="price" type="money" label="Harga satuan" value={po.cost} />
-                        {reason}
+                        
                       </>,
                     )
                   }
@@ -537,11 +482,7 @@ export function PurchasePage() {
           icon="Banknote"
           name={'Dibayar ' + currency(x.amount)}
           sub={x.date + ' · ' + x.reference + (central && x.reason ? ' · ' + x.reason : '')}
-          on={
-            x.proof.startsWith('data:image') || x.proof.startsWith('/')
-              ? () => show('Bukti transfer', <img className="proof-image" src={x.proof} alt="Bukti transfer" />)
-              : undefined
-          }
+          on={x.proof ? () => show('Bukti transfer', <FilePreview src={x.proof} />) : undefined}
         />
       ))}
       {po.bills?.map((x) => (
@@ -553,17 +494,13 @@ export function PurchasePage() {
           icon="TriangleAlert"
           name={x.qty + ' ' + s.supply[x.item]!.name + ' rusak'}
           sub={fmt(x.at) + ' · ' + x.note}
-          on={
-            x.photo
-              ? () => show('Foto kerusakan', <img className="proof-image" src={x.photo} alt={x.note} />)
-              : undefined
-          }
+          on={x.photo ? () => show('Foto kerusakan', <FilePreview src={x.photo} />) : undefined}
         />
       ))}
       {central && !po.closed && (
         <button
           className="link danger"
-          onClick={() => change('Tutup sisa', (v, d) => closePO(a, v, d.note!), reason)}
+          onClick={() => finish('Tutup sisa')}
         >
           Tutup sisa
         </button>
@@ -576,16 +513,7 @@ export function PurchasePage() {
           ))}
           <Form
             submit="Catat evaluasi"
-            on={(data) => {
-              apply((d, x) => {
-                const v = d.purchases.find((x) => x.id === id)!
-                ;(v.reviews ??= []).unshift({ reason: data.reason!, note: data.note!, at: Date.now() })
-                log(d, x, 'Evaluasi pasokan', 'PO #' + id, {
-                  to: 'podetail/' + id,
-                  reason: data.reason + '. ' + data.note,
-                })
-              })
-            }}
+            on={(d) => run('po.review', { id, reason: d.reason!, note: d.note! }, 'Evaluasi dicatat.')}
           >
             <Field
               name="reason"

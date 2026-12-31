@@ -1,7 +1,7 @@
-import { test, expect } from './sesi'
+import { test, expect, buka } from './sesi'
 
 test('D23 · urutan Mitra dan pencarian berdasarkan tugas', async ({ page }) => {
-  await page.goto('/demo/0/all')
+  await buka(page, 0, 'all')
   const menu = page.locator('.d20-all')
   await expect(menu.locator('.d20-grid button')).toHaveText([
     'Pesanan',
@@ -60,7 +60,7 @@ test('D23 · urutan Mitra dan pencarian berdasarkan tugas', async ({ page }) => 
 })
 
 test('D23 · temukan agen yang tertutup filter setelah muat ulang', async ({ page }) => {
-  await page.goto('/demo/0/members?tab=4')
+  await buka(page, 0, 'members?tab=4')
   if (test.info().project.name === 'hp') await page.getByLabel('Tampilan mitra').selectOption('')
   else await page.getByRole('button', { name: 'Daftar', exact: true }).click()
   const role = page.getByRole('group', { name: 'Peran mitra' })
@@ -91,22 +91,22 @@ test('D23 · temukan agen yang tertutup filter setelah muat ulang', async ({ pag
 })
 
 test('D23 · pengajuan, tinjauan dan riwayat', async ({ page }) => {
-  await page.goto('/demo/0/members?tab=4')
+  await buka(page, 0, 'members?tab=4')
   await page.getByRole('button', { name: 'Ajukan Mitra', exact: true }).first().click()
-  await page.getByLabel('Nama lengkap').fill('Calon Simulasi')
-  await page.getByLabel('WhatsApp simulasi').fill('081200009080')
+  await page.getByLabel('Nama lengkap').fill('Calon Uji')
+  await page.getByLabel('Nomor WhatsApp').fill('081200009080')
   await page.getByRole('button', { name: 'Kirim pengajuan' }).click()
   await expect(page.getByRole('button', { name: 'Menunggu (5)' })).toBeVisible()
-  await page.getByRole('button', { name: /Calon Simulasi/ }).click()
+  await page.getByRole('button', { name: /Calon Uji/ }).click()
   await page.getByRole('button', { name: 'Tolak pengajuan' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Alasan').fill('Data simulasi tidak lengkap')
+  await dialog.getByLabel('Alasan').fill('Data contoh tidak lengkap')
   await dialog.getByRole('button', { name: 'Tolak', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   await page.goBack()
   await expect(page.getByRole('button', { name: 'Menunggu (4)' })).toBeVisible()
-  await expect(page.locator('main')).not.toContainText('Calon Simulasi')
+  await expect(page.locator('main')).not.toContainText('Calon Uji')
   await page.getByRole('button', { name: 'Selesai', exact: true }).click()
   await page.reload()
-  await expect(page.getByRole('button', { name: /Calon Simulasi.*Ditolak/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Calon Uji.*Ditolak/ })).toBeVisible()
 })

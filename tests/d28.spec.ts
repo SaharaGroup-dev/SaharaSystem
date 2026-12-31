@@ -1,8 +1,7 @@
-import { test, expect, type Page } from './sesi'
-async function sale(page: Page, offline = false) {
-  await page.goto('/demo/0/pos')
+import { test, expect, type Page, buka, rusakTotal } from './sesi'
+async function sale(page: Page) {
+  await buka(page, 0, 'pos')
   await page.getByRole('button', { name: 'Tambah MATARA' }).click()
-  if (offline) await page.context().setOffline(true)
   const tray = page.getByRole('button', { name: /Lihat Keranjang/ })
   if (await tray.isVisible()) await tray.click()
   await page.getByRole('button', { name: 'Bayar', exact: true }).click()
@@ -17,11 +16,11 @@ async function verify(page: Page, token: string) {
   await page.getByText('Periksa kode', { exact: true }).click()
 }
 async function account(page: Page) {
-  await page.goto('/demo/0/account')
+  await buka(page, 0, 'account')
   await page.getByText('Verifikasi dokumen', { exact: true }).click()
 }
 test('D28 · pohon jaringan dan hapus chat langsung', async ({ page }) => {
-  await page.goto('/demo/0/members?tab=4')
+  await buka(page, 0, 'members?tab=4')
   if (test.info().project.name === 'desktop') await page.getByRole('button', { name: 'Bagan' }).click()
   // D29: di HP hierarki tertutup di awal.
   else await page.getByText('Buka semua').click()
@@ -32,7 +31,7 @@ test('D28 · pohon jaringan dan hapus chat langsung', async ({ page }) => {
   await expect(page.locator('.network-tree')).not.toContainText('Leader · 0 agen')
   await page.getByText('Ringkas semua').click()
   await expect(page.locator('.network-tree .org-person')).toHaveCount(0)
-  await page.goto('/demo/0/communication?to=1')
+  await buka(page, 0, 'communication?to=1')
   await page.getByPlaceholder('Ketik pesan').fill('Uji hapus lokal')
   await page.getByRole('button', { name: 'Kirim', exact: true }).click()
   await expect(page.locator('dialog[open]')).toHaveCount(0)
@@ -82,7 +81,7 @@ test('D28 · segel, PNG, rotasi, pembatalan dan pencabutan', async ({ page }) =>
     buffer: Buffer.from(changed, 'base64'),
   })
   await expect(result).toContainText('PIXEL_TAMPERED', { timeout: 12000 })
-  await page.getByText('Kunci dan perangkat demo').click()
+  await page.getByText('Kunci segel').click()
   await page.getByText('Rotasi kunci').click()
   await page.getByRole('button', { name: 'Ya, ganti kunci' }).click()
   await expect(page.getByText('Kunci #2')).toBeVisible()
@@ -96,33 +95,37 @@ test('D28 · segel, PNG, rotasi, pembatalan dan pencabutan', async ({ page }) =>
   await account(page)
   await verify(page, token)
   await expect(result).toContainText('VOID')
-  await page.getByText('Kunci dan perangkat demo').click()
+  await page.getByText('Kunci segel').click()
   await page.getByText('Cabut kunci').last().click()
   await page.getByRole('button', { name: 'Ya, cabut' }).click()
   await expect(page.getByText('Dicabut', { exact: true })).toBeVisible()
   await verify(page, token)
   await expect(result).toContainText('ROOT_KEY_REVOKED')
 })
-test('D28 · sertifikat kasir offline', async ({ page, context }) => {
-  if (process.env.WEB_BUILD === '1') {
-    await page.goto('/demo/0/pos')
-    await page.evaluate(async () => {
-      await navigator.serviceWorker.ready
-    })
-  }
-  const token = await sale(page, true)
-  if (process.env.WEB_BUILD !== '1') await context.setOffline(false)
+test('D28 · nota offline dicetak tanpa segel, lalu bersegel setelah tersambung', async ({ page, context }) => {
+  await buka(page, 0, 'pos')
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.getByRole('button', { name: 'Tambah MATARA' }).click()
+  await context.setOffline(true)
+  const tray = page.getByRole('button', { name: /Lihat Keranjang/ })
+  if (await tray.isVisible()) await tray.click()
+  await page.getByRole('button', { name: 'Bayar', exact: true }).click()
+  await page.getByText('Uang pas').click()
+  await page.getByRole('button', { name: /^Terima Rp.* dan serahkan$/ }).click()
+  await page.getByText('Buat Struk', { exact: true }).click()
+  await expect(page.locator('.paper.slip')).toContainText('LUNAS')
+  await expect(page.getByAltText('QR segel dokumen')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await context.setOffline(false)
+  // Nota mendapat nomor asli dari server, lalu segelnya terbit.
+  await page.getByText('Buat Struk', { exact: true }).click()
+  await expect(page.getByAltText('QR segel dokumen')).toBeVisible({ timeout: 30000 })
+  const token = await page.getByLabel('Token SHR1').inputValue()
   await account(page)
   await verify(page, token)
-  await expect(page.locator('.seal-result')).toContainText(
-    process.env.WEB_BUILD === '1' ? 'UNSYNCED_OFFLINE_POS' : /UNSYNCED_OFFLINE_POS|REGISTERED_OK/,
-  )
-  await page.getByText('Kunci dan perangkat demo').click()
-  await page.getByText('Cabut perangkat').click()
-  await page.getByRole('button', { name: 'Ya, cabut' }).click()
-  await expect(page.getByText('Dicabut', { exact: true })).toBeVisible()
-  await verify(page, token)
-  await expect(page.locator('.seal-result')).toContainText('CERT_REVOKED')
+  await expect(page.locator('.seal-result')).toContainText('REGISTERED_OK')
 })
 
 test('D28 · satu kode per revisi, QR gambar dan konflik nominal', async ({ page }) => {
@@ -145,16 +148,7 @@ test('D28 · satu kode per revisi, QR gambar dan konflik nominal', async ({ page
     ['210000', 'DUPLICATE_DOC_REV'],
     ['0', 'ZERO_TOTAL_NOT_ALLOWED'],
   ] as const) {
-    await page.evaluate(
-      ({ value, receipt }) => {
-        const key = 'arass.demo.v12'
-        const state = JSON.parse(localStorage.getItem(key)!)
-        const order = state.orders.find((o: { id: number }) => o.id === Number(receipt.split('/').at(-1)))
-        order.paymentRecord.total = { $rupiah: value }
-        localStorage.setItem(key, JSON.stringify(state))
-      },
-      { value, receipt },
-    )
+    await rusakTotal(Number(receipt.split('/').at(-1)), value)
     await page.goto(receipt)
     await page.getByText('Buat Struk', { exact: true }).click()
     await expect(page.locator('.seal-note')).toContainText(code)

@@ -3,7 +3,7 @@ import { Checkout } from './checkout'
 import { Notice } from './readiness'
 import { ProductPage } from './product-page'
 import { OrderPage } from './order-page'
-import { nextStep, reorder } from './orders'
+import { nextStep } from '@ara/core/orders'
 import { Entrance } from './entrance'
 import { SwitchView } from './admin'
 import { Register } from './pos'
@@ -16,14 +16,13 @@ import {
   canRead,
   currency,
   fmt,
-  integer,
   price,
   sellerLabel,
   seller,
   type Order,
   type Product,
-} from './domain'
-import { tabs } from './navigation'
+} from '@ara/core/domain'
+import { tabs } from '@ara/core/navigation'
 import {
   Card,
   Chips,
@@ -41,11 +40,11 @@ import {
   useFilter,
   useScreen,
 } from './ui'
-import { tiers } from './fixtures'
+import { tiers } from '@ara/core/catalog'
 import './ordering.css'
 
 function Catalog() {
-  const { s, a, p, id, tab, go, apply, say } = useScreen()
+  const { s, a, p, id, tab, go, run, say } = useScreen()
   const admin = p === 'products',
     cart = a.cart
   const [q, search] = useFilter('q'),
@@ -54,17 +53,15 @@ function Catalog() {
   const owner = seller(a)
   const count = Object.values(cart).reduce((n, c) => n + c.qty, 0)
   const last = s.orders.find((o) => o.buyer === a.id && !o.pos && !!o.paid && !o.refund)
-  function repeat() {
+  async function repeat() {
     if (!last) return
-    let missing: string[] = []
-    const ok = apply(
-      (draft, x) => {
-        missing = reorder(draft, x, draft.orders.find((o) => o.id === last.id)!)
-      },
+    const done = await run(
+      'order.reorder',
+      { id: last.id },
       'Barang masuk ke keranjang dengan harga terbaru.',
       'basket',
     )
-    if (ok && missing.length) say(missing.join(', ') + ' tidak dijual lagi, sisanya masuk ke keranjang.')
+    if (done?.value.length) say(done.value.join(', ') + ' tidak dijual lagi, sisanya masuk ke keranjang.')
   }
   const goods = s.goods.filter(
     (g) =>
@@ -74,18 +71,7 @@ function Catalog() {
   )
   // Jumlah pada kartu dan bilah keranjang sudah berubah, jadi tidak perlu pesan tambahan.
   function put(g: Product, qty: number) {
-    apply(
-      (_, x) => {
-        const c = x.cart
-        if (qty <= 0) {
-          delete c[g.id]
-          if (!Object.keys(c).length) x.cartRevision = (x.cartRevision ?? 0) + 1
-        } else c[g.id] = { ...c[g.id], qty: integer(qty), price: price(g, x.role) }
-      },
-      '',
-      undefined,
-      { keep: true },
-    )
+    void run('cart.set', { items: [{ id: g.id, qty: Math.max(0, qty) }] }, '', undefined, { keep: true })
   }
   function controls(g: Product) {
     return (
@@ -293,31 +279,16 @@ function Catalog() {
   )
 }
 function Basket() {
-  const { a, s, apply, go } = useScreen()
+  const { a, s, run, go } = useScreen()
   const lines = Object.entries(a.cart).map(([k, x]) => ({ id: +k, g: s.goods[+k]!, ...x }))
   const hidden = lines.some((x) => !x.g.active)
   const stale = lines.filter((x) => x.g.active && price(x.g, a.role) !== x.price)
   const owner = seller(a)
   const total = lines.reduce((n, x) => n + x.price * BigInt(x.qty), 0n)
   function put(ids: number[], n?: number) {
-    apply(
-      (draft, x) => {
-        for (const k of ids) {
-          if (n === 0) {
-            delete x.cart[k]
-            if (!Object.keys(x.cart).length) x.cartRevision = (x.cartRevision ?? 0) + 1
-          } else
-            x.cart[k] = {
-              ...x.cart[k],
-              price: price(draft.goods[k]!, a.role),
-              qty: integer(n ?? x.cart[k]!.qty),
-            }
-        }
-      },
-      '',
-      undefined,
-      { keep: true },
-    )
+    void run('cart.set', { items: ids.map((id) => ({ id, qty: n ?? a.cart[id]!.qty })) }, '', undefined, {
+      keep: true,
+    })
   }
   if (!lines.length)
     return (

@@ -1,6 +1,7 @@
 import { clearLeaving, leave } from './leave'
 import QRCode from 'qrcode'
 import { issueSeal, type Seal } from './seal'
+import { localNumber, Unreachable } from './server'
 import { signedPng } from './seal-image'
 import { LocalPrinter, PaperWidth, PrinterStatus, usePrinter } from './local-printer'
 import { thermalFile, defaultStyle, type PrintStyle } from './thermal'
@@ -10,16 +11,14 @@ import { useLocation, useNavigate } from 'react-router'
 import {
   canDocument,
   currency,
-  ensure,
   latestDocumentLink,
-  shareDocument,
   sharedDocument,
   type DocumentKind,
   type DocumentLink,
   type Order,
-} from './domain'
+} from '@ara/core/domain'
 import { documentName, documentTime, paperData, makePdf, type PaperData } from './paper'
-import { Empty, Icon, useScreen } from './ui'
+import { Empty, Icon, useScreen, whatsapp } from './ui'
 import './transaction-documents.css'
 
 function useDeadline(deadline?: number) {
@@ -96,13 +95,13 @@ function Preview({
   printNow?: boolean
   onHistory?: () => void
 }) {
-  const { s, apply, a: actor } = useScreen()
+  const { s, run, a: actor } = useScreen()
   const [stamp, setStamp] = useState<{ seal: Seal; qr: string }>()
-  const [issueError, fail] = useState('')
-  const seller = actor.id === order.seller
+  const [issueError, fail] = useState(''),
+    [offline, later] = useState(false)
   useEffect(() => {
     let live = true
-    issueSeal(actor, order, kind)
+    issueSeal(order, kind)
       .then(async (seal) => {
         const qr = await QRCode.toDataURL(seal.token, { scale: 6, margin: 4, errorCorrectionLevel: 'M' })
         if (live) setStamp({ seal, qr })
@@ -110,14 +109,16 @@ function Preview({
       .catch((e) => {
         if (live) {
           setStamp(undefined)
-          fail(e instanceof Error ? e.message : 'Penerbitan segel gagal.')
+          later(e instanceof Unreachable || order.id >= localNumber)
+          fail(e instanceof Unreachable || order.id >= localNumber ? 'Segel terbit setelah nota terkirim.' : (e as Error).message)
         }
       })
     return () => {
       live = false
     }
-  }, [actor, order, kind])
-  const waiting = !stamp && (seller || issueError !== 'Penjual belum menerbitkan segel.')
+  }, [order, kind])
+  // Nota offline tetap boleh dicetak, segelnya menyusul.
+  const waiting = !stamp && !offline
   const dialog = useRef<HTMLDialogElement>(null)
   const [requested, change] = useState<Step>(printNow ? 'printer' : 'preview')
   const [notice, report] = useState('')
@@ -162,7 +163,7 @@ function Preview({
     const frame = dialog.current?.querySelector('.doc-scroll')
     if (frame) frame.scrollTop = 0
   }, [step])
-  const saveLink = (replace = false) => {
+  const saveLink = async (replace = false) => {
     if (!replace && existing) {
       if (existing.deadline <= Date.now()) {
         move('expired')
@@ -170,17 +171,18 @@ function Preview({
       }
       return existing
     }
-    let issued: DocumentLink | undefined
-    const ok = apply((draft, actor) => {
-      const current = draft.orders.find((o) => o.id === order.id)
-      ensure(current && current.revision === order.revision, 'Revisi berubah. Buka kembali pesanan.')
-      issued = shareDocument(draft, actor, current, kind, replace)
-    }, '')
-    if (!ok) {
-      report('Tautan belum tersimpan. Periksa akses dan ruang penyimpanan sesi.')
-      return
+    try {
+      const done = await run(
+        'document.share',
+        { order: order.id, revision: order.revision, kind, renew: replace },
+        '',
+        undefined,
+        { keep: true, raise: true },
+      )
+      return done?.value
+    } catch (e) {
+      report((e as Error).message)
     }
-    return issued
   }
   async function png() {
     if (!stamp) return
@@ -223,7 +225,7 @@ function Preview({
     try {
       await makePdf(data, stamp?.qr)
       if (!dialog.current?.open) return
-      const result = saveLink(true)
+      const result = await saveLink(true)
       if (result) {
         move('copy')
         report('PDF dan tautan baru sudah dibuat.')
@@ -235,7 +237,7 @@ function Preview({
     }
   }
   async function copy() {
-    const link = saveLink()
+    const link = await saveLink()
     if (!link) return
     move('copy')
     try {
@@ -258,6 +260,9 @@ function Preview({
       el.classList.remove('thermal-slip')
     }
   }
+  // Pembeli kasir tidak punya akun, jadi penerimanya dipilih di WhatsApp atau email.
+  const other = order.pos ? undefined : s.accounts[actor.id === order.buyer ? order.seller : order.buyer]
+  const contact = { phone: other?.phone ?? '', email: other?.email ?? '' }
   const message =
     'Berikut ' +
     data.number +
@@ -389,7 +394,6 @@ function Preview({
               )}
               {step === 'share' && (
                 <>
-                  <p>Simulasi. Pesan tidak dikirim.</p>
                   {(['WhatsApp', 'Email'] as const).map((channel) => (
                     <button key={channel} onClick={() => move(channel)}>
                       <Icon name={channel === 'WhatsApp' ? 'Chat' : 'Mail'} />
@@ -401,18 +405,25 @@ function Preview({
               )}
               {(step === 'WhatsApp' || step === 'Email') && (
                 <>
-                  <strong>Pratinjau pesan · Simulasi</strong>
                   {step === 'Email' && <p>Subjek · {data.number} lunas</p>}
                   <p className="doc-message">{message}</p>
-                  <button
+                  <a
                     className="primary"
-                    onClick={() => {
-                      move('preview')
-                      report('Simulasi ' + step + ' selesai. Pesan tidak dikirim.')
-                    }}
+                    target="_blank"
+                    rel="noopener"
+                    href={
+                      step === 'WhatsApp'
+                        ? whatsapp(contact.phone, message)
+                        : 'mailto:' +
+                          contact.email +
+                          '?subject=' +
+                          encodeURIComponent(data.number + ' lunas') +
+                          '&body=' +
+                          encodeURIComponent(message)
+                    }
                   >
-                    Kirim simulasi
-                  </button>
+                    Buka {step}
+                  </a>
                 </>
               )}
               {step === 'copy' && (
@@ -440,7 +451,7 @@ function Preview({
               {['copy', 'WhatsApp', 'Email'].includes(step) && existing && (
                 <small>
                   Berlaku sampai {documentTime(existing.deadline)}. Hanya penjual dan pembeli terkait yang
-                  dapat membuka tautan di tab demo ini.
+                  dapat membukanya.
                 </small>
               )}
             </div>
@@ -470,8 +481,8 @@ function Preview({
                 {busy ? 'Menyiapkan…' : 'Unduh ' + label}
               </button>
               <button
-                onClick={() => {
-                  if (saveLink()) move('share')
+                onClick={async () => {
+                  if (await saveLink()) move('share')
                 }}
               >
                 <Icon name="Share" />
@@ -514,7 +525,7 @@ export function DocumentActions({ order, history }: { order: Order; history: boo
     if (history || a.id !== order.seller || !order.paymentRecord || !order.offerPrint) return
     const types: DocumentKind[] = order.pos ? ['receipt'] : ['receipt', 'invoice']
     for (const kind of types)
-      void issueSeal(a, order, kind).catch(() => {
+      void issueSeal(order, kind).catch(() => {
         /* Preview surfaces any failure and blocks printing. */
       })
   }, [a, history, order])
@@ -597,8 +608,8 @@ export function SharedDocument({ token, id }: { token: string; id?: number }) {
   if (!result || (id !== undefined && id !== result.order.id) || !result.order.paymentRecord)
     return (
       <Empty>
-        Tautan kedaluwarsa, revisi berubah, atau akun ini tidak memiliki akses. Gunakan akun penjual atau
-        pembeli terkait di tab demo yang sama.
+        Tautan kedaluwarsa, revisi berubah, atau akun ini tidak memiliki akses. Masuk dengan akun penjual
+        atau pembeli terkait.
       </Empty>
     )
   const { order, kind, link } = result

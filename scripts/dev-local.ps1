@@ -28,6 +28,9 @@ if (!(Test-Path 'apps/web/node_modules/vite')) {
     pnpm.cmd install --frozen-lockfile
     if ($LASTEXITCODE) { throw 'Pemasangan dependensi gagal.' }
 }
+& (Join-Path $PSScriptRoot 'start-local-db.ps1')
+node scripts/siapkan.mjs
+if ($LASTEXITCODE) { throw 'Database lokal belum siap.' }
 $env:WEB_PORT = "$Port"
-pnpm.cmd --filter @ara/web dev
+pnpm.cmd exec concurrently --kill-others --names api,web "pnpm --filter @ara/api dev" "pnpm --filter @ara/web dev"
 exit $LASTEXITCODE

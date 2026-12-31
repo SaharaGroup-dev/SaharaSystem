@@ -1,11 +1,12 @@
 import { resolve } from 'node:path'
 import { placeOrder } from './belanja'
-import { test, expect, type Page } from '@playwright/test'
+import { tamu as test, expect, type Page, buatSandi, buka, daftar, orangLain, sandi as contoh, surat } from './sesi'
 
 // Web utama dan sambungannya ke web kerja. Setiap uji mulai tanpa sesi, seperti pengunjung sungguhan.
 const byName = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first()
-const contoh = 'simulasi-sahara'
-const sandi = 'kebun mawar pagi hari'
+const baru = 'kebun mawar pagi hari'
+/** Perubahan dari perangkat lain tiba paling lama 20 detik. */
+const slow = { timeout: 30000 }
 const outside = new WeakMap<Page, string[]>()
 
 test.beforeEach(({ context, baseURL }) => {
@@ -56,16 +57,15 @@ test('D32 · landing menjadi pintu masuk dan memakai katalog sistem', async ({ p
   await page.locator('header').getByRole('button', { name: 'Masuk', exact: true }).click()
   await expect(page).toHaveURL('/login')
   await signIn(page, 'demo0@example.invalid')
-  await expect(page).toHaveURL('/demo/0/home')
+  await expect(page).toHaveURL('/app/home')
 })
 
-test('D32 · pesan dari landing sampai barang diterima, Admin di tab lain', async ({ context }) => {
-  test.setTimeout(90000)
-  const admin = await context.newPage()
-  await admin.goto('/demo/0/orders')
-  await signIn(admin, 'demo0@example.invalid')
+test('D32 · pesan dari landing sampai barang diterima, Admin di perangkat lain', async ({ context, browser }) => {
+  test.setTimeout(180000)
+  const admin = await orangLain(browser)
+  await buka(admin, 0, 'orders')
   // Tautan yang dibuka sebelum masuk dilanjutkan.
-  await expect(admin).toHaveURL('/demo/0/orders')
+  await expect(admin).toHaveURL('/app/orders')
 
   const buyer = await context.newPage()
   await buyer.goto('/')
@@ -78,14 +78,9 @@ test('D32 · pesan dari landing sampai barang diterima, Admin di tab lain', asyn
   await byName(buyer, 'Checkout').click()
   await expect(buyer).toHaveURL('/login')
   await expect(buyer.locator('.login')).toContainText('2 botol menunggu di keranjang')
-  await byName(buyer, 'Daftar pelanggan').click()
-  await buyer.getByLabel('Nama lengkap').fill('Pembeli Web')
-  await buyer.getByLabel('Nomor HP').fill('081299998888')
-  await buyer.getByLabel('Email', { exact: true }).fill('pembeli@example.test')
-  await buyer.getByLabel('Kata sandi', { exact: true }).fill(sandi)
-  await byName(buyer, 'Daftar').click()
+  await daftar(buyer, { name: 'Pembeli Web', phone: '081299998888', email: 'pembeli@example.test' }, baru)
 
-  await expect(buyer).toHaveURL(/\/demo\/\d+\/checkout$/)
+  await expect(buyer).toHaveURL('/app/checkout')
   await expect(buyer.getByLabel('Alamat', { exact: true })).toHaveValue('')
   await buyer.getByLabel('Alamat', { exact: true }).fill('Jalan Contoh 1')
   await buyer.getByLabel('Kota dan kecamatan').fill('Solo, Banjarsari')
@@ -95,58 +90,58 @@ test('D32 · pesan dari landing sampai barang diterima, Admin di tab lain', asyn
   const number = buyer.url().match(/\d+$/)![0]
 
   // Admin melihatnya tanpa memuat ulang.
-  await admin.getByRole('button', { name: new RegExp('Pembeli Web.*#' + number) }).click()
+  await admin.getByRole('button', { name: new RegExp('Pembeli Web.*#' + number) }).click(slow)
   await expect(admin.locator('main')).toContainText('Rp813.000')
   await byName(admin, 'Terbitkan invoice').click()
   await confirm(admin, 'Terbitkan invoice')
 
-  await expect(buyer.locator('.order-next')).toContainText('Bayar Rp813.000')
+  await expect(buyer.locator('.order-next')).toContainText('Bayar Rp813.000', slow)
   await byName(buyer, 'Kirim bukti').click()
   await buyer.getByRole('dialog').locator('input[type=file]').setInputFiles(resolve('apps/web/public/aset/p0.webp'))
   await confirm(buyer, 'Kirim bukti')
 
-  await byName(admin, 'Verifikasi transfer').click()
+  await byName(admin, 'Verifikasi transfer').click(slow)
   await admin.getByLabel('Referensi mutasi').fill('WEB-1')
   await confirm(admin, 'Verifikasi transfer')
   await byName(admin, 'Kirim barang').click()
-  await admin.getByRole('dialog').getByLabel('Kurir', { exact: true }).fill('Kurir demo')
+  await admin.getByRole('dialog').getByLabel('Kurir', { exact: true }).fill('Kurir Uji')
   await admin.getByLabel('Bukti serah ke kurir').setInputFiles(resolve('apps/web/public/aset/p0.webp'))
   await admin.getByLabel('Nomor resi').fill('RESI-WEB-1')
   await confirm(admin, 'Kirim barang')
 
-  await expect(buyer.getByText('RESI-WEB-1')).toBeVisible()
+  await expect(buyer.getByText('RESI-WEB-1')).toBeVisible(slow)
   await byName(buyer, 'Terima barang').click()
   await confirm(buyer, 'Terima barang')
-  await expect(admin.locator('main')).toContainText('Selesai')
+  await expect(admin.locator('main')).toContainText('Selesai', slow)
   // Keranjang pengunjung sudah pindah, dan sandi tidak pernah disimpan apa adanya.
   const kept = await buyer.evaluate(() => [
     localStorage['arass.keranjang'],
     JSON.stringify([sessionStorage, localStorage]),
   ])
   expect(kept[0]).toBe('{}')
-  expect(kept[1]).not.toContain(sandi)
+  expect(kept[1]).not.toContain(baru)
 })
 
-test('D32 · perubahan harga, stok, dan produk dari Admin langsung terlihat di landing', async ({ context }) => {
+test('D32 · perubahan harga, stok, dan produk dari Admin langsung terlihat di landing', async ({ context, browser }) => {
+  test.setTimeout(120000)
   const shop = await context.newPage()
   await shop.goto('/')
-  const admin = await context.newPage()
-  await admin.goto('/demo/0/product?edit=0')
-  await signIn(admin, 'demo0@example.invalid')
+  const admin = await orangLain(browser)
+  await buka(admin, 0, 'product?edit=0')
   await admin.locator('input[name=t0]').fill('425000')
   await admin.locator('[name=priceReason]').fill('Harga musim baru')
   await byName(admin, 'Simpan produk').click()
-  await expect(shop.locator('section[aria-label=MATARA]')).toContainText('Rp425.000')
+  await expect(shop.locator('section[aria-label=MATARA]')).toContainText('Rp425.000', slow)
   await expect(shop.locator('section[aria-label=MATARA]')).toContainText('Ylang ylang')
   // Stok SEVRA dihabiskan lewat barang keluar.
-  await admin.goto('/demo/0/stock/2')
+  await buka(admin, 0, 'stock/2')
   await byName(admin, 'Barang keluar').click()
   const sheet = admin.getByRole('dialog')
   await sheet.getByLabel('Jumlah').fill(String(await free(admin)))
   await sheet.getByLabel('Alasan').last().fill('Dipindah ke pameran')
   await sheet.locator('.primary').click()
   await expect(sheet).toHaveCount(0)
-  await expect(shop.getByRole('button', { name: 'SEVRA sedang habis' }).first()).toBeDisabled()
+  await expect(shop.getByRole('button', { name: 'SEVRA sedang habis' }).first()).toBeDisabled(slow)
   await expect(shop.getByRole('button', { name: 'Pesan MAJES' }).first()).toBeEnabled()
 })
 /** Stok bebas SEVRA di Pusat menurut data yang sedang dipakai. */
@@ -161,9 +156,9 @@ test('D32 · keranjang tidak pindah ke akun mitra, dan web kerja tersambung ke w
   await page.getByRole('button', { name: 'Pesan MAJES' }).first().click()
   await byName(page, 'Checkout').click()
   await signIn(page, 'demo3@example.invalid')
-  await expect(page).toHaveURL('/demo/3/home')
+  await expect(page).toHaveURL('/app/home')
   await expect(page.getByRole('status')).toContainText('Pesanan web utama memakai akun pelanggan')
-  await page.goto('/demo/3/basket')
+  await buka(page, 3, 'basket')
   await expect(page.locator('main')).toContainText('Keranjang masih kosong')
   if (mobile) await byName(page, 'Menu profil').click()
   await byName(page, 'Lihat web utama').click()
@@ -174,16 +169,16 @@ test('D32 · keranjang tidak pindah ke akun mitra, dan web kerja tersambung ke w
   await expect(page.locator('main')).toContainText('Kamu sedang masuk sebagai Agen Terafiliasi')
   await byName(page, 'Checkout dengan akun pelanggan').click()
   await signIn(page, 'pelanggan@example.com')
-  await expect(page).toHaveURL('/demo/6/checkout')
+  await expect(page).toHaveURL('/app/checkout')
   await expect(page.locator('main')).toContainText('Checkout')
   // Pelanggan yang sudah masuk memakai keranjang akunnya.
   await page.goto('/keranjang')
-  await expect(page).toHaveURL('/demo/6/basket')
+  await expect(page).toHaveURL('/app/basket')
   await expect(page.locator('.basket')).toContainText('MAJES')
 })
 
 test('D32 · tanpa sesi tidak ada halaman kerja yang terbuka', async ({ page }) => {
-  for (const path of ['/demo/0/home', '/demo/1/finance', '/demo/6/orders']) {
+  for (const path of ['/app/home', '/app/finance', '/app/orders']) {
     await page.goto(path)
     await expect(page.locator('.login h1')).toHaveText('Selamat datang')
     await expect(page.locator('.portal')).toHaveCount(0)
@@ -193,27 +188,6 @@ test('D32 · tanpa sesi tidak ada halaman kerja yang terbuka', async ({ page }) 
     await expect(page).toHaveURL('/#aroma')
     await expect(page.locator('#aroma')).toBeInViewport()
   }
-})
-
-test('D32 · atur ulang mengembalikan data contoh di semua tab', async ({ context }) => {
-  const page = await context.newPage(),
-    other = await context.newPage()
-  await page.goto('/demo/0/product?edit=1')
-  await signIn(page, 'demo0@example.invalid')
-  await page.locator('input[name=name]').fill('MAJES UJI')
-  await byName(page, 'Simpan produk').click()
-  await other.goto('/demo/6/catalog')
-  await signIn(other, 'pelanggan@example.com')
-  await expect(other.locator('.catalog')).toContainText('MAJES UJI')
-  await page.goto('/demo/0/account')
-  await byName(page, 'Atur ulang data simulasi').click()
-  await byName(page, 'Batal').click()
-  await expect(other.locator('.catalog')).toContainText('MAJES UJI')
-  await byName(page, 'Atur ulang data simulasi').click()
-  await byName(page, 'Hapus dan atur ulang').click()
-  await expect(page).toHaveURL('/login')
-  await expect(other.locator('.catalog')).toBeVisible()
-  await expect(other.locator('.catalog')).not.toContainText('MAJES UJI')
 })
 
 test('D32 · keranjang pengunjung tetap terbaca di semua lebar layar', async ({ page }) => {
@@ -266,11 +240,11 @@ test('D32 · gulir halus hanya di web utama', async ({ page }) => {
   await page.goto('/login')
   expect(await taken()).toBe(false)
   await signIn(page, 'demo0@example.invalid')
-  await expect(page).toHaveURL('/demo/0/home')
+  await expect(page).toHaveURL('/app/home')
   expect(await taken()).toBe(false)
 })
 
-test('D32 · daftar sebagai mitra dari bawah web utama sampai akun aktif', async ({ context }) => {
+test('D32 · daftar sebagai mitra dari bawah web utama sampai akun aktif', async ({ context, browser }) => {
   test.setTimeout(90000)
   const calon = await context.newPage()
   await calon.goto('/')
@@ -280,12 +254,12 @@ test('D32 · daftar sebagai mitra dari bawah web utama sampai akun aktif', async
   await calon.getByLabel('Nomor WhatsApp').fill('081266667777')
   await calon.getByLabel('Email', { exact: true }).fill('mitra@example.test')
   await calon.getByLabel('Kota domisili').fill('Solo')
+  await calon.getByLabel('Saya bersedia dihubungi dan setuju dengan Kebijakan Privasi').check()
   await byName(calon, 'Kirim pendaftaran').click()
   await expect(calon.getByRole('heading', { name: 'Pendaftaran terkirim' })).toBeFocused()
 
-  const admin = await context.newPage()
-  await admin.goto('/demo/0/members?tab=5')
-  await signIn(admin, 'demo0@example.invalid')
+  const admin = await orangLain(browser)
+  await buka(admin, 0, 'members?tab=5')
   await admin.getByRole('button', { name: /Mitra Web/ }).click()
   await expect(admin.locator('main')).toContainText('Web utama')
   await expect(admin.locator('main')).toContainText('Solo')
@@ -300,13 +274,11 @@ test('D32 · daftar sebagai mitra dari bawah web utama sampai akun aktif', async
   await expect(admin.locator('main')).toContainText('Disetujui')
 
   await byName(calon, 'Selesai').click()
-  await calon.locator('header').getByRole('button', { name: 'Masuk', exact: true }).click()
-  await calon.getByText(/Kotak email simulasi/).click()
-  await calon.getByRole('button', { name: /Aktifkan akun.*mitra@example.test/ }).click()
-  await calon.getByLabel('Kata sandi baru', { exact: true }).fill(sandi)
-  await calon.getByLabel('Ulangi kata sandi baru', { exact: true }).fill(sandi)
-  await byName(calon, 'Simpan kata sandi').click()
-  await signIn(calon, 'mitra@example.test', sandi)
-  await expect(calon).toHaveURL(/\/demo\/\d+\/home$/)
+  let link: string | undefined
+  await expect.poll(async () => (link = (await surat('mitra@example.test'))?.action?.path)).toBeTruthy()
+  await calon.context().clearCookies()
+  await calon.goto(link!)
+  await buatSandi(calon, baru)
+  await expect(calon).toHaveURL('/app/home')
   await expect(calon.locator('h1')).toContainText('Mitra')
 })

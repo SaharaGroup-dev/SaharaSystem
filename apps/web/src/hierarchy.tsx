@@ -1,124 +1,11 @@
 import { useState } from 'react'
-import { log } from './audit'
-import {
-  appoint,
-  canMonitor,
-  ensure,
-  personas,
-  place,
-  recomputeLeader,
-  type Account,
-  type State,
-} from './domain'
+import { branchNames } from '@ara/core/catalog'
+import { canMonitor, personas, type Account } from '@ara/core/domain'
+import { choices, group, parent } from '@ara/core/placement'
 import { Face, Field, Form, Icon, useScreen, useFilter } from './ui'
-import { branches } from './fixtures'
 
-const parent = (x: Account) => x.assigned ?? x.inviter
-const available = (x: Account) => x.active && !x.archived
-const team = (s: State, x: Account) =>
-  s.accounts.filter(
-    (m) => !m.archived && parent(m) === x.id && m.branch === x.branch && [2, 3].includes(m.role),
-  )
-const group = (x: Account) => (x.role === 4 ? 'Independen' : x.branch || 'Belum ditempatkan')
-function choices(s: State, x: Account) {
-  const options: {
-    title: string
-    impact: string
-    run: (s: State, a: Account, m: Account, note: string) => void
-  }[] = []
-  const prev = s.accounts[parent(x) ?? 0]
-  const loss =
-    prev?.role === 2
-      ? prev.name + ' · ' + team(s, prev).length + ' → ' + (team(s, prev).length - 1) + '. '
-      : ''
-  if (x.archived || x.replacedBy) return options
-  if (x.role === 1)
-    options.push({
-      title: x.active ? 'Kelola sementara di pusat' : 'Kembalikan penugasan',
-      impact: x.active
-        ? 'Akses kepala cabang ditangguhkan. Stok dan rekening tetap pada pemiliknya.'
-        : 'Akses kepala cabang dipulihkan.',
-      run: (_s, _a, m) => {
-        m.active = !m.active
-        m.epoch++
-      },
-    })
-  if (!available(x) && x.role !== 1) return options
-  if (x.role === 3)
-    options.push({
-      title: 'Jadikan agen independen',
-      impact: loss + 'Pesanan baru dilayani pusat. Keranjang dikosongkan.',
-      run: (d, _a, m) => {
-        const old = parent(m)
-        ensure(!team(d, m).length, 'Alihkan anggota terlebih dahulu.')
-        m.role = 4
-        m.branch = ''
-        m.branchOwner = undefined
-        m.assigned = 0
-        m.placed = Date.now()
-        m.epoch++
-        m.cart = {}
-        for (const pack of d.packs) if (pack.to === m.id && pack.status === 'Baru') pack.status = 'Dibatalkan'
-        recomputeLeader(d, old)
-      },
-    })
-  for (const h of s.accounts.filter((y) => y.role === 1 && !y.replacedBy && !y.archived)) {
-    const leaders = s.accounts.filter((y) => y.role === 2 && available(y) && y.branch === h.branch)
-    if (h.active && x.role >= 3)
-      for (const leader of leaders.filter((y) => y.id !== parent(x))) {
-        const n = team(s, leader).length
-        options.push({
-          title: h.branch + ' · ' + leader.name,
-          impact: loss + leader.name + ' · ' + n + ' → ' + (n + 1) + '. Keranjang dikosongkan.',
-          run: (d, a, m) => place(d, a, m, h.branch, leader.id),
-        })
-      }
-    if (x.role === 2 && h.active && h.branch !== x.branch) {
-      const followers = team(s, x).filter((y) => y.role === 3)
-      options.push({
-        title: 'Pindahkan ke ' + h.branch,
-        impact:
-          followers.length +
-          ' agen ikut pindah. Leader binaan tetap di cabang asal. Keranjang pihak yang pindah dikosongkan.',
-        run: (d, a, m) =>
-          place(
-            d,
-            a,
-            m,
-            h.branch,
-            0,
-            followers.map((y) => y.id),
-          ),
-      })
-    }
-    if (h.branch !== x.branch || !(x.id === h.id || x.role === 2)) continue
-    for (const leader of leaders.filter((y) => y.bank && (x.role === 1 || x.id === y.id))) {
-      const next = leaders.find((y) => y.id !== leader.id && parent(y) !== leader.id)
-      options.push({
-        title: 'Angkat ' + leader.name + ' sebagai Kepala Cabang',
-        impact:
-          h.name +
-          ' dinonaktifkan. ' +
-          team(s, leader).length +
-          ' anggota dialihkan ke ' +
-          (next?.name ?? 'pemantauan pusat') +
-          '. Stok dan dokumen lama tetap di akun asal.',
-        run: (d, a, _m, note) => {
-          const old = d.accounts[h.id]!,
-            head = d.accounts[leader.id]!,
-            children = team(d, head)
-          old.active = false
-          appoint(d, a, old, head, note)
-          for (const child of children) child.assigned = child.role === 2 ? 0 : (next?.id ?? 0)
-          if (next) recomputeLeader(d, next.id)
-        },
-      })
-    }
-  }
-  return options
-}
 function Profile({ member }: { member: Account }) {
-  const { a, s, apply, go } = useScreen()
+  const { a, s, run, go } = useScreen()
   const [path, set] = useState([member.id]),
     [edit, toggle] = useState(false),
     [index, choose] = useState(0)
@@ -131,26 +18,13 @@ function Profile({ member }: { member: Account }) {
     return (
       <Form
         submit="Simpan perubahan"
-        on={(data) => {
-          apply((d, actor) => {
-            const m = d.accounts[x.id]!
-            ensure(
-              actor.role === 0 &&
-                canMonitor(actor, m) &&
-                m.epoch === x.epoch &&
-                m.role === x.role &&
-                data.reason?.trim(),
-              'Periksa akses, alasan dan versi profil.',
-            )
-            const action = choices(d, m)[index]
-            ensure(
-              action && action.title === current.title && action.impact === current.impact,
-              'Penempatan berubah. Tinjau ulang.',
-            )
-            action.run(d, actor, m, data.reason!.trim())
-            log(d, actor, action.title, m.name, { to: 'member/' + m.id, reason: data.reason })
-          }, 'Penempatan diperbarui.')
-        }}
+        on={(d) =>
+          run(
+            'account.placement',
+            { id: x.id, epoch: x.epoch, role: x.role, title: current.title, impact: current.impact, reason: d.reason! },
+            'Penempatan diperbarui.',
+          )
+        }
       >
         <button type="button" className="link" onClick={() => toggle(false)}>
           Kembali ke profil
@@ -375,8 +249,8 @@ export function Hierarchy({ members, chart }: { members: Account[]; chart: boole
                   {rows.filter((x) => x.role >= 3).length} agen
                 </small>
               </div>
-              {!a.role && branches.includes(active) && (
-                <button className="link" onClick={() => go('branch/' + branches.indexOf(active))}>
+              {!a.role && branchNames(s).includes(active) && (
+                <button className="link" onClick={() => go('branch/' + branchNames(s).indexOf(active))}>
                   Info cabang
                 </button>
               )}

@@ -1,5 +1,5 @@
 import QRCode from 'qrcode'
-import { ensure } from './domain'
+import { ensure } from '@ara/core/domain'
 import { concat, utf, uint, pixelSignature, pixelCheck, type Seal } from './seal'
 import type { PaperData } from './paper'
 
@@ -71,7 +71,7 @@ export async function signedPng(seal: Seal, p: PaperData) {
   ctx.textAlign = 'center'
   ctx.font = '21px sans-serif'
   ctx.fillText('Scan via Verifier ARASS & Co (Petugas)', 400, y + 434)
-  ctx.fillText('Simulasi lokal · ' + p.note.replace('Simulasi lokal · ', ''), 400, y + 478)
+  ctx.fillText(p.note, 400, y + 478)
   const image = ctx.getImageData(0, 0, canvas.width, canvas.height)
   const packet = await pixelSignature(seal, pixels(image, seal.token))
   for (let i = 0; i < 560; i++) {

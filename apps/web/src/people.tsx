@@ -1,48 +1,82 @@
-import { setActive } from './accounts'
 import { Accounts, ImportMembers } from './accounts-page'
 import { dateText } from './controls'
-import { auditChange, log, searchTrail } from './audit'
+import { auditChange, searchTrail } from '@ara/core/audit'
 import { Packs } from './packs'
-import { setPayHours } from './orders'
 import { VerifyLink } from './verifier'
 import { QrisSettings } from './payments'
-import { ResetDemo } from './reset'
 import { BankForm } from './readiness'
 import { Entrance } from './entrance'
-import { changePassword, inviters } from './auth'
-import { useState, type ReactNode } from 'react'
+import { inviters } from '@ara/core/access'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Broadcast, Communication, PartnerChat } from './communication'
-import { awaiting, isBroadcast, isChat } from './messaging'
+import { awaiting, isBroadcast, isChat } from '@ara/core/messaging'
 import {
-  place,
-  requestRecovery,
-  recoverIdentity,
   monitored,
   currency,
   potential,
   canRead,
-  activate,
-  blocked,
   canMonitor,
-  normalizedPhone as normalize,
-  recomputeLeader,
   reminders,
   ensure,
-  issueLink,
   fmt,
-  notify,
-  markRead,
   personas,
   rupiah,
   type Account,
-} from './domain'
-import { branches } from './fixtures'
+} from '@ara/core/domain'
+import { branchNames } from '@ara/core/catalog'
+import { entered, ask, tell } from './server'
+import { GoogleButton } from './login'
+import { QuoteReview } from './quote-review'
 import { Directory, Branches } from './directory'
-import { messagesFor, permittedPage, tabs } from './navigation'
-import { Card, Face, Empty, Field, FilePreview, Form, Icon, Link, Row, Tabs, useScreen } from './ui'
+import { messagesFor, permittedPage, tabs } from '@ara/core/navigation'
+import { Card, Face, Empty, Field, FilePreview, Form, Icon, Link, Row, Tabs, useScreen, whatsapp } from './ui'
 
+/** Akun Google bisa belum punya kata sandi, jadi isian sandi lama hanya muncul bila memang ada. */
+function Password() {
+  const { a, say } = useScreen()
+  const [now, set] = useState<{ sandi: boolean; google: boolean }>()
+  useEffect(() => {
+    let live = true
+    ask<{ sandi: boolean; google: boolean }>('auth/keamanan')
+      .then((x) => live && set(x))
+      .catch((e: Error) => live && say(e.message, true))
+    return () => {
+      live = false
+    }
+    // Cukup sekali saat halaman dibuka.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a.id])
+  if (!now) return <p role="status">Memuat…</p>
+  return (
+    <>
+      <Form
+        submit={now.sandi ? 'Ubah kata sandi' : 'Buat kata sandi'}
+        on={async (d) => {
+          ensure(d.pass === d.repeat, 'Kedua kata sandi baru harus sama.')
+          await tell('auth/ganti', { lama: d.current ?? '', sandi: d.pass })
+          await entered()
+          set({ ...now, sandi: true })
+          say('Kata sandi diubah. Perangkat lain sudah keluar.')
+        }}
+      >
+        {now.sandi && (
+          <Field type="password" label="Kata sandi sekarang" name="current" autoComplete="current-password" />
+        )}
+        <Field
+          type="password"
+          label="Kata sandi baru"
+          name="pass"
+          autoComplete="new-password"
+          hint="Minimal 15 karakter. Kalimat pendek lebih mudah diingat."
+        />
+        <Field type="password" label="Ulangi kata sandi baru" name="repeat" autoComplete="new-password" />
+      </Form>
+      {a.role === 6 && (now.google ? <Row name="Google" side="Terhubung" /> : <GoogleButton bind label="Hubungkan Google" />)}
+    </>
+  )
+}
 function Profile() {
-  const { s, a, p, apply, go, show } = useScreen()
+  const { s, a, p, run, go, show, leave } = useScreen()
   if (p === 'account')
     return (
       <>
@@ -59,14 +93,14 @@ function Profile() {
               <h3>Perusahaan</h3>
               {permittedPage(a, 'settings') && <Row name="Pengaturan perusahaan" to="settings" />}
               {permittedPage(a, 'access') && <Row name="Akses dan rekening" to="access" />}
+              <Row name="Kutipan renungan" on={() => show('Kutipan renungan', <QuoteReview />)} />
               {permittedPage(a, 'recovery') && <Row name="Pemulihan akses" to="recovery" />}
-              <ResetDemo />
             </>
           )}
           {[2, 3].includes(a.role) && <Row name="Ajukan perpindahan" to="move" />}
           <Row name="Notifikasi" to="alerts" />
         </Card>
-        <button className="btn" onClick={() => go('login')}>
+        <button className="btn" onClick={() => void leave()}>
           Keluar
         </button>
       </>
@@ -108,35 +142,7 @@ function Profile() {
     return (
       <Card title="Keamanan akun">
         <p>Masuk dengan {[a.username, a.email, a.phone].filter(Boolean).join(', ')}.</p>
-        <Form
-          submit="Ubah kata sandi"
-          on={async (d) => {
-            ensure(d.pass === d.repeat, 'Kedua kata sandi baru harus sama.')
-            await changePassword(s, a, d.current!, d.pass!, (change) =>
-              apply(change, 'Kata sandi diubah. Tautan lama dicabut.'),
-            )
-          }}
-        >
-          <Field
-            type="password"
-            label="Kata sandi sekarang"
-            name="current"
-            autoComplete="current-password"
-          />
-          <Field
-            type="password"
-            label="Kata sandi baru"
-            name="pass"
-            autoComplete="new-password"
-            hint="Minimal 15 karakter. Kalimat pendek lebih mudah diingat."
-          />
-          <Field
-            type="password"
-            label="Ulangi kata sandi baru"
-            name="repeat"
-            autoComplete="new-password"
-          />
-        </Form>
+        <Password />
         <button
           className="btn"
           onClick={() =>
@@ -144,14 +150,10 @@ function Profile() {
               'Kehilangan akses email',
               <Form
                 submit="Ajukan verifikasi"
-                on={(d) => {
-                  apply((draft, x) => {
-                    requestRecovery(draft, x, d.email!, d.note!)
-                  })
-                }}
+                on={(d) => run('profile.recovery', { email: d.email!, note: d.note! }, 'Permintaan dikirim ke Admin Pusat.')}
               >
-                <Field name="email" type="email" label="Email simulasi baru" />
-                <Field name="note" label="Keterangan identitas fiktif" />
+                <Field name="email" type="email" label="Email baru" />
+                <Field name="note" label="Keterangan untuk pemeriksaan" />
               </Form>,
             )
           }
@@ -164,20 +166,7 @@ function Profile() {
     return (
       <Card title="Hubungi kami">
         <p>{s.contact}</p>
-        <Form
-          submit="Pratinjau WhatsApp"
-          on={(d) =>
-            show(
-              'WhatsApp · Simulasi',
-              <>
-                <p>{d.message}</p>
-                <small>Pesan tidak dikirim.</small>
-              </>,
-            )
-          }
-        >
-          <Field name="message" label="Pesan" type="textarea" />
-        </Form>
+        <Ask contact={s.contact} />
       </Card>
     )
   if (p === 'settings')
@@ -185,21 +174,21 @@ function Profile() {
       <Card title="Perusahaan">
         <Form
           submit="Simpan"
-          on={(d) => {
-            apply((draft) => {
-              draft.regional = d.tariff === 'Tarif wilayah'
-              if (d.zone) {
-                ensure(d.zone.trim().length > 2 && d.zoneRate, 'Isi wilayah dan nominal ongkir.')
-                draft.zoneRates = { ...draft.zoneRates, [d.zone]: rupiah(d.zoneRate) }
-              }
-              setPayHours(draft, draft.accounts[a.id]!, Number(d.payHours))
-              draft.rate = rupiah(d.rate)
-              draft.needsQuote = d.tariff === 'Konfirmasi manual'
-              draft.contact = d.contact!
-              draft.company = d.name!
-              draft.evidenceRequired = d.evidence === 'Wajib'
+          on={(d) =>
+            run('settings.save', {
+              name: d.name!,
+              contact: d.contact!,
+              evidence: d.evidence === 'Wajib',
+              tariff: d.tariff as 'Tarif tetap',
+              rate: rupiah(d.rate),
+              payHours: Number(d.payHours),
+              zone: d.zone,
+              zoneRate: d.zoneRate ? rupiah(d.zoneRate) : undefined,
+              holidays: d.holidays
+                ? d.holidays.split(/[\s,]+/).filter(Boolean).map((x) => x.split('/').reverse().join('-'))
+                : [],
             })
-          }}
+          }
         >
           <Field name="name" value={s.company} label="Nama perusahaan" />
           <Field name="contact" value={s.contact} label="Kontak bantuan" />
@@ -215,7 +204,7 @@ function Profile() {
             value={s.needsQuote ? 'Konfirmasi manual' : s.regional ? 'Tarif wilayah' : 'Tarif tetap'}
             options={['Tarif tetap', 'Tarif wilayah', 'Konfirmasi manual']}
           />
-          <Field type="money" name="rate" value={s.rate} label="Tarif kirim simulasi" />
+          <Field type="money" name="rate" value={s.rate} label="Tarif kirim" />
           <Field
             type="number"
             name="payHours"
@@ -231,6 +220,14 @@ function Profile() {
             optional
           />
           <Field name="zoneRate" label="Ongkir wilayah" type="money" min={0} optional />
+          <Field
+            name="holidays"
+            label="Hari besar untuk renungan"
+            type="textarea"
+            value={s.holidays?.map((x) => x.split('-').reverse().join('/')).join(', ')}
+            placeholder="10/03/2027, 17/05/2027"
+            optional
+          />
         </Form>
         {Object.entries(s.zoneRates ?? {}).map(([name, value]) => (
           <Row
@@ -242,11 +239,7 @@ function Profile() {
                 'Hapus tarif wilayah',
                 <button
                   className="btn"
-                  onClick={() =>
-                    apply((draft) => {
-                      delete draft.zoneRates?.[name]
-                    })
-                  }
+                  onClick={() => void run('settings.zone.remove', { zone: name })}
                 >
                   Hapus tarif {name}
                 </button>,
@@ -267,23 +260,14 @@ function Profile() {
     <Card title={a.name}>
       <Form
         submit="Simpan"
-        on={(d) => {
-          apply((draft, x) => {
-            ensure(
-              !draft.accounts.some((v) => v.id !== x.id && normalize(v.phone) === normalize(d.phone!)),
-              'Nomor sudah digunakan.',
-            )
-            x.phone = d.phone!
-            x.nickname = d.nickname ?? ''
-            if (d.name) x.name = d.name
-            x.address = d.address!
-          })
-        }}
+        on={(d) =>
+          run('profile.save', { name: d.name, nickname: d.nickname, phone: d.phone!, address: d.address! })
+        }
       >
         {/* Akun pusat dipakai bersama, jadi tidak memakai nama orang. */}
         {!!a.role && <Field name="name" label="Nama lengkap" value={a.name} />}
         {!!a.role && <Field name="nickname" label="Nama panggilan" value={a.nickname} optional />}
-        <Field name="phone" label="Nomor HP simulasi" value={a.phone} />
+        <Field name="phone" label="Nomor HP" value={a.phone} />
         <Field name="address" label="Alamat" type="textarea" value={a.address} />
       </Form>
     </Card>
@@ -348,7 +332,7 @@ function ApplicationQueue() {
 }
 
 function Applications() {
-  const { p, a, s, id, apply, show } = useScreen()
+  const { p, a, s, id, run, show } = useScreen()
   if (['newInvite', 'move', 'aff'].includes(p)) {
     const invite = p === 'newInvite',
       kind = invite ? 'Pengajuan mitra' : p === 'move' ? 'Perpindahan' : 'Afiliasi'
@@ -364,46 +348,27 @@ function Applications() {
         )}
         <Form
           submit="Kirim pengajuan"
-          on={(d) => {
-            apply(
-              (draft, x) => {
-                const phone = normalize(d.phone ?? x.phone)
-                if (invite)
-                  ensure(
-                    !blocked(x, 'invite') &&
-                      /^62\d{8,13}$/.test(phone) &&
-                      !draft.accounts.some((y) => normalize(y.phone) === phone) &&
-                      !draft.requests.some((y) => y.status === 'Menunggu' && normalize(y.phone) === phone),
-                    'Nomor tidak valid atau sudah terdaftar.',
-                  )
-                else
-                  ensure(
-                    !draft.requests.some((y) => y.by === x.id && y.kind === kind && y.status === 'Menunggu'),
-                    'Permintaan masih diproses.',
-                  )
-                const id = ++draft.seq
-                draft.requests.unshift({
-                  id,
-                  name: d.name ?? x.name,
-                  phone,
-                  email: d.email ?? '',
-                  by: x.id,
-                  kind,
-                  note: d.branch ?? d.note ?? '',
-                  status: 'Menunggu',
-                  leader: Number(d.leader ?? 2),
-                })
-                notify(draft, [0], kind, d.name ?? x.name, 'application/' + id)
+          on={(d) =>
+            run(
+              'request.create',
+              {
+                kind,
+                name: d.name,
+                phone: d.phone,
+                email: d.email,
+                branch: d.branch,
+                note: d.note,
+                leader: d.leader ? Number(d.leader) : undefined,
               },
-              a.role ? 'Pengajuan diterima.' : 'Pengajuan terkirim dan menunggu tinjauan.',
+              a.role ? 'Pengajuan terkirim dan menunggu tinjauan.' : 'Pengajuan diterima.',
               a.role ? (invite ? 'invite' : 'account') : 'members?tab=5',
             )
-          }}
+          }
         >
           {invite ? (
             <>
               <Field name="name" label="Nama lengkap" />
-              <Field name="phone" label="WhatsApp simulasi" />
+              <Field name="phone" label="Nomor WhatsApp" />
               <Field type="email" name="email" label="Email untuk aktivasi" optional />
               {a.role <= 1 && (
                 <Field
@@ -420,7 +385,7 @@ function Applications() {
               <Field name="note" label="Catatan" optional />
             </>
           ) : (
-            <Field name="branch" label="Cabang tujuan" options={branches.filter((x) => x !== a.branch)} />
+            <Field name="branch" label="Cabang tujuan" options={branchNames(s).filter((x) => x !== a.branch)} />
           )}
         </Form>
       </Card>
@@ -456,43 +421,22 @@ function Applications() {
           <>
             <Form
               submit="Setujui pengajuan"
-              on={(d) => {
-                apply((draft, admin) => {
-                  const r = draft.requests.find((x) => x.id === id)!
-                  ensure(r.status === 'Menunggu', 'Sudah ditinjau.')
-                  const email = d.email?.toLowerCase(),
-                    source = draft.accounts[r.by]!
-                  if (r.kind === 'Pengajuan mitra' || r.kind === 'Pemulihan') {
-                    ensure(
-                      email &&
-                        /\.(invalid|test)$/.test(email) &&
-                        !draft.accounts.some((x) => x.email.toLowerCase() === email),
-                      'Gunakan email simulasi unik .test atau .invalid.',
-                    )
-                    if (r.kind === 'Pengajuan mitra') {
-                      if (r.web && d.affiliation === 'Terafiliasi') {
-                        ensure(d.leader, 'Pilih pengundang untuk mitra terafiliasi.')
-                        r.leader = Number(d.leader)
-                      }
-                      activate(draft, draft.accounts[0]!, r, email, d.affiliation === 'Independen', d.file)
-                    } else {
-                      recoverIdentity(draft, draft.accounts[0]!, r, email)
-                    }
-                  } else {
-                    place(
-                      draft,
-                      draft.accounts[0]!,
-                      source,
-                      r.note,
-                      Number(d.leader),
-                      draft.accounts.filter((c) => d['follow' + c.id]).map((c) => c.id),
-                    )
-                  }
-                  r.status = 'Disetujui'
-                  log(draft, admin, 'Setujui ' + r.kind.toLowerCase(), r.name)
-                  if (r.kind !== 'Pengajuan mitra') notify(draft, [r.by], r.kind, r.status, 'account')
-                }, 'Persetujuan dicatat. Akses lanjutan melalui simulasi.')
-              }}
+              on={(d) =>
+                run(
+                  'request.approve',
+                  {
+                    id,
+                    email: d.email,
+                    affiliation: d.affiliation as 'Independen' | undefined,
+                    leader: d.leader ? Number(d.leader) : undefined,
+                    file: d.file,
+                    follow: s.accounts.filter((c) => d['follow' + c.id]).map((c) => c.id),
+                  },
+                  ['Pengajuan mitra', 'Pemulihan'].includes(req.kind)
+                    ? 'Disetujui. Tautan akses dikirim ke emailnya.'
+                    : 'Pengajuan disetujui.',
+                )
+              }
             >
               {req.kind === 'Pengajuan mitra' && (
                 <>
@@ -550,7 +494,7 @@ function Applications() {
               )}
               {['Pengajuan mitra', 'Pemulihan'].includes(req.kind) && (
                 <>
-                  <Field name="email" label="Email terverifikasi (simulasi)" type="email" value={req.email} />
+                  <Field name="email" label="Email" type="email" value={req.email} />
                   <label className="check">
                     <input required type="checkbox" />
                     Identitas dan alamat telah diperiksa
@@ -565,14 +509,7 @@ function Applications() {
                   'Tolak pengajuan',
                   <Form
                     submit="Tolak"
-                    on={(d) => {
-                      apply((draft) => {
-                        const r = draft.requests.find((x) => x.id === id)!
-                        r.status = 'Ditolak'
-                        r.note = d.note!
-                        if (r.kind !== 'Pengajuan mitra') notify(draft, [r.by], r.kind, r.status, 'account')
-                      })
-                    }}
+                    on={(d) => run('request.reject', { id, note: d.note! }, 'Pengajuan ditolak.')}
                   >
                     <Field label="Alasan" name="note" />
                   </Form>,
@@ -614,7 +551,7 @@ function Applications() {
   )
 }
 function Team() {
-  const { s, a, p, id, tab, show, apply } = useScreen()
+  const { s, a, p, id, tab, show, run } = useScreen()
   const allowed = (x: Account) => canMonitor(a, x)
   const team = s.accounts.filter((x) => allowed(x) && x.id !== a.id && x.role > 0 && x.role <= 4)
   const target = s.accounts[id]
@@ -687,28 +624,7 @@ function Team() {
             Date.now() - (last || target.placed || target.joined || Date.now()) >= 2592000000 && (
               <button
                 className="btn"
-                onClick={() =>
-                  apply((draft, actor) => {
-                    const member = draft.accounts[id]!
-                    ensure(canMonitor(actor, member), 'Akses anggota berubah.')
-                    ensure(
-                      !draft.messages.some(
-                        (m) =>
-                          m.title === 'Pengingat dari ' + actor.name &&
-                          m.to.includes(id) &&
-                          Date.now() - m.time < 86400000,
-                      ),
-                      'Pengingat sudah dikirim hari ini.',
-                    )
-                    notify(
-                      draft,
-                      [id],
-                      'Pengingat dari ' + actor.name,
-                      'Periksa persediaan sebelum memesan kembali.',
-                      'catalog',
-                    )
-                  }, 'Pengingat simulasi dicatat.')
-                }
+                onClick={() => void run('account.remind', { id }, 'Pengingat terkirim.')}
               >
                 Kirim pengingat
               </button>
@@ -746,7 +662,7 @@ function Team() {
                   {target.joined && <Row name="Bergabung" side={fmt(target.joined)} />}
                   {target.placed && <Row name="Penempatan terakhir" side={fmt(target.placed)} />}
                   {target.branch && (
-                    <Link to={'branch/' + branches.indexOf(target.branch)}>Cabang {target.branch}</Link>
+                    <Link to={'branch/' + branchNames(s).indexOf(target.branch)}>Cabang {target.branch}</Link>
                   )}
                   {[2, 3].includes(target.role) && target.active && (
                     <button
@@ -756,37 +672,7 @@ function Team() {
                           'Tentukan pemantau',
                           <Form
                             submit="Simpan penempatan"
-                            on={(d) => {
-                              apply((draft, admin) => {
-                                const member = draft.accounts[id]!,
-                                  mentor = draft.accounts[Number(d.leader)]!,
-                                  previous = member.assigned ?? member.inviter
-                                ensure(
-                                  !admin.role &&
-                                    mentor.id !== member.id &&
-                                    mentor.active &&
-                                    !mentor.archived &&
-                                    (!mentor.role || (mentor.role === 2 && mentor.branch === member.branch)),
-                                  'Periksa pemantau.',
-                                )
-                                for (
-                                  let m: Account | undefined = mentor;
-                                  m && m.role;
-                                  m = draft.accounts[m.assigned ?? m.inviter ?? 0]
-                                )
-                                  ensure(m.id !== id, 'Hubungan berulang tidak diperbolehkan.')
-                                member.assigned = mentor.id
-                                member.placed = Date.now()
-                                member.epoch++
-                                recomputeLeader(draft, previous)
-                                recomputeLeader(draft, mentor.id)
-                                log(draft, admin, 'Tentukan pemantau', member.name, {
-                                  to: 'member/' + member.id,
-                                  after: mentor.name,
-                                  reason: d.note,
-                                })
-                              })
-                            }}
+                            on={(d) => run('account.monitor', { id, leader: Number(d.leader), note: d.note! })}
                           >
                             <Field
                               label="Penanggung jawab"
@@ -822,27 +708,11 @@ function Team() {
                             action,
                             <Form
                               submit={action}
-                              on={(d) => {
-                                apply((draft, admin) => {
-                                  if (action === 'Aktifkan' || action === 'Tangguhkan')
-                                    return setActive(draft, admin, id, action === 'Aktifkan', d.note!)
-                                  const x = draft.accounts[id]!
-                                  ensure(!x.replacedBy, 'Penugasan sudah berakhir.')
-                                  if (action === 'Arsipkan') {
-                                    x.archived = true
-                                    x.active = false
-                                  } else {
-                                    x.archived = false
-                                    x.active = true
-                                  }
-                                  recomputeLeader(draft, x.assigned ?? x.inviter)
-                                  x.epoch++
-                                  log(draft, admin, action + ' akun', x.name, {
-                                    to: 'member/' + x.id,
-                                    reason: d.note,
-                                  })
-                                })
-                              }}
+                              on={(d) =>
+                                action === 'Aktifkan' || action === 'Tangguhkan'
+                                  ? run('account.active', { ids: [id], active: action === 'Aktifkan', note: d.note! })
+                                  : run('account.archive', { id, archived: action === 'Arsipkan', note: d.note! })
+                              }
                             >
                               <Field name="note" label="Alasan" />
                             </Form>,
@@ -914,7 +784,7 @@ export function Notifications({ popup = false }: { popup?: boolean }) {
   return <Messages alerts popup={popup} />
 }
 function Messages({ alerts = false, popup = false }: { alerts?: boolean; popup?: boolean }) {
-  const { p: current, id, s, a, tab, go, apply, show } = useScreen()
+  const { p: current, id, s, a, tab, go, run, show } = useScreen()
   const p = alerts ? 'alerts' : current
   const authorized = messagesFor(s, a)
   const m = authorized.find((x) => x.id === id)
@@ -926,15 +796,7 @@ function Messages({ alerts = false, popup = false }: { alerts?: boolean; popup?:
         <FilePreview src={m.file} />
         <button
           className="primary"
-          onClick={() =>
-            apply(
-              (_, x) => {
-                markRead(x, id)
-              },
-              'Pesan dibaca.',
-              m.route,
-            )
-          }
+          onClick={() => void run('message.read', { id }, 'Pesan dibaca.', m.route)}
         >
           Buka tujuan
         </button>
@@ -962,7 +824,7 @@ function Messages({ alerts = false, popup = false }: { alerts?: boolean; popup?:
                 {!a.read.includes(x.id) && (
                   <button
                     className="btn"
-                    onClick={() => apply((_, actor) => markRead(actor, x.id), 'Pesan dibaca.')}
+                    onClick={() => void run('message.read', { id: x.id }, 'Pesan dibaca.')}
                   >
                     Mengerti
                   </button>
@@ -979,7 +841,7 @@ function Messages({ alerts = false, popup = false }: { alerts?: boolean; popup?:
                 'Hubungi Customer Service',
                 <>
                   <p>{s.contact}</p>
-                  <small>Pratinjau simulasi. Tidak ada pesan yang dikirim.</small>
+                  <Ask contact={s.contact} />
                 </>,
               )
             }
@@ -1002,13 +864,7 @@ function Messages({ alerts = false, popup = false }: { alerts?: boolean; popup?:
       })
   const messages = authorized.filter((x) => !unread || !a.read.includes(x.id))
   const openMessage = (messageId: number) =>
-    apply(
-      (_, actor) => {
-        markRead(actor, messageId)
-      },
-      'Pesan dibaca.',
-      chatPath(messageId) ?? 'message/' + messageId,
-    )
+    void run('message.read', { id: messageId }, '', chatPath(messageId) ?? 'message/' + messageId)
   function chatPath(messageId: number) {
     const x = authorized.find((v) => v.id === messageId)
     return x && isChat(s, x) ? (a.role ? 'mail' : 'communication?to=' + x.sender) : undefined
@@ -1102,9 +958,76 @@ export function People() {
   if (p === 'importMembers') return <ImportMembers />
   return <Profile />
 }
+/** Tulis pesan, lalu lanjutkan di WhatsApp bila kontak perusahaan memuat nomor. */
+function Ask({ contact }: { contact: string }) {
+  const [text, write] = useState('')
+  const phone = contact.match(/(?:\+?62|0)8[\d\s-]{7,14}/)?.[0]
+  if (!phone) return null
+  return (
+    <>
+      <label>
+        Pesan
+        <textarea value={text} onChange={(e) => write(e.target.value)} />
+      </label>
+      <a className="btn" target="_blank" rel="noopener" href={whatsapp(phone, text)}>
+        Buka WhatsApp
+      </a>
+    </>
+  )
+}
+/** Tautan sekali pakai untuk pemilik akun. Dikirim ke emailnya, dan bisa diteruskan lewat WhatsApp. */
+function Access({ target }: { target: Account }) {
+  const { say } = useScreen()
+  const [link, set] = useState(''),
+    [busy, wait] = useState(false)
+  const text =
+    'Assalamualaikum, Kak ' + target.name + '. Akun ARASS & Co sudah siap' +
+    (target.username ? ' dengan username ' + target.username : '') +
+    '. Buat kata sandi lewat tautan sekali pakai ini: ' + link
+  if (!link)
+    return (
+      <>
+        <p>Tautan sebelumnya tidak berlaku lagi. Tautan baru juga dikirim ke {target.email}.</p>
+        <button
+          className="primary"
+          disabled={busy}
+          onClick={async () => {
+            wait(true)
+            try {
+              const { tautan } = await tell<{ tautan: string }>('auth/salin-tautan', { id: target.id })
+              set(location.origin + tautan)
+            } catch (e) {
+              say((e as Error).message, true)
+            }
+            wait(false)
+          }}
+        >
+          Buat tautan
+        </button>
+      </>
+    )
+  return (
+    <>
+      <p style={{ overflowWrap: 'anywhere' }}>{text}</p>
+      <a className="primary" target="_blank" rel="noopener" href={whatsapp(target.phone, text)}>
+        Kirim lewat WhatsApp
+      </a>
+      <button
+        className="btn"
+        onClick={() =>
+          navigator.clipboard.writeText(text).then(
+            () => say('Pesan disalin.'),
+            () => say('Salin pesan secara manual.', true),
+          )
+        }
+      >
+        Salin pesan
+      </button>
+    </>
+  )
+}
 function AccountActions({ target }: { target: Account }) {
-  const { apply, show, say } = useScreen()
-  const name = target.name
+  const { run, show } = useScreen()
   const label = target.link ? 'Terbitkan ulang akses' : 'Kirim Akses Akun'
   return (
     <>
@@ -1115,45 +1038,7 @@ function AccountActions({ target }: { target: Account }) {
       <div className="inline">
         <button
           className="btn"
-          onClick={() =>
-            show(
-              label,
-              <>
-                <p>
-                  Assalamualaikum, Kak {name}. Akun ARASS & Co sudah dibuat dengan username {target.username}. Buat
-                  kata sandi lewat tautan sekali pakai di email Anda. Tautan berlaku 30 menit.
-                </p>
-                <button
-                  className="btn"
-                  onClick={() =>
-                    navigator.clipboard
-                      ? navigator.clipboard
-                          .writeText(
-                            'Aktivasi simulasi untuk ' + name + '. Buka kotak simulasi melalui portal lokal.',
-                          )
-                          .then(
-                            () => say('Pesan aktivasi disalin.'),
-                            () => say('Salin pesan secara manual.'),
-                          )
-                      : say('Silakan salin teks di atas.')
-                  }
-                >
-                  Salin Pesan Aktivasi
-                </button>
-                <button
-                  className="primary"
-                  onClick={() =>
-                    apply((draft, admin) => {
-                      issueLink(draft, draft.accounts[target.id]!, 'Aktivasi')
-                      log(draft, admin, 'Kirim tautan aktivasi', name)
-                    }, 'Pesan disiapkan di kotak simulasi. WhatsApp tidak dikirim.')
-                  }
-                >
-                  Kirim via WhatsApp · Simulasi
-                </button>
-              </>,
-            )
-          }
+          onClick={() => show(label, <Access target={target} />)}
         >
           {label}
         </button>
@@ -1164,36 +1049,15 @@ function AccountActions({ target }: { target: Account }) {
               'Pembatasan akun',
               <Form
                 submit="Catat keputusan"
-                on={(d) => {
-                  apply((draft, admin) => {
-                    const x = draft.accounts[target.id]!
-                    ensure(
-                      admin.role === 0 && d.from! <= d.until! && d.reason,
-                      'Periksa masa berlaku dan alasan.',
-                    )
-                    const rights = ['login', 'orders', 'pos', 'invite', 'promo', 'team'].filter((k) => d[k])
-                    ;(x.restrictions ??= []).push({
-                      id: ++draft.seq,
-                      reason: d.reason,
-                      from: d.from!,
-                      until: d.until!,
-                      rights,
-                    })
-                    if (rights.length) x.epoch++
-                    notify(
-                      draft,
-                      [x.id],
-                      rights.length ? 'Pembatasan akun' : 'Peringatan',
-                      d.reason + ' · ' + dateText(d.from!) + ' – ' + dateText(d.until!),
-                      'account',
-                    )
-                    log(draft, admin, rights.length ? 'Batasi akun' : 'Peringatkan akun', name, {
-                      to: 'member/' + x.id,
-                      after: rights.join(', '),
-                      reason: d.reason,
-                    })
+                on={(d) =>
+                  run('account.restrict', {
+                    id: target.id,
+                    reason: d.reason!,
+                    from: d.from!,
+                    until: d.until!,
+                    rights: (['login', 'orders', 'pos', 'invite', 'promo', 'team'] as const).filter((k) => d[k]),
                   })
-                }}
+                }
               >
                 <Field name="reason" label="Alasan" />
                 <Field type="date" label="Mulai" name="from" />
@@ -1229,9 +1093,7 @@ function AccountActions({ target }: { target: Account }) {
             r.revoked
               ? undefined
               : () =>
-                  apply((d) => {
-                    d.accounts[target.id]!.restrictions!.find((x) => x.id === r.id)!.revoked = Date.now()
-                  })
+                  void run('account.unrestrict', { id: target.id, restriction: r.id }, 'Pembatasan dicabut.')
           }
         />
       ))}

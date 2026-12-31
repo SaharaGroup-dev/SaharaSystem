@@ -1,7 +1,7 @@
 import { openCart, placeOrder, submitOrder, toPromo, toReview } from './belanja'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
-import { test, expect, type Page } from './sesi'
+import { test, expect, type Page, buka, as, daftar, jam, mulaiPada, sandi, surat } from './sesi'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first()
 async function adminBack(page: Page) {
   const back = button(page, 'Kembali')
@@ -16,31 +16,27 @@ async function changeTheme(page: Page) {
     await page.keyboard.press('Escape')
   } else await button(page, 'Ganti tema').click()
 }
-// D29: di HP, Tema dan Ganti peran berada di menu profil untuk semua peran.
-async function openRoles(page: Page) {
-  const profile = button(page, 'Menu profil')
-  if (await profile.isVisible()) await profile.click()
-  await button(page, 'Ganti peran').click()
-}
+const people = ['Admin Pusat', 'Kepala Cabang', 'Leader', 'Agen Terafiliasi', 'Agen Independen', 'Supplier', 'Pelanggan']
+/** Masuk sebagai akun contoh lain, mulai dari halaman pertamanya. */
 async function choose(page: Page, name: string) {
-  await openRoles(page)
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: new RegExp(name) })
-    .click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const who = people.indexOf(name)
+  if (who < 0) {
+    await as(page, who)
+    await page.goto('/login')
+  } else await buka(page, who, who === 6 ? 'catalog' : 'home')
+  await expect(page.locator('h1')).toBeVisible()
 }
-const sandi = 'pasar pagi kota solo'
-/** D29: buka tautan dari kotak email simulasi, buat sandi, lalu masuk dengan sandi itu. */
+const baru = 'pasar pagi kota solo'
+/** Buka tautan dari surat, lalu buat sandi. Setelah itu akun langsung masuk. */
 async function openMail(page: Page, email: string) {
-  await page.getByText(/^Kotak email simulasi/).click()
-  await page.getByRole('button', { name: new RegExp(email) }).click()
-  await page.getByLabel('Kata sandi baru', { exact: true }).fill(sandi)
-  await page.getByLabel('Ulangi kata sandi baru', { exact: true }).fill(sandi)
+  let path: string | undefined
+  await expect.poll(async () => (path = (await surat(email))?.action?.path)).toBeTruthy()
+  await as(page, -1)
+  await page.goto(path!)
+  await page.getByLabel('Kata sandi baru', { exact: true }).fill(baru)
+  await page.getByLabel('Ulangi kata sandi baru', { exact: true }).fill(baru)
   await button(page, 'Simpan kata sandi').click()
-  await expect(page.locator('h1')).toHaveText('Selamat datang')
-  await page.getByLabel('Kata sandi', { exact: true }).fill(sandi)
-  await button(page, 'Masuk').click()
+  await expect(page).toHaveURL(/\/app\//)
 }
 const incidents = new WeakMap<Page, string[]>()
 test.afterEach(({ page }) => {
@@ -52,13 +48,13 @@ test.beforeEach(async ({ page }) => {
     const url = new URL(r.url())
     if (
       /^https?:/.test(url.protocol) &&
-      (url.origin !== new URL(test.info().project.use.baseURL!).origin || url.pathname.startsWith('/api'))
+      url.origin !== new URL(test.info().project.use.baseURL!).origin
     )
       blocked.push(url.origin + url.pathname)
   })
   page.on('pageerror', (err) => blocked.push(err.name))
   incidents.set(page, blocked)
-  await page.goto('/demo/0/home')
+  await buka(page, 0, 'home')
   await expect(page.getByRole('heading', { name: /Admin/ })).toBeVisible()
 })
 test('U31 U36 U41 U51 U54 U55 · akses semua peran dan isolasi navigasi', async ({ page }) => {
@@ -70,16 +66,16 @@ test('U31 U36 U41 U51 U54 U55 · akses semua peran dan isolasi navigasi', async 
   await expect(page.locator('.d20-grid').first()).toContainText('Pengajuan')
   await adminBack(page)
   const phone = test.info().project.name === 'hp'
-  const trigger = button(page, phone ? 'Menu profil' : 'Ganti peran')
-  if (phone) {
-    await trigger.tap()
-    await button(page, 'Ganti peran').tap()
-  } else {
+  const trigger = button(page, phone ? 'Menu profil' : 'Notifikasi'),
+    sheet = phone ? page.locator('#profile-short') : page.getByRole('dialog', { name: 'Notifikasi' })
+  if (phone) await trigger.tap()
+  else {
     await trigger.focus()
     await page.keyboard.press('Enter')
   }
-  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(sheet).toBeVisible()
   await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
   await expect(trigger).toBeFocused()
   for (const name of [
     'Kepala Cabang',
@@ -94,7 +90,7 @@ test('U31 U36 U41 U51 U54 U55 · akses semua peran dan isolasi navigasi', async 
     await expect(page.locator('h1')).toBeVisible()
     expect(await page.evaluate(() => document.body.scrollWidth <= innerWidth + 1)).toBeTruthy()
     if (name === 'Leader') {
-      await page.goto('/demo/2/voucher')
+      await buka(page, 2, 'voucher')
       await expect(page.getByText(/Akses ditolak. Pilih/)).toBeVisible()
       await page.goBack()
     }
@@ -115,8 +111,9 @@ test('U09 U53 · checkout kemudian verifikasi oleh penjual yang benar', async ({
   await button(page, 'Checkout').click()
   await button(page, 'Ambil sendiri').click()
   await placeOrder(page)
+  await page.waitForURL(/order\/\d+$/)
   await expect(page.getByText('Tinjau pesanan', { exact: true })).toBeVisible()
-  const order = (await page.locator('h2').first().innerText()).match(/#\d+/)![0]
+  const order = '#' + page.url().match(/\d+$/)![0]
   await choose(page, 'Kepala Cabang')
   await page
     .getByRole('button', { name: /Pesanan Masuk/ })
@@ -138,7 +135,7 @@ test('U09 U53 · checkout kemudian verifikasi oleh penjual yang benar', async ({
   await page.locator('input[type=file]').setInputFiles({
     name: 'tes.pdf',
     mimeType: 'application/pdf',
-    buffer: Buffer.from('%PDF-1.4 simulasi'),
+    buffer: Buffer.from('%PDF-1.4 uji'),
   })
   await page.getByRole('dialog').getByRole('button', { name: 'Kirim bukti' }).click()
   await expect(page.getByText('Verifikasi', { exact: true })).toBeVisible()
@@ -196,12 +193,7 @@ test('U03 U36 · pelanggan dan sesi privat', async ({ page }) => {
   await choose(page, 'Pelanggan')
   await expect(page.locator('.tray')).toContainText('Keranjang · 1')
   await choose(page, 'Halaman login')
-  await button(page, 'Daftar pelanggan').click()
-  await page.getByLabel('Nama lengkap').fill('Uji')
-  await page.getByLabel('Nomor HP').fill('081200101001')
-  await page.getByLabel('Email', { exact: true }).fill('baru@example.invalid')
-  await page.getByLabel('Kata sandi', { exact: true }).fill(sandi)
-  await button(page, 'Daftar').click()
+  await daftar(page, { name: 'Uji', phone: '081200101001', email: 'baru@example.invalid' }, baru)
   await expect(page.locator('.product').first()).toBeVisible()
   await expect(page.locator('.tray')).toHaveCount(0)
 })
@@ -212,7 +204,7 @@ test('U22 U24 · penawaran pasokan tampil di pusat', async ({ page }) => {
   await page.getByLabel('Catatan').fill('Pengujian PO')
   await button(page, 'Kirim penawaran').click()
   await choose(page, 'Admin Pusat')
-  await page.goto('/demo/0/all')
+  await buka(page, 0, 'all')
   await page.locator('.d20-all').getByText('Supplier', { exact: true }).click()
   await button(page, 'Penawaran Masuk').click()
   await page
@@ -225,16 +217,16 @@ test('U22 U24 · penawaran pasokan tampil di pusat', async ({ page }) => {
 })
 
 test('U38 U39 · dokumen PDF dan lembar kerja lokal', async ({ page }) => {
-  await page.goto('/demo/0/order/1108')
+  await buka(page, 0, 'order/1108')
   await expect(page.locator('main h1')).toBeVisible()
   await expect(button(page, 'Buat Struk')).toHaveCount(0)
   await expect(button(page, 'Buat Invoice')).toHaveCount(0)
-  await page.goto('/demo/0/order/1102')
+  await buka(page, 0, 'order/1102')
   await button(page, 'Buat Invoice').click()
   const pdf = page.waitForEvent('download', { timeout: 15000 })
   await button(page, 'Unduh Invoice').click()
   expect((await pdf).suggestedFilename()).toBe('Invoice-1102-v1.pdf')
-  await page.goto('/demo/0/finance')
+  await buka(page, 0, 'finance')
   await page.getByText('Rincian dan ekspor', { exact: true }).click()
   const spreadsheet = page.waitForEvent('download', { timeout: 15000 })
   await button(page, 'Ekspor Excel').click()
@@ -273,20 +265,21 @@ test('U07 U32 U35 · cabang terpilih, akses lama dan pengelolaan pusat', async (
     .first()
     .click()
   await button(page, 'Alih pengelolaan').click()
-  await page.getByLabel('Alasan').fill('Peralihan demonstrasi')
+  await page.getByLabel('Alasan').fill('Peralihan sementara')
   await button(page, 'Kelola sementara').click()
   await expect(page.getByText('Dalam pengelolaan pusat')).toBeVisible()
   await adminBack(page)
   await expect(page.getByText('2 cabang teratas')).toBeVisible()
-  await openRoles(page)
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /Kepala Cabang/ })
-    .click()
-  await expect(page.getByRole('status')).toContainText('Akun tidak aktif')
+  // Sesi Kepala Cabang langsung berakhir, dan masuk lagi ditolak.
+  await buka(page, 1, 'home')
+  await expect(page.locator('h1')).toHaveText('Selamat datang')
+  await page.getByLabel('Email, username, atau nomor HP').fill('demo1@example.invalid')
+  await page.getByLabel('Kata sandi', { exact: true }).fill(sandi)
+  await button(page, 'Masuk').click()
+  await expect(page.getByRole('alert')).toContainText('tidak aktif')
 })
 test('U18 U40 U50 · opname dan WhatsApp memakai satu transaksi', async ({ page }) => {
-  await page.goto('/demo/0/count')
+  await buka(page, 0, 'count')
   await page.getByLabel('Jumlah fisik MATARA').fill('43')
   await button(page, 'Tinjau hasil hitung').click()
   await button(page, 'Catat di POS').click()
@@ -314,16 +307,16 @@ test('U18 U40 U50 · opname dan WhatsApp memakai satu transaksi', async ({ page 
     await page.context().setOffline(false)
   }
   await page.reload()
-  await page.goto('/demo/0/inventory?tab=0')
+  await buka(page, 0, 'inventory?tab=0')
   await expect(page.getByRole('button', { name: /MATARA/ })).toContainText('Fisik 43')
 })
 test('U26 · satu siaran bagi anggota yang terpilih dua kali', async ({ page }) => {
-  await page.goto('/demo/0/communication')
+  await buka(page, 0, 'communication')
   await button(page, 'Siaran baru').click()
   await page.getByLabel('Semua mitra').check()
   await page.getByLabel('Agen Independen').check()
   await page.getByLabel('Judul').fill('Pertemuan mitra')
-  await page.getByLabel('Isi', { exact: true }).fill('Sesi simulasi')
+  await page.getByLabel('Isi', { exact: true }).fill('Sesi mitra')
   await page.getByLabel('Tampilkan saat dibuka').check()
   await page.reload()
   await expect(page.getByLabel('Semua mitra')).toBeChecked()
@@ -334,19 +327,15 @@ test('U26 · satu siaran bagi anggota yang terpilih dua kali', async ({ page }) 
   await button(page, 'Kirim ke 55 penerima').click()
   await choose(page, 'Supplier')
   await expect(page.getByText('Pertemuan mitra')).toHaveCount(0)
-  await openRoles(page)
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /Leader/ })
-    .click()
+  await buka(page, 2, 'home')
   await expect(page.getByRole('dialog')).toContainText('Pertemuan mitra')
   await button(page, 'Buka pesan').click()
-  await expect(page.locator('main').getByText('Sesi simulasi')).toBeVisible()
+  await expect(page.locator('main').getByText('Sesi mitra')).toBeVisible()
 })
 test('U31 U41 U57 · lima harga positif dan draf pada 360 px', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/demo/0/products')
+  await buka(page, 0, 'products')
   await button(page, 'Daftar produk').click()
   await button(page, 'Tambah produk').click()
   await page.getByLabel('SKU', { exact: true }).fill('TES-01')
@@ -368,7 +357,7 @@ test('U31 U41 U57 · lima harga positif dan draf pada 360 px', async ({ page }) 
 })
 
 test('U25 U39 · catatan pribadi dan pengembalian dana PO', async ({ page }) => {
-  await page.goto('/demo/0/podetail/1')
+  await buka(page, 0, 'podetail/1')
   await page.getByText('Catatan internal Supplier').click()
   await page.getByLabel('Catatan khusus pusat').fill('Catatan khusus tanpa skor')
   await button(page, 'Catat evaluasi').click()
@@ -379,7 +368,7 @@ test('U25 U39 · catatan pribadi dan pengembalian dana PO', async ({ page }) => 
   await expect(page.getByText('Selesai Sebagian')).toBeVisible()
   await expect(button(page, 'Terima refund')).toBeVisible()
   await choose(page, 'Supplier')
-  await page.goto('/demo/5/podetail/1')
+  await buka(page, 5, 'podetail/1')
   await expect(page.getByText('Catatan khusus tanpa skor')).toHaveCount(0)
   await expect(button(page, 'Terima refund')).toHaveCount(0)
 })
@@ -387,6 +376,7 @@ test('U33 U41 U51 · salam dan tema saat jam berganti', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-31T17:01:00Z'))
   await page.reload()
   await expect(page.locator('header')).toContainText('1 Januari 2027')
+  await expect(page.locator('.reflection')).toContainText('Renungan hari ini')
   const slot = await page.locator('.reflection').innerText()
   await changeTheme(page)
   expect(await page.locator('.reflection').innerText()).toBe(slot)
@@ -395,13 +385,13 @@ test('U33 U41 U51 · salam dan tema saat jam berganti', async ({ page }) => {
   await expect(page.locator('h1')).not.toContainText('Admin')
 })
 
-test('U02 U04 U59 · aktivasi pemilik dan pemulihan simulasi', async ({ page }) => {
-  await page.goto('/demo/0/application/200')
-  const email = await page.getByLabel('Email terverifikasi').inputValue()
+test('U02 U04 U59 · aktivasi pemilik', async ({ page }) => {
+  await buka(page, 0, 'application/200')
+  const email = await page.getByLabel('Email').inputValue()
   await page.getByLabel('Bukti pendaftaran').setInputFiles({
     name: 'contoh.pdf',
     mimeType: 'application/pdf',
-    buffer: Buffer.from('%PDF-1.4 simulasi'),
+    buffer: Buffer.from('%PDF-1.4 uji'),
   })
   await page.getByLabel('Identitas dan alamat telah diperiksa').check()
   await button(page, 'Setujui pengajuan').click()
@@ -411,12 +401,12 @@ test('U02 U04 U59 · aktivasi pemilik dan pemulihan simulasi', async ({ page }) 
   await choose(page, 'Halaman login')
   await openMail(page, email)
   await expect(page.locator('h1')).toContainText('Rina')
-  expect(await page.evaluate(() => JSON.stringify([sessionStorage, localStorage]))).not.toContain(sandi)
+  expect(await page.evaluate(() => JSON.stringify([sessionStorage, localStorage]))).not.toContain(baru)
 })
 
 test('U08 U31 · paket penerima dapat diubah tanpa mengurangi stok cabang', async ({ page }) => {
   await choose(page, 'Agen Terafiliasi')
-  await page.goto('/demo/3/packdetail/1')
+  await buka(page, 3, 'packdetail/1')
   await button(page, 'Terima').click()
   const amount = page.locator('.basket .stepper input').first()
   await expect(amount).toHaveValue('2')
@@ -426,14 +416,14 @@ test('U08 U31 · paket penerima dapat diubah tanpa mengurangi stok cabang', asyn
     .click()
   await expect(amount).toHaveValue('1')
   await choose(page, 'Kepala Cabang')
-  await page.goto('/demo/1/inventory')
+  await buka(page, 1, 'inventory')
   await expect(page.getByRole('button', { name: /MAJES/ })).toContainText(
     test.info().project.name === 'hp' ? '15 tersedia' : 'Fisik 15',
   )
 })
 
 test('U38 U39 U62 · salinan privat dan cetak ulang tidak mengubah pesanan', async ({ page }) => {
-  await page.goto('/demo/0/order/1102')
+  await buka(page, 0, 'order/1102')
   await button(page, 'Buat Invoice').click()
   await button(page, 'Salin Link').click()
   const link = await page.getByLabel('Tautan salinan').inputValue()
@@ -455,7 +445,6 @@ test('U38 U39 U62 · salinan privat dan cetak ulang tidak mengubah pesanan', asy
       position: window.scrollY,
     }))
   const before = await snapshot()
-  expect(Object.keys(before.data).some((key) => key.startsWith('arass.demo.'))).toBe(true)
   await print.press('Enter')
   await print.press('Enter')
   await expect(page.locator('body')).toHaveAttribute('data-prints', '2')
@@ -497,7 +486,7 @@ test('U43 U57 U63 · pratinjau impor menolak SKU bermasalah dan impor berulang',
       buffer: Buffer.from(await workbook.xlsx.writeBuffer()),
     })
   }
-  await page.goto('/demo/0/import')
+  await buka(page, 0, 'import')
   await upload(true)
   await expect(page.locator('main').getByRole('status')).toContainText('3 baris, 1 perlu diperbaiki')
   await expect(page.locator('main .tag.warn')).toHaveText(['Baris 4'])
@@ -506,7 +495,7 @@ test('U43 U57 U63 · pratinjau impor menolak SKU bermasalah dan impor berulang',
   await expect(button(page, 'Terapkan impor')).toBeEnabled()
   await button(page, 'Terapkan impor').click()
   await expect(page.getByText('Satu', { exact: true })).toHaveCount(1)
-  await page.goto('/demo/0/import')
+  await buka(page, 0, 'import')
   await upload(false)
   await expect(page.locator('main .tag.warn')).toHaveText(['Baris 2', 'Baris 3'])
   await expect(button(page, 'Terapkan impor')).toBeDisabled()
@@ -514,7 +503,7 @@ test('U43 U57 U63 · pratinjau impor menolak SKU bermasalah dan impor berulang',
 
 test('U08 U31 · pratinjau paket beberapa produk dan status dilihat per penerima', async ({ page }) => {
   await choose(page, 'Kepala Cabang')
-  await page.goto('/demo/1/pack')
+  await buka(page, 1, 'pack')
   await button(page, 'Dimas Putra').click()
   await button(page, 'Tambah MAJES').click()
   await button(page, 'Tambah SEVRA').click()
@@ -525,22 +514,22 @@ test('U08 U31 · pratinjau paket beberapa produk dan status dilihat per penerima
   await button(page, 'Kirim ke 1 penerima').click()
   await expect(page.getByText('Paket uji cabang', { exact: true })).toBeVisible()
   await choose(page, 'Agen Terafiliasi')
-  await page.goto('/demo/3/packs')
+  await buka(page, 3, 'packs')
   await page.getByRole('button', { name: /Paket uji cabang/ }).click()
   await expect(button(page, 'Terima')).toBeVisible()
   await choose(page, 'Kepala Cabang')
-  await page.goto('/demo/1/packs')
+  await buka(page, 1, 'packs')
   await expect(page.getByRole('button', { name: /Paket uji cabang/ })).toContainText('Dilihat')
 })
 test('U28 U38 · laporan, margin dan jurnal dapat dibuka dari pusat', async ({ page }) => {
-  await page.goto('/demo/0/reports')
+  await buka(page, 0, 'reports')
   await expect(page.getByText('Belum diserahkan', { exact: false })).toBeVisible()
   const report = page.waitForEvent('download')
   await button(page, 'Ekspor Excel').click()
   expect((await report).suggestedFilename()).toBe('Laporan.xlsx')
   await button(page, 'HPP dan margin').click()
   await expect(page.getByText('Biaya rata-rata per unit')).toBeVisible()
-  await page.goto('/demo/0/ledger')
+  await buka(page, 0, 'ledger')
   await page.getByRole('button', { name: /Bukti diterima · #1108/ }).click()
   await expect(page.locator('h2').first()).toContainText('1108')
 })
@@ -548,21 +537,19 @@ test('U28 U38 · laporan, margin dan jurnal dapat dibuka dari pusat', async ({ p
 test('U21 U24 U36 · dua pemasok dengan SKU sama tidak saling melihat PO atau katalog privat', async ({
   page,
 }) => {
-  await openRoles(page)
-  await page.getByText('Akun demo lainnya').click()
-  await page.getByRole('button', { name: /Laras Natura/ }).click()
+  await buka(page, 22, 'home')
   await expect(page.getByRole('heading', { name: /Laras/ })).toBeVisible()
-  await page.goto('/demo/22/supply')
+  await buka(page, 22, 'supply')
   await expect(page.getByText('Rp192.000', { exact: true })).toBeVisible()
   await expect(page.getByText('MAJES', { exact: true })).toHaveCount(0)
-  await page.goto('/demo/22/edit/0')
+  await buka(page, 22, 'edit/0')
   await expect(page.getByLabel('Harga pasokan')).toHaveCount(0)
-  await page.goto('/demo/22/podetail/1')
+  await buka(page, 22, 'podetail/1')
   await expect(page.getByText('MAJES')).toHaveCount(0)
-  await page.goto('/demo/22/sdetail/1')
+  await buka(page, 22, 'sdetail/1')
   await expect(page.getByText('Stok siap')).toHaveCount(0)
   await choose(page, 'Supplier')
-  await page.goto('/demo/5/supply')
+  await buka(page, 5, 'supply')
   await expect(page.getByText('Rp185.000', { exact: true })).toBeVisible()
   await expect(page.getByText('Rp192.000', { exact: true })).toHaveCount(0)
 })
@@ -622,7 +609,7 @@ for (const [id, [name, paths]] of pagesByRole.entries()) {
             history.pushState(state, '', url)
             dispatchEvent(new PopStateEvent('popstate', { state }))
           },
-          '/demo/' + id + '/' + path,
+          '/app/' + path,
         )
         const view =
           path === 'alerts'
@@ -654,18 +641,13 @@ for (const [id, [name, paths]] of pagesByRole.entries()) {
   })
 }
 test('U03 U19 · pelanggan mendaftar dan menyetujui ongkir sesuai wilayah', async ({ page }) => {
-  await page.goto('/demo/0/settings')
+  await buka(page, 0, 'settings')
   await page.getByLabel('Penentuan ongkir').selectOption({ label: 'Tarif wilayah' })
   await page.getByLabel('Wilayah baru atau yang diperbarui').fill('Solo, Laweyan')
   await page.getByLabel('Ongkir wilayah').fill('9000')
   await button(page, 'Simpan').click()
   await choose(page, 'Halaman login')
-  await button(page, 'Daftar pelanggan').click()
-  await page.getByLabel('Nama lengkap').fill('Pelanggan Simulasi')
-  await page.getByLabel('Nomor HP').fill('081200555019')
-  await page.getByLabel('Email', { exact: true }).fill('coba019@example.test')
-  await page.getByLabel('Kata sandi', { exact: true }).fill(sandi)
-  await button(page, 'Daftar').click()
+  await daftar(page, { name: 'Pelanggan Uji', phone: '081200555019', email: 'coba019@example.test' }, baru)
   await button(page, 'Tambah').click()
   await openCart(page)
   await button(page, 'Checkout').click()
@@ -680,18 +662,18 @@ test('U03 U19 · pelanggan mendaftar dan menyetujui ongkir sesuai wilayah', asyn
   await expect(page.getByText(/Jalan Contoh/)).toBeVisible()
 })
 
-test('U59 · akun dipulihkan melalui persetujuan pusat dan email simulasi baru', async ({ page }) => {
+test('U59 · akun dipulihkan melalui persetujuan pusat dan email baru', async ({ page }) => {
   const email = 'pulih-u59@example.test'
   await choose(page, 'Agen Terafiliasi')
-  await page.goto('/demo/3/security')
+  await buka(page, 3, 'security')
   await button(page, 'Email tidak bisa diakses').click()
-  await page.getByLabel('Email simulasi baru').fill(email)
-  await page.getByLabel('Keterangan identitas fiktif').fill('Identitas simulasi 59')
+  await page.getByLabel('Email baru').fill(email)
+  await page.getByLabel('Keterangan untuk pemeriksaan').fill('Identitas uji 59')
   await button(page, 'Ajukan verifikasi').click()
   await choose(page, 'Admin Pusat')
-  await page.goto('/demo/0/recovery')
+  await buka(page, 0, 'recovery')
   await page.getByRole('button', { name: /Dimas Putra Pemulihan/ }).click()
-  await expect(page.getByLabel('Email terverifikasi')).toHaveValue(email)
+  await expect(page.getByLabel('Email')).toHaveValue(email)
   await page.getByLabel('Identitas dan alamat telah diperiksa').check()
   await button(page, 'Setujui pengajuan').click()
   await expect(button(page, 'Lihat pengajuan selesai')).toBeVisible()
@@ -702,7 +684,7 @@ test('U59 · akun dipulihkan melalui persetujuan pusat dan email simulasi baru',
   await expect(page.locator('h1')).toContainText('Dimas')
   await page.reload()
   await expect(page.locator('h1')).toContainText('Dimas')
-  expect(await page.evaluate(() => JSON.stringify([sessionStorage, localStorage]))).not.toContain(sandi)
+  expect(await page.evaluate(() => JSON.stringify([sessionStorage, localStorage]))).not.toContain(baru)
 })
 test('U37 U55 · lewati antrean dan buka kembali pesanan yang belum diproses', async ({ page }) => {
   await page
@@ -725,26 +707,21 @@ test('U07 U48 · pindah cabang menghentikan pemantauan sekaligus mempertahankan 
   page,
 }) => {
   await choose(page, 'Agen Terafiliasi')
-  await page.goto('/demo/3/move')
+  await buka(page, 3, 'move')
   await page.getByLabel('Cabang tujuan').selectOption('Semarang')
   await button(page, 'Kirim pengajuan').click()
   await choose(page, 'Admin Pusat')
-  await page.goto('/demo/0/members?tab=5')
+  await buka(page, 0, 'members?tab=5')
   await page.getByRole('button', { name: /Dimas Putra Perpindahan/ }).click()
   await page.getByLabel('Penanggung jawab baru').selectOption({ label: 'Fajar Putra' })
   await button(page, 'Setujui pengajuan').click()
   await expect(page.getByText('Disetujui', { exact: true })).toBeVisible()
   await choose(page, 'Kepala Cabang')
-  await page.goto('/demo/1/member/3')
+  await buka(page, 1, 'member/3')
   await expect(page.getByText('Akses ditolak.', { exact: true })).toBeVisible()
-  await page.goto('/demo/1/order/1115')
+  await buka(page, 1, 'order/1115')
   await expect(page.getByText('Cabang Solo', { exact: true })).toBeVisible()
-  await openRoles(page)
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /Dimas Putra/ })
-    .click()
-  await page.goto('/demo/3/catalog')
+  await buka(page, 3, 'catalog')
   await expect(page.getByText(/Dilayani oleh Cabang Semarang/)).toBeVisible()
 })
 
@@ -756,7 +733,7 @@ async function confirmDialog(page: Page, name: string) {
 test('U22 U23 U24 U44 U49 U63 · terima sebagian, revisi sisa dan rekonsiliasi refund PO', async ({
   page,
 }) => {
-  await page.goto('/demo/0/podetail/1')
+  await buka(page, 0, 'podetail/1')
   const dialog = page.getByRole('dialog')
   await button(page, 'Terima barang').click()
   await dialog.getByLabel('Jumlah baik').fill('8')
@@ -784,7 +761,7 @@ test('U22 U23 U24 U44 U49 U63 · terima sebagian, revisi sisa dan rekonsiliasi r
   await expect(page.getByText('Angkut Rp5.000')).toBeVisible()
   await expect(page.getByText(/RF-PO-1/)).toBeVisible()
   await choose(page, 'Supplier')
-  await page.goto('/demo/5/podetail/1')
+  await buka(page, 5, 'podetail/1')
   await page.getByText('Riwayat versi').click()
   await expect(page.getByText('KIRIM-2', { exact: true })).toHaveCount(1)
   await expect(page.getByText(/RF-PO-1|Angkut Rp5.000/)).toHaveCount(0)
@@ -793,17 +770,17 @@ test('U22 U23 U24 U44 U49 U63 · terima sebagian, revisi sisa dan rekonsiliasi r
 })
 test('U13 U17 U53 U61 · kirim ke pelanggan, retur sebagian dan bukti refund', async ({ page }) => {
   const dialog = page.getByRole('dialog')
-  await page.goto('/demo/0/order/1108')
+  await buka(page, 0, 'order/1108')
   await button(page, 'Verifikasi transfer').click()
   await dialog.getByLabel('Referensi mutasi').fill('TF-1108')
   await confirmDialog(page, 'Verifikasi transfer')
   await button(page, 'Kirim barang').click()
-  await dialog.getByLabel('Kurir', { exact: true }).fill('Kurir demo')
+  await dialog.getByLabel('Kurir', { exact: true }).fill('Kurir Uji')
   await dialog.getByLabel('Bukti serah ke kurir').setInputFiles(resolve('apps/web/public/aset/p0.webp'))
   await dialog.getByLabel('Nomor resi').fill('RESI-1108')
   await confirmDialog(page, 'Kirim barang')
   await choose(page, 'Pelanggan')
-  await page.goto('/demo/6/order/1108')
+  await buka(page, 6, 'order/1108')
   await expect(page.getByText('RESI-1108')).toBeVisible()
   await button(page, 'Terima barang').click()
   await confirmDialog(page, 'Terima barang')
@@ -812,7 +789,7 @@ test('U13 U17 U53 U61 · kirim ke pelanggan, retur sebagian dan bukti refund', a
   await dialog.locator('input[type=file]').setInputFiles(resolve('apps/web/public/aset/p0.webp'))
   await confirmDialog(page, 'Ajukan retur')
   await choose(page, 'Admin Pusat')
-  await page.goto('/demo/0/order/1108')
+  await buka(page, 0, 'order/1108')
   await button(page, 'Setujui retur').click()
   await expect(dialog).toContainText('Ongkir retur ditanggung penjual')
   await dialog.getByLabel('Ongkir retur (Rp)').fill('9000')
@@ -824,14 +801,14 @@ test('U13 U17 U53 U61 · kirim ke pelanggan, retur sebagian dan bukti refund', a
   await dialog.locator('input[type=file]').setInputFiles(resolve('apps/web/public/aset/p0.webp'))
   await confirmDialog(page, 'Selesaikan refund')
   await choose(page, 'Pelanggan')
-  await page.goto('/demo/6/order/1108')
+  await buka(page, 6, 'order/1108')
   await expect(button(page, 'Selesaikan refund')).toHaveCount(0)
   await page.getByRole('button', { name: /Refund selesai.*RF-1108/ }).click()
   await expect(dialog.locator('img')).toBeVisible()
 })
 
 test('U31 U35 U42 · direktori memisahkan agen baru dan mempertahankan filter per tab', async ({ page }) => {
-  await page.goto('/demo/0/members?tab=3')
+  await buka(page, 0, 'members?tab=3')
   await expect(page.getByText('30 agen', { exact: true })).toBeVisible()
   await expect(page.getByText('Baru bergabung', { exact: true })).toBeVisible()
   await button(page, 'Berikutnya').click()
@@ -849,7 +826,7 @@ test('U31 U35 U42 · direktori memisahkan agen baru dan mempertahankan filter pe
       await page.getByRole('button', { name: 'Filter', exact: true }).click()
   }
   await expect(page.getByRole('combobox', { name: 'Cabang', exact: true })).toHaveValue('Solo')
-  await page.goto('/demo/0/members?tab=2')
+  await buka(page, 0, 'members?tab=2')
   await expect(page.getByText('12 leader', { exact: true })).toBeVisible()
   await button(page, 'Berikutnya').click()
   await expect(page.getByText('Hana Asri', { exact: true })).toBeVisible()
@@ -860,7 +837,7 @@ test('U31 U35 U42 · direktori memisahkan agen baru dan mempertahankan filter pe
 test('U13 U34 U55 · satu antrean per invoice pusat, dua bukti dan satu tugas cabang', async ({ page }) => {
   await expect(page.getByRole('button', { name: /2 Cek pembayaran/ }).first()).toBeVisible()
   await choose(page, 'Pelanggan')
-  await page.goto('/demo/6/order/1117')
+  await buka(page, 6, 'order/1117')
   const dialog = page.getByRole('dialog')
   for (const incorrect of [true, false]) {
     await button(page, 'Kirim bukti').click()
@@ -882,20 +859,20 @@ test('U13 U34 U55 · satu antrean per invoice pusat, dua bukti dan satu tugas ca
   await confirmDialog(page, 'Verifikasi transfer')
   await page.reload()
   await expect(button(page, 'Verifikasi transfer')).toHaveCount(0)
-  await page.goto('/demo/0/order/1107')
+  await buka(page, 0, 'order/1107')
   await button(page, 'Verifikasi transfer').click()
   await dialog.getByLabel('Referensi mutasi').fill('BUKTI-1117')
   await dialog.getByRole('button', { name: 'Verifikasi transfer' }).click()
   await expect(page.getByText('Mutasi ini sudah digunakan.')).toBeAttached()
   await page.keyboard.press('Escape')
-  await page.goto('/demo/0/home')
+  await buka(page, 0, 'home')
   await expect(page.getByRole('button', { name: /2 Cek pembayaran/ }).first()).toBeVisible()
 })
 test('U29 U36 · pencabutan batas POS tidak mengaktifkan izin pemesanan yang masih dibatasi', async ({
   page,
 }) => {
   const dialog = page.getByRole('dialog')
-  await page.goto('/demo/0/member/3')
+  await buka(page, 0, 'member/3')
   for (const right of ['POS', 'Pesanan']) {
     // Sejak D31 sidebar juga punya menu Kelola akun.
     await page.locator('main').getByRole('button', { name: 'Kelola akun', exact: true }).click()
@@ -909,31 +886,31 @@ test('U29 U36 · pencabutan batas POS tidak mengaktifkan izin pemesanan yang mas
   await choose(page, 'Agen Terafiliasi')
   await expect(page.getByText('Pesanan terbaru', { exact: true })).toHaveCount(0)
   await expect(page.getByText('Pesanan aktif', { exact: true })).toHaveCount(0)
-  await page.goto('/demo/3/pos')
+  await buka(page, 3, 'pos')
   await expect(page.getByText(/Akses ditolak. Pilih/)).toBeVisible()
   await choose(page, 'Admin Pusat')
-  await page.goto('/demo/0/member/3')
+  await buka(page, 0, 'member/3')
   await page.locator('main').getByRole('button', { name: 'Kelola akun', exact: true }).click()
   await dialog.getByRole('button', { name: /Evaluasi POS.*Cabut/ }).click()
   await expect(dialog).toHaveCount(0)
   await choose(page, 'Agen Terafiliasi')
-  await page.goto('/demo/3/pos')
+  await buka(page, 3, 'pos')
   await expect(button(page, 'Transaksi Tertahan · 0')).toBeVisible()
-  await page.goto('/demo/3/orders')
+  await buka(page, 3, 'orders')
   await expect(page.getByText(/Akses ditolak. Pilih/)).toBeVisible()
 })
 
 test('U36 U56 U62 · Tautan lama Pesanan Baru pusat memakai satu keranjang POS dan menjaga riwayat pelanggan', async ({
   page,
 }) => {
-  await page.goto('/demo/0/orders')
+  await buka(page, 0, 'orders')
   await expect(page.getByLabel('Kategori pesanan')).toHaveValue('0')
   await expect(page.locator('main .order-line').first()).toBeVisible()
   await expect(page.locator('main .tabs')).toHaveCount(0)
   await expect(page.locator('main').getByRole('button', { name: 'Pesanan Baru', exact: true })).toHaveCount(0)
-  await page.goto('/demo/0/new')
+  await buka(page, 0, 'new')
   await button(page, 'Tambah MATARA').click()
-  await page.goto('/demo/0/pos')
+  await buka(page, 0, 'pos')
   await payPOS(page)
   await expect(page.getByLabel('Sumber penjualan')).toHaveCount(0)
   await page.getByRole('textbox', { name: 'Uang diterima' }).fill('399000')
@@ -942,9 +919,9 @@ test('U36 U56 U62 · Tautan lama Pesanan Baru pusat memakai satu keranjang POS d
   await expect(page.locator('h2').first()).toContainText(/Struk #\d+/)
   const number = (await page.locator('h2').first().innerText()).match(/#(\d+)/)![1]!
   await choose(page, 'Pelanggan')
-  await page.goto('/demo/6/orders')
+  await buka(page, 6, 'orders')
   await expect(page.locator('main')).not.toContainText('#' + number)
-  await page.goto('/demo/6/order/' + number)
+  await buka(page, 6, 'order/' + number)
   await expect(page.getByText('Pesanan tidak tersedia untuk akun ini.')).toBeVisible()
 })
 
@@ -954,12 +931,12 @@ test('U14 U15 U16 U46 U58 · voucher setelah penerimaan, promo nonaktif, alokasi
   test.setTimeout(90000)
   const dialog = page.getByRole('dialog')
   const showPromo = async () => {
-    await page.goto('/demo/0/promo')
+    await buka(page, 0, 'promo')
     await page.getByRole('button', { name: /MITRA10 · 10%/ }).click()
   }
   await showPromo()
   await dialog.getByLabel('Subtotal produk yang memenuhi syarat').fill('170000')
-  await button(page, 'Simulasikan').click()
+  await button(page, 'Hitung potongan').click()
   await expect(dialog.getByText('Rp153.000', { exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await choose(page, 'Agen Terafiliasi')
@@ -976,10 +953,11 @@ test('U14 U15 U16 U46 U58 · voucher setelah penerimaan, promo nonaktif, alokasi
   await expect(page.locator('.checkout-total')).toContainText('Rp305.235')
   await submitOrder(page)
   await expect(page.getByText('Tinjau pesanan', { exact: true })).toBeVisible()
-  const number = (await page.locator('h2').first().innerText()).match(/#(\d+)/)![1]!
+  await page.waitForURL(/order\/\d+$/)
+  const number = page.url().match(/\d+$/)![0]
   async function openOrder(persona: number) {
     await choose(page, persona === 1 ? 'Kepala Cabang' : 'Agen Terafiliasi')
-    await page.goto('/demo/' + persona + '/order/' + number)
+    await buka(page, persona, 'order/' + number)
   }
   async function act(label: string) {
     await button(page, label).click()
@@ -997,7 +975,7 @@ test('U14 U15 U16 U46 U58 · voucher setelah penerimaan, promo nonaktif, alokasi
   await dialog.getByLabel('Referensi mutasi').fill('TF-AGEN-1')
   await confirmDialog(page, 'Verifikasi transfer')
   await act('Siap diambil')
-  await page.goto('/demo/1/voucher')
+  await buka(page, 1, 'voucher')
   await expect(page.getByText('Kompensasi menunggu #' + number)).toBeVisible()
   await expect(page.locator('.big').first()).toHaveText('Rp0')
   await openOrder(3)
@@ -1005,7 +983,7 @@ test('U14 U15 U16 U46 U58 · voucher setelah penerimaan, promo nonaktif, alokasi
   await choose(page, 'Admin Pusat')
   await showPromo()
   await button(page, 'Nonaktifkan').click()
-  await page.goto('/demo/0/voucher')
+  await buka(page, 0, 'voucher')
   await expect(page.locator('.big').first()).toHaveText('Rp33.915')
   await page.getByRole('button', { name: /#1106 Solo/ }).click()
   await dialog.getByLabel('Nominal').fill('10000')
@@ -1015,12 +993,12 @@ test('U14 U15 U16 U46 U58 · voucher setelah penerimaan, promo nonaktif, alokasi
   await expect(page.locator('main')).toHaveAttribute('data-view', 'voucher')
   await expect(page.locator('.big').first()).toHaveText('Rp23.915')
   await choose(page, 'Kepala Cabang')
-  await page.goto('/demo/1/order/1106')
+  await buka(page, 1, 'order/1106')
   await expect(page.getByText('Rp284.300', { exact: true })).toBeVisible()
   await button(page, 'Batalkan').click()
   await dialog.getByLabel('Catatan').fill('Restok ditunda')
   await confirmDialog(page, 'Batalkan')
-  await page.goto('/demo/1/voucher')
+  await buka(page, 1, 'voucher')
   await expect(page.locator('.big').first()).toHaveText('Rp33.915')
   await expect(page.getByText(/Dilepas/)).toBeVisible()
 })
@@ -1045,11 +1023,9 @@ test('U26 U27 U31 U41 · drawer, renungan, notifikasi pemasok dan bantuan pelang
   await button(page, 'Buka tujuan').click()
   await expect(page.locator('.po-page')).toContainText('12 dari 40 diterima')
   await choose(page, 'Pelanggan')
-  await page.goto('/demo/6/help')
-  await page.getByLabel('Pesan', { exact: true }).fill('Simulasi bantuan')
-  await button(page, 'Pratinjau WhatsApp').click()
-  await expect(dialog).toContainText('Pesan tidak dikirim.')
-  await expect(dialog).toContainText('Simulasi bantuan')
+  await buka(page, 6, 'help')
+  await page.getByLabel('Pesan', { exact: true }).fill('Tanya pesanan')
+  await expect(page.getByRole('link', { name: 'Buka WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\/62812.*Tanya%20pesanan$/)
 })
 
 test('Notifikasi tetap di beranda dan grafik memberi data per titik', async ({ page }) => {
@@ -1097,7 +1073,7 @@ test('Notifikasi tetap di beranda dan grafik memberi data per titik', async ({ p
 })
 
 test('Kasir menahan dua transaksi dan melindungi keranjang setelah muat ulang', async ({ page }) => {
-  await page.goto('/demo/0/pos')
+  await buka(page, 0, 'pos')
   const tray = page.getByRole('button', { name: /Lihat Keranjang/ })
   await button(page, 'Tambah MATARA').click()
   if (await tray.isVisible()) await tray.click()
@@ -1106,6 +1082,7 @@ test('Kasir menahan dua transaksi dan melindungi keranjang setelah muat ulang', 
     .locator('button:visible')
     .filter({ hasText: /^Tahan$/ })
     .click()
+  await expect(page.getByText('Transaksi ditahan. Stok belum berkurang.')).toBeVisible()
   await page.reload()
   await button(page, 'Tambah MATARA').click()
   await button(page, 'Transaksi Tertahan · 1').click()
@@ -1124,8 +1101,8 @@ test('Kasir menahan dua transaksi dan melindungi keranjang setelah muat ulang', 
   await expect(dialog).toContainText('Belum ada transaksi tertahan')
 })
 
-test('Surat Pesanan mencetak revisi yang sama dan hanya menyimulasikan pengiriman', async ({ page }) => {
-  await page.goto('/demo/0/podetail/1')
+test('Surat Pesanan mencetak revisi yang sama dan menyiapkan pesan WhatsApp', async ({ page }) => {
+  await buka(page, 0, 'podetail/1')
   await button(page, 'Buat Surat Pesanan').click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('Surat Pesanan v1')
@@ -1137,7 +1114,8 @@ test('Surat Pesanan mencetak revisi yang sama dan hanya menyimulasikan pengirima
     .locator('main')
     .getByRole('button', { name: /^Kirim ke / })
     .click()
-  await expect(dialog).toContainText('Pesan tidak dikirim')
+  await dialog.locator('summary').first().click()
+  await expect(dialog.getByRole('link', { name: 'Buka WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\/62.*PO%20%231/)
   await page.keyboard.press('Escape')
   await page.reload()
   await expect(button(page, 'Surat Pesanan v1')).toBeVisible()
@@ -1145,17 +1123,16 @@ test('Surat Pesanan mencetak revisi yang sama dan hanya menyimulasikan pengirima
 
 test('URL katalog pelanggan tetap privat saat menyegarkan keranjang', async ({ page }) => {
   // Tanpa sesi, tautan ini meminta masuk lebih dulu lalu dilanjutkan.
-  await page.evaluate(() => sessionStorage.setItem('persona', '-1'))
-  await page.goto('/demo/6/catalog')
+  await buka(page, -1, 'catalog')
   await page.getByLabel('Email, username, atau nomor HP').fill('pelanggan@example.com')
-  await page.getByLabel('Kata sandi', { exact: true }).fill('simulasi-sahara')
+  await page.getByLabel('Kata sandi', { exact: true }).fill(sandi)
   await button(page, 'Masuk').click()
-  await expect(page).toHaveURL('/demo/6/catalog')
+  await expect(page).toHaveURL('/app/catalog')
   await button(page, 'Tambah').click()
   await openCart(page)
   await page.reload()
   await expect(button(page, 'Checkout')).toBeVisible()
-  await page.goto('/demo/0/home')
+  await page.goto('/app/home')
   await expect(page).toHaveTitle(/Pelanggan/)
 })
 
@@ -1173,7 +1150,7 @@ test('U54 · Kembali dari Semua Menu memulihkan posisi pintasan', async ({ page 
 })
 
 test('Komunikasi pribadi memisahkan mitra, kirim langsung dan bukti baca', async ({ page }) => {
-  await page.goto('/demo/0/communication')
+  await buka(page, 0, 'communication')
   await page.getByRole('searchbox', { name: /Cari mitra/ }).fill('Nina Marlina')
   await page.locator('.contacts .row').first().click()
   await page.locator('.message-options summary').click()
@@ -1182,14 +1159,16 @@ test('Komunikasi pribadi memisahkan mitra, kirim langsung dan bukti baca', async
   await button(page, 'Kirim').click()
   await expect(page.getByLabel('Judul')).toHaveValue('')
   await choose(page, 'Leader')
-  await page.goto('/demo/2/mail')
+  await buka(page, 2, 'mail')
   await expect(page.getByText('Periksa pesanan Solo')).toHaveCount(0)
   await choose(page, 'Kepala Cabang')
-  await page.goto('/demo/1/mail')
   // D29: membuka percakapan menandai pesannya sudah dibaca.
+  const seen = page.waitForResponse((r) => !!r.request().postData()?.includes('chat.read'))
+  await buka(page, 1, 'mail')
   await expect(page.getByText('Periksa pesanan Solo')).toBeVisible()
+  await seen
   await choose(page, 'Admin Pusat')
-  await page.goto('/demo/0/communication?to=1')
+  await buka(page, 0, 'communication?to=1')
   await expect(page.locator('.bubble').first()).toContainText('Dibaca')
 })
 
@@ -1203,7 +1182,6 @@ test('D20 · beranda, profil ringkas dan pencarian menu tetap terlihat ketika di
   await expect(page.locator('nav button')).toHaveText(['Beranda', /Aktivitas/, 'Cepat', 'Inventori', 'Akun'])
   for (const name of ['Buka menu', 'Notifikasi', 'Ganti tema', 'Cari menu'])
     await expect(button(page, name)).toBeHidden()
-  await expect(button(page, 'Ganti peran')).toBeHidden()
   await expect(main.locator('.d20-grid button')).toHaveText([
     'Produk',
     'Keuangan',
@@ -1225,13 +1203,13 @@ test('D20 · beranda, profil ringkas dan pencarian menu tetap terlihat ketika di
   expect(order.every((y, i) => y >= 0 && (!i || y > order[i - 1]!))).toBeTruthy()
   await button(page, 'Menu profil').click()
   const profile = page.locator('#profile-short')
-  await expect(profile.locator('button')).toHaveText(['Tema gelap', 'Ganti peran', 'Lihat web utama', 'Keluar'])
+  await expect(profile.locator('button')).toHaveText(['Tema gelap', 'Lihat web utama', 'Keluar'])
   expect((await profile.boundingBox())!.height).toBeLessThan(250)
   await profile.getByRole('switch').click()
   await expect(page.locator('body')).toHaveClass(/night/)
   await page.keyboard.press('Escape')
   await expect(profile).toBeHidden()
-  await page.goto('/demo/0/all')
+  await buka(page, 0, 'all')
   const find = page.getByRole('searchbox', { name: 'Cari menu' })
   await expect(find).toBeVisible()
   await page.setViewportSize({ width: 390, height: 340 })
@@ -1312,7 +1290,7 @@ test('D20 · menu Cepat bisa dibatalkan dan setiap aksi membuka halaman sendiri'
       .toBe(true)
     await expect(tray.locator('.d20-actions svg')).toHaveCount(0)
     await tray.getByRole('button', { name: label, exact: true }).click()
-    await expect(page).toHaveURL('/demo/0/' + path)
+    await expect(page).toHaveURL('/app/' + path)
     await expect(page.getByRole('dialog')).toHaveCount(0)
     if (path === 'pos') await expect(page.locator('.pos-layout')).toBeVisible()
     await page.goBack()
@@ -1332,13 +1310,13 @@ test('D20 · notifikasi dan aktivitas, kategori pesanan, pencarian SKU dan tampi
   await expect(tabs.nth(1)).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: /Bukti diterima · #1108/ }).click()
   await expect(page.locator('h2').first()).toContainText('1108')
-  await page.goto('/demo/0/orders')
+  await buka(page, 0, 'orders')
   const category = page.getByLabel('Kategori pesanan')
   await category.selectOption('1')
   await expect(page).toHaveURL(/orders\?tab=1$/)
   await category.selectOption('0')
   await expect(page).toHaveURL(/orders$/)
-  await page.goto('/demo/0/inventory')
+  await buka(page, 0, 'inventory')
   if (test.info().project.name === 'hp') await button(page, 'Persediaan').click()
   const stock = page.locator('.stock-item')
   const search = page.getByPlaceholder('Cari SKU')
@@ -1357,9 +1335,9 @@ test('D20 · notifikasi dan aktivitas, kategori pesanan, pencarian SKU dan tampi
 })
 
 test('D20 · cari Leader tanpa mengirim pengajuan atau membuang isian', async ({ page }) => {
-  await page.goto('/demo/0/newInvite')
+  await buka(page, 0, 'newInvite')
   const name = page.getByLabel('Nama lengkap')
-  await name.fill('Mitra Simulasi')
+  await name.fill('Mitra Uji')
   const choice = page.getByRole('combobox', { name: 'Leader' })
   const previous = await choice.inputValue()
   await button(page, 'Cari leader').click()
@@ -1376,7 +1354,7 @@ test('D20 · cari Leader tanpa mengirim pengajuan atau membuang isian', async ({
   await search.press('Enter')
   await expect(search).toBeHidden()
   await expect(choice.locator('option:checked')).toHaveText('Desi Kirana')
-  await expect(name).toHaveValue('Mitra Simulasi')
+  await expect(name).toHaveValue('Mitra Uji')
   await expect(page).toHaveURL(/newInvite$/)
 })
 
@@ -1402,13 +1380,13 @@ test('D21 · hierarki, tampilan produk dan titik tombol sidebar', async ({ page 
       await parent.click()
       await expect(nav.locator('.sub').first()).toHaveText(first)
       await expect(nav.locator('.sub').first()).toHaveAttribute('aria-current', 'page')
-      await expect(page).toHaveURL('/demo/0/' + path)
+      await expect(page).toHaveURL('/app/' + path)
       await expect(page.locator('main h1')).toHaveText(first)
     }
     await nav.getByRole('button', { name: 'Riwayat harga' }).click()
     await expect(page.locator('main h1')).toHaveText('Riwayat harga')
     await nav.getByRole('button', { name: 'Produk', exact: true }).press('Enter')
-    await expect(page).toHaveURL('/demo/0/products?tab=0')
+    await expect(page).toHaveURL('/app/products?tab=0')
     await nav.getByRole('button', { name: 'Produk', exact: true }).click()
     await expect(nav.locator('.sub')).toHaveCount(0)
     await nav.getByRole('button', { name: 'Produk', exact: true }).click()
@@ -1492,7 +1470,7 @@ test('D21 · tujuan utama HP, pintasan stok dan subhalaman cabang', async ({ pag
   await expect(page.locator('.module-home,.member-navigator')).toHaveCount(0)
 })
 test('D21 · chat tanpa judul, kirim langsung, kembali ke kontak dan riwayat siaran', async ({ page }) => {
-  await page.goto('/demo/0/communication')
+  await buka(page, 0, 'communication')
   const contacts = page.locator('.messenger .contacts')
   await contacts.locator('.row').first().click()
   if (test.info().project.name === 'hp') {
@@ -1512,10 +1490,11 @@ test('D21 · chat tanpa judul, kirim langsung, kembali ke kontak dan riwayat sia
   await expect(page.locator('.transcript')).not.toContainText('Stok siap diperiksa')
 })
 
-test('D22 · dokumen lunas, simulasi kanal dan penerbitan ulang setelah tujuh hari', async ({ page }) => {
+test('D22 · dokumen lunas, kanal berbagi dan penerbitan ulang setelah tujuh hari', async ({ page }) => {
   const start = new Date('2026-12-30T09:00:00+07:00')
+  await mulaiPada(start)
   await page.clock.setFixedTime(start)
-  await page.goto('/demo/0/order/1102')
+  await buka(page, 0, 'order/1102')
   await page.evaluate(() =>
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }),
   )
@@ -1533,14 +1512,17 @@ test('D22 · dokumen lunas, simulasi kanal dan penerbitan ulang setelah tujuh ha
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await expect(invoice).toBeFocused()
-  await page.clock.setFixedTime(new Date(start.getTime() + 7 * 86400000 - 1))
+  await jam(start.getTime() + 7 * 86400000 - 60000)
+  await page.clock.setFixedTime(new Date(start.getTime() + 7 * 86400000 - 60000))
   for (const channel of ['WhatsApp', 'Email']) {
     await invoice.click()
     await button(page, 'Bagikan').click()
     await button(page, channel).click()
     await expect(dialog.locator('.doc-message')).toContainText(link)
-    await button(page, 'Kirim simulasi').click()
-    await expect(dialog).toContainText('Pesan tidak dikirim')
+    await expect(dialog.getByRole('link', { name: 'Buka ' + channel })).toHaveAttribute(
+      'href',
+      new RegExp(encodeURIComponent(new URL(link).hash || link).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
+    )
     await button(page, 'Tutup').click()
     await expect(dialog).toHaveCount(0)
   }
@@ -1550,7 +1532,8 @@ test('D22 · dokumen lunas, simulasi kanal dan penerbitan ulang setelah tujuh ha
   expect(await field.inputValue()).not.toEqual(link)
   await page.goBack()
   await expect(dialog).toHaveCount(0)
-  await page.clock.setFixedTime(new Date(start.getTime() + 7 * 86400000))
+  await jam(start.getTime() + 7 * 86400000 + 60000)
+  await page.clock.setFixedTime(new Date(start.getTime() + 7 * 86400000 + 60000))
   await invoice.click()
   await button(page, 'Salin Link').click()
   await button(page, 'Buka riwayat pesanan').click()

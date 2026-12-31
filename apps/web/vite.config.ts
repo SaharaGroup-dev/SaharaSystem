@@ -7,7 +7,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     {
-      name: 'sahara-offline',
+      name: 'ara-offline',
       apply: 'build',
       generateBundle(_, bundle) {
         const files = Object.keys(bundle)
@@ -21,17 +21,17 @@ export default defineConfig({
           type: 'asset',
           fileName: 'offline.js',
           source: `
- const cacheName='sahara-web-'+${JSON.stringify(version)}
+ const cacheName='ara-web-'+${JSON.stringify(version)}
  const files=${JSON.stringify(files)}
  self.addEventListener('install',event=>event.waitUntil(caches.open(cacheName).then(cache=>cache.addAll(['/index.html',...files]))))
  self.addEventListener('activate',event=>event.waitUntil((async()=>{
- for(const key of await caches.keys())if(key.startsWith('sahara-web-')&&key!==cacheName)await caches.delete(key)
+ for(const key of await caches.keys())if(key!==cacheName)await caches.delete(key)
  await self.clients.claim()
  })()))
  self.addEventListener('fetch',event=>{
  const url=new URL(event.request.url)
  if(url.origin!==location.origin||event.request.method!=='GET')return
- if(event.request.mode==='navigate'&&(url.pathname.startsWith('/demo/')||['/','/keranjang','/login','/signup','/forgot','/daftar-mitra'].includes(url.pathname))){
+ if(event.request.mode==='navigate'&&(url.pathname==='/app'||url.pathname.startsWith('/app/')||['/','/keranjang','/login','/signup','/forgot','/daftar-mitra','/privasi','/syarat'].includes(url.pathname))){
  event.respondWith(fetch(event.request).catch(async()=> (await caches.open(cacheName)).match('/index.html')))
  }else if(files.includes(url.pathname)){
  event.respondWith(caches.open(cacheName).then(async cache=>(await cache.match(url.pathname))||fetch(event.request)))
@@ -46,6 +46,7 @@ export default defineConfig({
     host: '127.0.0.1',
     port: Number(process.env.WEB_PORT ?? 5173),
     strictPort: true,
+    proxy: { '/api': { target: 'http://127.0.0.1:' + (process.env.API_PORT ?? 3000), changeOrigin: false } },
     fs: {
       allow: [
         fileURLToPath(new URL('.', import.meta.url)),
@@ -63,5 +64,9 @@ export default defineConfig({
       ],
     },
   },
-  preview: { host: '127.0.0.1', strictPort: true },
+  preview: {
+    host: '127.0.0.1',
+    strictPort: true,
+    proxy: { '/api': { target: 'http://127.0.0.1:' + (process.env.API_PORT ?? 3000), changeOrigin: false } },
+  },
 })

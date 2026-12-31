@@ -1,22 +1,19 @@
 import { PrinterChip } from './local-printer'
 import { CashDesk, useOnline, useShiftSheet } from './cash-desk'
 import { Entrance } from './entrance'
+import { run as command, sellOffline, Unreachable } from './server'
+import type { CommandInput } from '@ara/core/commands'
 import { useState } from 'react'
 import {
   available,
-  checkout,
   currency,
-  ensure,
   fmt,
-  holdSale,
-  integer,
   price,
-  takeSale,
   type Cart,
-} from './domain'
+} from '@ara/core/domain'
 import { QrisSettings } from './payments'
 import { BankForm, BankLine, Notice, ReadyChip, StockSheet } from './readiness'
-import { quickCash } from './sales'
+import { quickCash } from '@ara/core/sales'
 import { Chips, Empty, Filter, Icon, Link, Modal, Row, useFilter, useScreen } from './ui'
 
 function summary(cart: Cart) {
@@ -39,7 +36,7 @@ const titles = {
 
 export function Register() {
   const online = useOnline()
-  const { s, a, p, compact, apply, go, show, close } = useScreen()
+  const { s, a, p, compact, say, go, show, close } = useScreen()
   const openShift = useShiftSheet()
   const [q, search] = useFilter('pos-search')
   const [category, select] = useFilter('pos-category', 'Semua')
@@ -48,7 +45,8 @@ export function Register() {
   const [cash, receive] = useState('')
   const [method, choose] = useState('Tunai')
   const [key, identify] = useState(() => crypto.randomUUID())
-  const [error, fail] = useState('')
+  const [error, fail] = useState(''),
+    [busy, lock] = useState(false)
   const held = (a.held ?? []).filter((x) => x.actor === a.id && x.role === a.role)
   const pending = s.orders.filter((o) => o.pos && o.seller === a.id && o.stage === 'Verifikasi')
   const { total, count } = summary(a.till)
@@ -75,45 +73,21 @@ export function Register() {
     fail('')
     open(next)
   }
-  function save(fn: Parameters<typeof apply>[0], message: string, next?: keyof typeof titles) {
-    let reason = ''
-    if (
-      apply((draft, x) => {
-        try {
-          fn(draft, x)
-        } catch (e) {
-          reason = (e as Error).message
-          throw e
-        }
-      }, message)
-    ) {
+  async function save(work: () => Promise<unknown>, message: string, next?: keyof typeof titles) {
+    try {
+      await work()
+      if (message) say(message)
       change(next)
       return true
+    } catch (e) {
+      fail((e as Error).message)
+      return false
     }
-    fail(reason || 'Penyimpanan sesi penuh. Keranjang tetap tersedia.')
-    return false
   }
-  function quantity(id: number, qty: number, remove = false) {
-    save(
-      (draft, x) => {
-        if (x.tillInvalid) delete x.tillInvalid[id]
-        if (remove) {
-          delete x.till[id]
-          return
-        }
-        const g = draft.goods[id]
-        ensure(g?.active && price(g, 0) > 0n, 'Produk tidak tersedia.')
-        const left = available(draft, x.id, id)
-        ensure(integer(qty) <= left, 'Stok ' + g.name + ' tersisa ' + left + '. Kurangi jumlahnya.')
-        x.till[id] = { qty, price: price(g, 0) }
-      },
-      '',
-      panel,
-    )
-  }
-  function resume(id: number, mode: Parameters<typeof takeSale>[3]) {
-    const done = save(
-      (draft, x) => takeSale(draft, x, id, mode),
+  const quantity = (id: number, qty: number) => void save(() => command('pos.till', { id, qty }), '', panel)
+  async function resume(id: number, mode: CommandInput<'pos.take'>['mode']) {
+    const done = await save(
+      () => command('pos.take', { id, mode }),
       mode === 'cancel' ? 'Transaksi dibatalkan.' : 'Tinjau harga dan jumlah sebelum membayar.',
       mode === 'cancel' ? 'held' : undefined,
     )
@@ -136,29 +110,26 @@ export function Register() {
         }}
       />,
     )
-  function finish() {
+  async function finish() {
+    if (busy) return
+    lock(true)
+    const sale = { key, method, cash: method === 'Tunai' ? received : 0n, total } as CommandInput<'pos.sell'>
     let id = 0
-    if (
-      save(
-        (draft, x) => {
-          ensure(navigator.onLine || method === 'Tunai', 'Saat offline pilih tunai.')
-          const o = checkout(draft, x, {
-            pos: true,
-            ship: 'Serah langsung',
-            method,
-            code: '',
-            address: '',
-            cash: method === 'Tunai' ? received : 0n,
-            saleKey: key,
-          })
-          ensure(o.total === total, 'Total berubah. Tinjau kembali keranjang.')
-          if (!navigator.onLine && !o.queue) o.queue = 'pending'
-          id = o.id
-        },
-        method === 'Tunai' ? 'Transaksi selesai.' : 'Serahkan barang setelah dana masuk.',
-      )
+    await save(
+      async () => {
+        try {
+          if (!navigator.onLine) throw new Unreachable()
+          id = await command('pos.sell', sale)
+        } catch (e) {
+          // Kuncinya sama, jadi nota yang ternyata sudah sampai ke server tidak tercatat dua kali.
+          if (!(e instanceof Unreachable) || method !== 'Tunai') throw e
+          id = await sellOffline(sale)
+        }
+      },
+      method === 'Tunai' ? 'Transaksi selesai.' : 'Serahkan barang setelah dana masuk.',
     )
-      go('receipt/' + id)
+    lock(false)
+    if (id) go('receipt/' + id)
   }
   const restock = (id: number) => show('Belanja stok', <StockSheet product={id} />)
   const cart = (
@@ -169,11 +140,7 @@ export function Register() {
           maxLength={80}
           value={a.tillLabel ?? ''}
           placeholder="Contoh, Ibu Rani"
-          onChange={(e) =>
-            apply((_, x) => {
-              x.tillLabel = e.target.value
-            }, '')
-          }
+          onChange={(e) => void command('pos.label', { label: e.target.value })}
         />
       </label>
       <div className="pos-lines">
@@ -189,7 +156,7 @@ export function Register() {
                 <button
                   className="link"
                   aria-label={'Hapus ' + g?.name}
-                  onClick={() => quantity(+k, 0, true)}
+                  onClick={() => quantity(+k, 0)}
                 >
                   Hapus
                 </button>
@@ -226,13 +193,7 @@ export function Register() {
                         raw = e.target.value
                       if (Number.isSafeInteger(n) && n >= 1 && n <= left) quantity(+k, n)
                       else
-                        save(
-                          (_, actor) => {
-                            ;(actor.tillInvalid ??= {})[+k] = raw
-                          },
-                          '',
-                          panel,
-                        )
+                        void save(() => command('pos.till', { id: +k, qty: 0, raw }), '', panel)
                     }}
                   />
                   <button
@@ -296,8 +257,12 @@ export function Register() {
         <button
           className="btn"
           disabled={!count || invalid}
-          onClick={() => {
-            if (save(holdSale, 'Transaksi ditahan. Stok belum berkurang.') && step !== 'pilih') go(p, true)
+          onClick={async () => {
+            if (
+              (await save(() => command('pos.hold', {}), 'Transaksi ditahan. Stok belum berkurang.')) &&
+              step !== 'pilih'
+            )
+              go(p, true)
           }}
         >
           Tahan
@@ -336,7 +301,7 @@ export function Register() {
                 onClick={() => {
                   pick(h.id)
                   if (count) change('swap')
-                  else resume(h.id, 'resume')
+                  else void resume(h.id, 'resume')
                 }}
               >
                 Lanjutkan
@@ -360,10 +325,10 @@ export function Register() {
         <p>
           Pilih tindakan untuk {count} barang di keranjang saat ini sebelum membuka #{selected}.
         </p>
-        <button className="primary" disabled={invalid} onClick={() => resume(selected, 'swap')}>
+        <button className="primary" disabled={invalid} onClick={() => void resume(selected, 'swap')}>
           Tahan dan lanjutkan
         </button>
-        <button className="btn" onClick={() => resume(selected, 'discard')}>
+        <button className="btn" onClick={() => void resume(selected, 'discard')}>
           Kosongkan dan lanjutkan
         </button>
       </>
@@ -373,13 +338,7 @@ export function Register() {
         <p>{count} barang dan label aktif akan dihapus. Transaksi tertahan tetap tersedia.</p>
         <button
           className="btn"
-          onClick={() =>
-            save((_, x) => {
-              x.tillInvalid = undefined
-              x.till = {}
-              x.tillLabel = undefined
-            }, 'Keranjang dikosongkan.')
-          }
+          onClick={() => void save(() => command('pos.clear', {}), 'Keranjang dikosongkan.')}
         >
           Ya, kosongkan
         </button>
@@ -388,7 +347,7 @@ export function Register() {
     cancel: (
       <>
         <p>Keranjang #{selected} akan dihapus. Stok tetap sama.</p>
-        <button className="btn" onClick={() => resume(selected, 'cancel')}>
+        <button className="btn" onClick={() => void resume(selected, 'cancel')}>
           Ya, batalkan
         </button>
       </>
@@ -417,7 +376,7 @@ export function Register() {
       className="pos-check"
       onSubmit={(e) => {
         e.preventDefault()
-        finish()
+        void finish()
       }}
     >
       <div className="pos-due">
@@ -511,7 +470,7 @@ export function Register() {
         ))}
       {error && <p role="alert">{error}</p>}
       <div className="pos-bar">
-        <button className="primary" disabled={issues || !count || !ready}>
+        <button className="primary" disabled={busy || issues || !count || !ready}>
           {method === 'Tunai'
             ? 'Terima ' + currency(total) + ' dan serahkan'
             : method === 'QRIS'

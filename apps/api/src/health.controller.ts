@@ -1,16 +1,16 @@
-import { Controller, Get, Header } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Header, HttpException } from '@nestjs/common'
+import { query } from './server/db'
 
-@ApiTags('Status')
 @Controller('health')
 export class HealthController {
   @Get()
   @Header('Cache-Control', 'no-store')
-  @ApiOkResponse({
-    description: 'Proses API menerima permintaan.',
-    schema: { type: 'object', properties: { status: { type: 'string', enum: ['ok'] } }, required: ['status'] },
-  })
-  getHealth(): { status: 'ok' } {
-    return { status: 'ok' };
+  async getHealth() {
+    try {
+      await query('SELECT rev FROM clock WHERE id=1')
+      return { status: 'ok' }
+    } catch {
+      throw new HttpException({ status: 'database' }, 503)
+    }
   }
 }

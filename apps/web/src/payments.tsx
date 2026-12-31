@@ -1,12 +1,11 @@
 import QRCode from 'qrcode'
-import { log } from './audit'
 import { thermalFile } from './thermal'
 import { useEffect, useState } from 'react'
 import { useScreen, Row, Field, Form, Icon } from './ui'
 import { BankForm, Notice } from './readiness'
-import { bankParts, reopenSale, returnSale } from './sales'
-import { charge, cancelQr, ensure, currency, change, voidSale, type Order } from './domain'
-import { parseQr, sample, dynamicQr } from './qris'
+import { bankParts } from '@ara/core/sales'
+import { ensure, currency, type Order } from '@ara/core/domain'
+import { parseQr, dynamicQr } from '@ara/core/qris'
 function QR({ text }: { text: string }) {
   const [src, set] = useState('')
   useEffect(() => {
@@ -20,7 +19,7 @@ function QR({ text }: { text: string }) {
   }, [text])
   return (
     <img
-      alt="Kode QR simulasi"
+      alt="Kode QRIS"
       width="248"
       style={{ maxWidth: '100%', margin: 'auto' }}
       src={src || undefined}
@@ -29,8 +28,8 @@ function QR({ text }: { text: string }) {
 }
 /** Pengaturan QRIS. Dengan `done`, tampil sebagai lembar lalu kembali ke pekerjaan semula. */
 export function QrisSettings({ done }: { done?: () => void }) {
-  const { a, apply, go } = useScreen()
-  const [step, stage] = useState<'start' | 'setup' | 'sample' | 'bank' | 'success'>(
+  const { a, run, go } = useScreen()
+  const [step, stage] = useState<'start' | 'setup' | 'bank' | 'success'>(
     !done || a.qris ? 'start' : a.bank ? 'setup' : 'bank',
   )
   const [returnTo, remember] = useState<'start' | 'setup'>(done && !a.qris ? 'setup' : 'start')
@@ -86,7 +85,7 @@ export function QrisSettings({ done }: { done?: () => void }) {
         </div>
         <h2 role="status">QRIS berhasil terhubung!</h2>
         <p>
-          Kasir kini bisa menerima pembayaran simulasi atas nama <strong>{profile.name}</strong>.
+          Kasir kini bisa menerima pembayaran atas nama <strong>{profile.name}</strong>.
         </p>
         <button className="primary" onClick={() => go('pos')}>
           Buka POS
@@ -124,7 +123,7 @@ export function QrisSettings({ done }: { done?: () => void }) {
         <button
           className="link"
           onClick={() => {
-            remember(step === 'setup' || step === 'sample' ? 'setup' : 'start')
+            remember(step === 'setup' ? 'setup' : 'start')
             stage('bank')
           }}
         >
@@ -140,8 +139,6 @@ export function QrisSettings({ done }: { done?: () => void }) {
         <h2>
           {step === 'setup'
             ? 'Hubungkan QRIS'
-            : step === 'sample'
-              ? 'Contoh QRIS'
             : profile?.active
               ? 'QRIS terhubung'
               : 'Terima pembayaran QRIS'}
@@ -153,7 +150,6 @@ export function QrisSettings({ done }: { done?: () => void }) {
                 ? profile.name + ' · ' + profile.provider
                 : 'Hubungkan QRIS toko sekali. Nominal pembayaran akan mengikuti total transaksi di kasir.'}
             </p>
-            <small>Simulasi lokal · Tidak ada uang yang dipindahkan.</small>
             {!profile && (
               <button
                 className="primary"
@@ -169,19 +165,13 @@ export function QrisSettings({ done }: { done?: () => void }) {
               <>
                 <button
                   className={profile.active ? 'btn' : 'primary'}
-                  onClick={() => {
+                  onClick={async () => {
+                    const on = !profile.active
                     if (
-                      apply(
-                        (s, x) => {
-                          ensure(x.qris && x.bank, 'Periksa profil dan rekening.')
-                          x.qris.active = !x.qris.active
-                          log(s, x, x.qris.active ? 'Aktifkan QRIS' : 'Matikan QRIS', x.name)
-                        },
-                        profile.active ? 'QRIS dinonaktifkan.' : 'QRIS aktif.',
-                        undefined,
-                        { keep: profile.active },
-                      ) &&
-                      !profile.active
+                      (await run('qris.active', { active: on }, on ? 'QRIS aktif.' : 'QRIS dinonaktifkan.', undefined, {
+                        keep: !on,
+                      })) &&
+                      on
                     )
                       ready()
                   }}
@@ -194,30 +184,9 @@ export function QrisSettings({ done }: { done?: () => void }) {
               </>
             )}
           </>
-        ) : step === 'sample' ? (
-          <>
-            <QR text={sample} />
-            <p>QR statis tanpa nominal · ARASS & Co Demo</p>
-            <button
-              className="primary"
-              onClick={() => {
-                set(sample)
-                fail('')
-                stage('setup')
-              }}
-            >
-              Gunakan contoh
-            </button>
-            <button className="link" onClick={() => stage('setup')}>
-              Batal
-            </button>
-          </>
         ) : (
           <>
             <p>Pilih gambar QRIS statis tanpa nominal.</p>
-            <button className="link" onClick={() => stage('sample')}>
-              Lihat contoh QRIS
-            </button>
             <label className="bank-upload">
               <Icon name="Upload" /> Pilih gambar QRIS statis
               <input
@@ -250,18 +219,12 @@ export function QrisSettings({ done }: { done?: () => void }) {
             <button
               className="primary"
               disabled={!raw.trim()}
-              onClick={() => {
+              onClick={async () => {
                 try {
-                  const data = parseQr(raw)
+                  parseQr(raw)
                   dynamicQr(raw, 10000n)
-                  if (
-                    apply((s, x) => {
-                      ensure(x.role <= 4 && !!x.bank, 'Simpan rekening terlebih dahulu.')
-                      log(s, x, 'Ubah QRIS', x.name, { before: x.qris?.name, after: data.name })
-                      x.qris = { ...data, active: true }
-                    }, 'QRIS aktif.')
-                  )
-                    ready()
+                  await run('qris.save', { raw }, 'QRIS aktif.', undefined, { raise: true })
+                  ready()
                 } catch (e) {
                   fail((e as Error).message)
                 }
@@ -305,7 +268,7 @@ function Countdown({ until }: { until: number }) {
   )
 }
 function ReturnForm({ o }: { o: Order }) {
-  const { apply } = useScreen()
+  const { run } = useScreen()
   const [qty, pick] = useState<Record<number, number>>({})
   const [damaged, mark] = useState<Record<number, boolean>>({})
   const [resolution, resolve] = useState<'Refund' | 'Tukar'>('Refund')
@@ -321,21 +284,22 @@ function ReturnForm({ o }: { o: Order }) {
             ? 'Tukar ' + count + ' barang'
             : 'Kembalikan ' + currency(amount)
       }
-      on={(d) => {
-        apply(
-          (s, x) =>
-            returnSale(s, x, s.orders.find((i) => i.id === o.id)!, {
-              items: o.lines.map((_, index) => ({ index, qty: qty[index] ?? 0, damaged: !!damaged[index] })),
-              reason: d.reason!,
-              resolution,
-              via,
-              reference: d.reference,
-            }),
+      on={(d) =>
+        run(
+          'pos.return',
+          {
+            id: o.id,
+            items: o.lines.map((_, index) => ({ index, qty: qty[index] ?? 0, damaged: !!damaged[index] })),
+            reason: d.reason!,
+            resolution,
+            via,
+            reference: d.reference,
+          },
           resolution === 'Tukar' ? 'Penukaran dicatat.' : 'Retur dicatat dan stok diperbarui.',
           undefined,
           { raise: true },
         )
-      }}
+      }
     >
       {o.lines.map((l, i) => {
         const left = l.qty - l.returned,
@@ -414,7 +378,7 @@ function ReturnForm({ o }: { o: Order }) {
   )
 }
 export function PaymentTools({ o }: { o: Order }) {
-  const { s, a, apply, show } = useScreen()
+  const { s, a, run, show } = useScreen()
   const own = o.seller === a.id
   const [opened] = useState(() => Date.now())
   const fresh = !!o.received && opened - o.received <= 7 * 86400000
@@ -448,11 +412,7 @@ export function PaymentTools({ o }: { o: Order }) {
   if (own && o.pos && o.stage === 'Batal' && !o.paid) {
     if (o.reopened) return <p className="warn">Barang nota ini sudah kembali ke keranjang kasir.</p>
     const back = (step: 'bayar' | 'tinjau') =>
-      apply(
-        (draft, x) => reopenSale(draft, x, draft.orders.find((i) => i.id === o.id)!, 'cart'),
-        'Barang kembali ke keranjang.',
-        'pos?step=' + step,
-      )
+      void run('pos.reopen', { id: o.id, mode: 'cart' }, 'Barang kembali ke keranjang.', 'pos?step=' + step)
     return (
       <section className="ops reopen">
         <Notice>Pembayaran belum diterima dan stok sudah dilepas. Pembeli masih di sini?</Notice>
@@ -460,12 +420,7 @@ export function PaymentTools({ o }: { o: Order }) {
           {a.qris?.active && o.method === 'QRIS' && (
             <button
               className="primary"
-              onClick={() =>
-                apply(
-                  (draft, x) => reopenSale(draft, x, draft.orders.find((i) => i.id === o.id)!, 'qris'),
-                  'QR baru berlaku 15 menit.',
-                )
-              }
+              onClick={() => void run('pos.reopen', { id: o.id, mode: 'qris' }, 'QR baru berlaku 15 menit.')}
             >
               Buat QR baru
             </button>
@@ -503,12 +458,9 @@ export function PaymentTools({ o }: { o: Order }) {
               'Batalkan nota #' + o.id,
               <Form
                 submit="Konfirmasi pembatalan"
-                on={(d) => {
-                  apply(
-                    (s, x) => voidSale(s, x, s.orders.find((i) => i.id === o.id)!, d.reason!),
-                    'Stok dikembalikan dan penerimaan dibalik.',
-                  )
-                }}
+                on={(d) =>
+                  run('pos.void', { id: o.id, reason: d.reason! }, 'Stok dikembalikan dan penerimaan dibalik.')
+                }
               >
                 <p>Pastikan uang {currency(o.total)} sudah dikembalikan dan barang diterima kembali.</p>
                 <Field name="reason" label="Alasan pembatalan (minimal 5 karakter)" />
@@ -530,12 +482,7 @@ export function PaymentTools({ o }: { o: Order }) {
     return (
       <button
         className="btn"
-        onClick={() =>
-          apply((s) => {
-            ensure(navigator.onLine, 'Hubungkan internet.')
-            charge(s, s.orders.find((i) => i.id === o.id)!)
-          })
-        }
+        onClick={() => void run('order.qr', { id: o.id }, 'QRIS siap dipindai.')}
       >
         Bayar dengan QRIS
       </button>
@@ -547,7 +494,7 @@ export function PaymentTools({ o }: { o: Order }) {
       <strong>{currency(o.total)}</strong>
       <QR text={o.charge.payload} />
       <Countdown key={o.charge.expires} until={o.charge.expires} />
-      <small>QR simulasi · Berlaku sampai {new Date(o.charge.expires).toLocaleTimeString('id-ID')}</small>
+      <small>Berlaku sampai {new Date(o.charge.expires).toLocaleTimeString('id-ID')}</small>
       <div className="inline">
         {own && (
           <button
@@ -557,14 +504,15 @@ export function PaymentTools({ o }: { o: Order }) {
                 'Verifikasi QRIS',
                 <Form
                   submit={'Dana ' + currency(o.total) + ' masuk' + (o.pos ? ', serahkan barang' : '')}
-                  on={(d) => {
-                    apply((s, x) => {
-                      ensure(navigator.onLine, 'Hubungkan internet.')
-                      const order = s.orders.find((i) => i.id === o.id)!
-                      ensure(order.charge?.expires === o.charge?.expires, 'Tagihan berubah.')
-                      change(s, x, order, 'Verifikasi transfer', d)
-                    }, 'Pembayaran QRIS tercatat.', undefined, { raise: true })
-                  }}
+                  on={(d) =>
+                    run(
+                      'order.act',
+                      { id: o.id, action: 'Verifikasi transfer', data: d, qr: o.charge!.expires },
+                      'Pembayaran QRIS tercatat.',
+                      undefined,
+                      { raise: true },
+                    )
+                  }
                 >
                   <Field
                     label="Nominal diterima (Rp)"
@@ -586,7 +534,7 @@ export function PaymentTools({ o }: { o: Order }) {
         )}
         <button
           className="btn"
-          onClick={() => apply((s) => cancelQr(s, s.orders.find((i) => i.id === o.id)!), 'QRIS dibatalkan.')}
+          onClick={() => void run('order.qr.cancel', { id: o.id }, 'QRIS dibatalkan.')}
         >
           Batalkan QRIS
         </button>

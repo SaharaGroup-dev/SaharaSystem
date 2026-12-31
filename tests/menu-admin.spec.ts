@@ -1,11 +1,11 @@
-import { test, expect, type Page } from './sesi'
+import { test, expect, type Page, buka } from './sesi'
 
 const byName = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const title = (page: Page) => page.locator('main h1')
 
 test('D24 · induk HP dan sidebar desktop tidak menggandakan tujuan', async ({ page }) => {
   const mobile = test.info().project.name === 'hp'
-  await page.goto('/demo/0/all')
+  await buka(page, 0, 'all')
   const all = page.locator('.d20-all')
   await all.getByRole('button', { name: 'Mitra', exact: true }).click()
   const hub = page.locator('.module-home')
@@ -43,7 +43,7 @@ test('D24 · induk HP dan sidebar desktop tidak menggandakan tujuan', async ({ p
 })
 
 test('D24 · riwayat siaran dan jurnal dapat dicari tanpa menambah ikon', async ({ page }) => {
-  await page.goto('/demo/0/all')
+  await buka(page, 0, 'all')
   const q = page.locator('#admin-find')
   const menu = page.locator('.d20-all')
   await expect(menu).not.toContainText('Riwayat siaran')
@@ -58,7 +58,7 @@ test('D24 · riwayat siaran dan jurnal dapat dicari tanpa menambah ikon', async 
   ] as const) {
     await q.fill(key)
     await menu.locator('.menu-results button').first().press('Enter')
-    await expect(page).toHaveURL('/demo/0/' + path)
+    await expect(page).toHaveURL('/app/' + path)
     if (test.info().project.name === 'hp') await byName(page, 'Kembali').click()
     else await page.goBack()
     await expect(q).toHaveValue(key)
@@ -67,18 +67,18 @@ test('D24 · riwayat siaran dan jurnal dapat dicari tanpa menambah ikon', async 
 
 test('D24 · mutasi dan pengadaan memakai aksi serta status setempat', async ({ page }) => {
   const mobile = test.info().project.name === 'hp'
-  await page.goto('/demo/0/inventory')
+  await buka(page, 0, 'inventory')
   await byName(page, 'Mutasi stok').click()
   await expect(page.locator('main .module-home')).toHaveCount(0)
   await byName(page, 'Catat keluar').click()
-  await expect(page).toHaveURL('/demo/0/inventory?tab=5')
+  await expect(page).toHaveURL('/app/inventory?tab=5')
   await page.goBack()
   await byName(page, 'Catat masuk').click()
-  await expect(page).toHaveURL('/demo/0/inventory?tab=4')
-  await page.goto('/demo/0/suppliers')
+  await expect(page).toHaveURL('/app/inventory?tab=4')
+  await buka(page, 0, 'suppliers')
   await byName(page, 'Pembelian').click()
   await byName(page, 'Selesai').click()
-  await expect(page).toHaveURL('/demo/0/suppliers?tab=4')
+  await expect(page).toHaveURL('/app/suppliers?tab=4')
   await page.reload()
   await expect(byName(page, 'Selesai')).toHaveAttribute('aria-pressed', 'true')
   await byName(page, 'Aktif').click()
@@ -92,7 +92,7 @@ test('D24 · mutasi dan pengadaan memakai aksi serta status setempat', async ({ 
 
 test('D24 · ringkasan dan pengeluaran memakai periode yang sama', async ({ page }) => {
   const mobile = test.info().project.name === 'hp'
-  await page.goto('/demo/0/finance')
+  await buka(page, 0, 'finance')
   await expect(title(page)).toHaveText('Keuangan')
   await expect(page.locator('.module-home button')).toHaveCount(mobile ? 5 : 0)
   if (!mobile)

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { currency, integer, price } from './domain'
-import { bankParts, saveBank, suggestedQty } from './sales'
+import { currency, integer, price } from '@ara/core/domain'
+import { bankParts, suggestedQty } from '@ara/core/sales'
 import { Field, Form, Icon, useScreen } from './ui'
 import './readiness.css'
 
@@ -56,15 +56,15 @@ export function Notice({
 
 const banks = ['BCA', 'BNI', 'BRI', 'BSI', 'BTN', 'CIMB Niaga', 'Danamon', 'Mandiri', 'Permata', 'SeaBank']
 export function BankForm({ keep = false, done }: { keep?: boolean; done?: () => void }) {
-  const { a, apply } = useScreen()
+  const { a, run } = useScreen()
   const now = bankParts(a.bank)
   return (
     <Form
       submit="Simpan rekening"
-      on={(d) => {
-        apply(
-          (draft, x) =>
-            saveBank(draft, x, { name: d.bankName!, number: d.bankNumber!, owner: d.bankOwner! }, d.bankReason),
+      on={async (d) => {
+        await run(
+          'profile.bank',
+          { name: d.bankName!, number: d.bankNumber!, owner: d.bankOwner!, reason: d.bankReason },
           'Rekening tujuan disimpan.',
           undefined,
           { keep, raise: true },
@@ -78,7 +78,7 @@ export function BankForm({ keep = false, done }: { keep?: boolean; done?: () => 
         name="bankOwner"
         label="Nama pemilik"
         value={now.owner || (a.role ? a.name : '')}
-        hint="Sama persis dengan nama di buku rekening. Simulasi: jangan isi rekening asli."
+        hint="Sama persis dengan nama di buku rekening."
       />
       {a.bank.trim() && (
         <Field name="bankReason" label="Alasan mengganti" placeholder="Contoh, rekening lama ditutup" />
@@ -117,7 +117,7 @@ export function BankLine({ bank, copy = true }: { bank: string; copy?: boolean }
 
 /** Tambah barang yang habis ke keranjang belanja tanpa meninggalkan kasir. */
 export function StockSheet({ product }: { product: number }) {
-  const { s, a, apply } = useScreen()
+  const { s, a, run } = useScreen()
   const g = s.goods[product]!,
     unit = price(g, a.role)
   const [qty, set] = useState(() => String(suggestedQty(s, a.id, product)))
@@ -125,17 +125,15 @@ export function StockSheet({ product }: { product: number }) {
   return (
     <Form
       submit="Tambah ke keranjang belanja"
-      on={() => {
-        apply(
-          (_, x) => {
-            const old = x.cart[product]
-            x.cart[product] = { ...old, qty: integer((old?.qty ?? 0) + integer(count)), price: unit }
-          },
+      on={() =>
+        run(
+          'cart.set',
+          { items: [{ id: product, qty: integer((a.cart[product]?.qty ?? 0) + integer(count)) }] },
           g.name + ' masuk keranjang belanja.',
           undefined,
           { raise: true },
         )
-      }}
+      }
     >
       <div className="stock-line">
         <img src={g.photo} alt="" />

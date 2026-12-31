@@ -1,21 +1,21 @@
 import { FileInput } from './controls'
 import { readRows } from './spreadsheet'
 import { useState } from 'react'
-import { currency, integer, rupiah } from './domain'
-import { tiers } from './fixtures'
-import { importIssues, productIssues, saveProduct } from './products'
+import { currency, integer, rupiah } from '@ara/core/domain'
+import { tiers } from '@ara/core/catalog'
+import { importIssues, productIssues } from '@ara/core/products'
 import { Card, Download, Empty, Field, Form, Row, useScreen, type Data } from './ui'
 import './catalog.css'
 
 /** Tambah atau ubah produk. `?edit=nomor` membuka produk yang sudah ada. */
 export function ProductPage() {
-  const { s, apply, go } = useScreen()
+  const { s, run, go } = useScreen()
   const asked = new URLSearchParams(location.search).get('edit'),
     g = asked === null ? undefined : s.goods[Number(asked)]
   const [issues, setIssues] = useState<Data>({})
   if (asked !== null && !g) return <Empty kind="search">Produk tidak ditemukan.</Empty>
   const categories = [...new Set(s.goods.map((x) => x.category))]
-  function send(d: Data) {
+  async function send(d: Data) {
     const found = productIssues(s, d, g?.id)
     setIssues(found)
     const first = Object.keys(found)[0]
@@ -29,28 +29,33 @@ export function ProductPage() {
           : Object.keys(found).length + ' isian perlu diperbaiki.',
       )
     }
-    let id = 0
-    apply(
-      (draft, x) => {
-        id = saveProduct(draft, x, {
-          id: g?.id,
-          sku: d.sku!,
-          name: d.name!,
-          category: d.category ?? '',
-          unit: d.unit!,
-          photo: d.file,
-          active: d.visibility === 'Tayang',
-          limit: integer(d.limit || 0, 0),
-          prices: tiers.map((_, i) => rupiah(d['t' + i])),
-          reason: d.priceReason,
-          opening: Number(d.openQty) ? { qty: integer(d.openQty), cost: rupiah(d.openCost) } : undefined,
-        })
+    const done = await run(
+      'product.save',
+      {
+        id: g?.id,
+        sku: d.sku!,
+        name: d.name!,
+        category: d.category,
+        unit: d.unit!,
+        photo: d.file,
+        active: d.visibility === 'Tayang',
+        limit: integer(d.limit || 0, 0),
+        prices: tiers.map((_, i) => rupiah(d['t' + i])),
+        reason: d.priceReason,
+        opening: Number(d.openQty) ? { qty: integer(d.openQty), cost: rupiah(d.openCost) } : undefined,
+        story: g?.story && {
+          tagline: d.tagline!,
+          text: d.story!,
+          top: d.top!,
+          heart: d.heart!,
+          base: d.base!,
+        },
       },
       'Produk disimpan.',
       undefined,
       { raise: true },
     )
-    go('detail/' + id, true)
+    if (done) go('detail/' + done.value, true)
   }
   return (
     <section
@@ -91,6 +96,23 @@ export function ProductPage() {
           <h2>Foto</h2>
           <Field type="file" name="file" accept="image/*" label="Foto produk" preview={g?.photo} optional />
         </section>
+        {g?.story && (
+          <section>
+            <h2>Cerita di halaman utama</h2>
+            <Field name="tagline" label="Kalimat pembuka" value={g.story.tagline} />
+            <Field name="story" type="textarea" label="Cerita" value={g.story.text} />
+            <div className="pair">
+              {(['Top', 'Heart', 'Base'] as const).map((note, i) => {
+                const name = note.toLowerCase()
+                return (
+                  <div className="cell" key={note}>
+                    <Field name={name} label={note + ' notes'} value={g.story!.notes[i]?.[1]} />
+                  </div>
+                )
+              })}
+            </div>
+          </section>
+        )}
         <section>
           <h2>Harga per role</h2>
           <div className="pair">
@@ -153,7 +175,7 @@ export function ProductPage() {
 }
 
 export function Import() {
-  const { s, a, apply, say } = useScreen(),
+  const { s, a, run, say } = useScreen(),
     [rows, set] = useState<string[][]>([]),
     [file, setFile] = useState('')
   const headers = ['SKU', 'Nama', 'Satuan', ...(a.role ? ['Harga pasokan'] : tiers)]
@@ -209,32 +231,9 @@ export function Import() {
         className="primary"
         disabled={!rows.length || !!wrong}
         onClick={() =>
-          apply(
-            (d, x) => {
-              for (const row of rows) {
-                const [sku, name, unit, ...amounts] = row as [string, string, string, ...string[]]
-                if (x.role)
-                  d.supply.push({
-                    supplier: x.id,
-                    sku,
-                    name,
-                    unit,
-                    id: d.supply.length,
-                    price: rupiah(amounts[0]),
-                    product: -1,
-                  })
-                else
-                  saveProduct(d, x, {
-                    sku,
-                    name,
-                    unit,
-                    category: 'Lainnya',
-                    active: true,
-                    limit: 20,
-                    prices: amounts.map(rupiah),
-                  })
-              }
-            },
+          void run(
+            'product.import',
+            { rows },
             rows.length + ' produk diimpor.',
             a.role ? 'supply' : 'products?tab=0',
           )

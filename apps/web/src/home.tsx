@@ -1,10 +1,13 @@
 import { Entrance } from './entrance'
+import { useEffect, useState } from 'react'
 import { MenuGrid } from './admin'
-import { financials, sale } from './finance'
+import { ask } from './server'
+import { financials, sale } from '@ara/core/finance'
 import { Trends } from './directory'
 import {
   canMonitor,
   reflectionIndex,
+  religiousDays,
   available,
   centralReview,
   centralProof,
@@ -13,12 +16,81 @@ import {
   potential,
   sellerLabel,
   voucherBalance,
-} from './domain'
-import { permittedPage, messagesFor } from './navigation'
+} from '@ara/core/domain'
+import { permittedPage, messagesFor } from '@ara/core/navigation'
 import { Card, Icon, Row, Link, Empty, useScreen } from './ui'
 type Stat = [path: string, value: number, label: string]
+type Quote = {
+  jenis: string
+  rujukan: string
+  teks: string
+  arab: string
+  sumber: string
+  tautan: string
+  derajat: string | null
+}
+let quotes: Promise<Quote[]> | undefined
+/** Satu kutipan untuk tiap akun, berganti tiap lima jam. */
+function Reflection() {
+  const { s, a, show } = useScreen()
+  const [list, fill] = useState<Quote[]>()
+  const [now] = useState(() => Date.now())
+  useEffect(() => {
+    let live = true
+    quotes ??= ask<Quote[]>('renungan')
+    quotes.then((x) => live && fill(x)).catch(() => {
+      quotes = undefined
+      if (live) fill([])
+    })
+    return () => {
+      live = false
+    }
+  }, [])
+  // Tempatnya sudah disediakan, jadi isi beranda tidak bergeser saat kutipan tiba.
+  if (!list)
+    return (
+      <div className="reflection" style={{ visibility: 'hidden' }} aria-hidden="true">
+        <span>…</span>
+        <b>
+          …<br />…<br />…
+        </b>
+        <small>…</small>
+      </div>
+    )
+  if (!list.length) return null
+  const quote = list[reflectionIndex(now, a.id, list.length, new Set([...religiousDays, ...(s.holidays ?? [])]))]!
+  return (
+    <Entrance
+      as="button"
+      className="reflection"
+      onClick={() =>
+        show(
+          'Renungan hari ini',
+          <>
+            <p lang="ar" dir="rtl" className="arabic">
+              {quote.arab}
+            </p>
+            <p>“{quote.teks}”</p>
+            <strong>{quote.rujukan}</strong>
+            {quote.derajat && <small>{quote.derajat}</small>}
+            <a className="link" href={quote.tautan} target="_blank" rel="noopener noreferrer">
+              {quote.sumber}
+            </a>
+          </>,
+        )
+      }
+    >
+      <span>
+        <Icon name="BookOpen" size={17} />
+        Renungan hari ini
+      </span>
+      <b>“{quote.teks}”</b>
+      <small>{quote.rujukan}</small>
+    </Entrance>
+  )
+}
 export function Home() {
-  const { s, a, go, show } = useScreen(),
+  const { s, a, go } = useScreen(),
     r = a.role
   const orders = s.orders.filter(
     (o) => permittedPage(a, 'orders') && (r === 1 ? o.seller === a.id && !o.pos : o.buyer === a.id),
@@ -72,33 +144,9 @@ export function Home() {
               ] satisfies Stat[])
             : []),
         ]
-  const reflections = [
-    ['Sesungguhnya beserta kesulitan ada kemudahan.', 'QS. Al-Insyirah · 6'],
-    ['Sesungguhnya Allah beserta orang-orang yang sabar.', 'QS. Al-Baqarah · 153, penggalan'],
-    ['Dan bahwa manusia hanya memperoleh apa yang telah diusahakannya.', 'QS. An-Najm · 39'],
-  ]
-  const [text, source] = reflections[reflectionIndex(Date.now(), a.id, reflections.length)]!
   return (
     <>
-      <Entrance as="button"
-        className="reflection"
-        onClick={() =>
-          show(
-            'Renungan hari ini',
-            <>
-              <p>“{text}”</p>
-              <small>{source}</small>
-            </>,
-          )
-        }
-      >
-        <span>
-          <Icon name="BookOpen" size={17} />
-          Renungan hari ini
-        </span>
-        <b>“{text}”</b>
-        <small>{source}</small>
-      </Entrance>
+      <Reflection />
       <Entrance as="section" className="attention">
         <div className="inline">
           <Icon name="ClipboardList" size={17} />
@@ -172,7 +220,7 @@ export function Home() {
 
 // Angka usaha dipisah dari Perlu perhatian supaya antrean kerja tidak bercampur dengan nominal.
 function Figures() {
-  const { s, a, apply, go } = useScreen()
+  const { s, a, run, go } = useScreen()
   const sales = s.orders.filter((o) => o.seller === a.id && o.shipped && !o.pos)
   const tills = s.orders.filter((o) => o.seller === a.id && o.pos && o.paid).length
   return (
@@ -183,14 +231,7 @@ function Figures() {
           className="square"
           aria-label="Sembunyikan nominal"
           aria-pressed={!!a.hide}
-          onClick={() =>
-            apply(
-              (_, x) => {
-                x.hide = !x.hide
-              },
-              a.hide ? 'Nominal ditampilkan.' : 'Nominal disembunyikan.',
-            )
-          }
+          onClick={() => void run('profile.hide', { hide: !a.hide }, a.hide ? 'Nominal ditampilkan.' : 'Nominal disembunyikan.')}
         >
           <Icon name="Eye" />
         </button>

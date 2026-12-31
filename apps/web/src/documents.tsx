@@ -1,47 +1,20 @@
 import { useEffect, useState } from 'react'
-import { currency, fmt, ensure } from './domain'
-import { poDue, poLines } from './purchasing'
-import { useScreen } from './ui'
+import type { PO } from '@ara/core/domain'
+import { useScreen, whatsapp } from './ui'
 
 type Letter = { version: number; lines: string[] }
-export function PurchaseLetter({ po }: { po: import('./domain').PO }) {
-  const { s, a, show, apply } = useScreen()
+export function PurchaseLetter({ po }: { po: PO }) {
+  const { s, a, show, run } = useScreen()
   const version = po.versions.length
   const selected = Number(new URLSearchParams(location.search).get('surat') ?? version)
   const saved = po.letters?.find((x) => x.version === selected)
   const supplier = s.accounts[po.supplier]!
   const [copy, setCopy] = useState('')
   if (a.role && po.supplier !== a.id) return null
-  const link = location.origin + '/demo/' + po.supplier + '/podetail/' + po.id + '?surat=' + selected
-  function create() {
-    const lines = [
-      s.company,
-      'Surat Pesanan PO #' + po.id + ' / v' + version,
-      fmt(Date.now()),
-      'Kepada ' + supplier.name,
-      ...poLines(po).flatMap((l) => {
-        const item = s.supply[l.item]!
-        return [item.name, l.qty + ' ' + item.unit + ' | Harga satuan saat ini ' + currency(l.cost)]
-      }),
-      ...(po.history ?? []).map((x) => 'Diterima ' + x.qty + ' x ' + currency(x.unit)),
-      'Total ' + currency(poDue(po)),
-      po.versions.at(-1) ?? '',
-      'Mohon konfirmasi ketersediaan dan estimasi pengiriman.',
-      'Simulasi lokal',
-    ]
-    const letter = { version, lines }
-    if (
-      apply((draft, actor) => {
-        const current = draft.purchases.find((x) => x.id === po.id)
-        ensure(
-          !actor.role && current && current.versions.length === version,
-          'PO berubah. Buka kembali pesanan.',
-        )
-        current.letters ??= []
-        if (!current.letters.some((x) => x.version === version)) current.letters.push(letter)
-      }, 'Surat Pesanan disimpan.')
-    )
-      preview(letter)
+  const link = location.origin + '/app/podetail/' + po.id + '?surat=' + selected
+  async function create() {
+    const done = await run('po.letter', { id: po.id, version }, 'Surat Pesanan disimpan.')
+    if (done) preview(done.value)
   }
   function preview(letter: Letter) {
     show('Surat Pesanan v' + letter.version, <LetterPreview letter={letter} id={po.id} />)
@@ -50,7 +23,7 @@ export function PurchaseLetter({ po }: { po: import('./domain').PO }) {
     <>
       <div className="inline">
         {!a.role && !po.letters?.some((x) => x.version === version) && (
-          <button className="btn" onClick={create}>
+          <button className="btn" onClick={() => void create()}>
             Buat Surat Pesanan
           </button>
         )}
@@ -67,7 +40,7 @@ export function PurchaseLetter({ po }: { po: import('./domain').PO }) {
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(link)
-                  setCopy('Tautan disalin. Buka sebagai Supplier di sesi demo ini.')
+                  setCopy('Tautan disalin.')
                 } catch {
                   setCopy(link)
                 }
@@ -135,7 +108,6 @@ function DeliveryPreview({
   const mail = 'Pengajuan Pesanan PO #' + id + ' — ARASS & Co\n' + summary + '\n' + link
   return (
     <>
-      <small>Simulasi. Pesan tidak dikirim.</small>
       {!email && !phone && (
         <button className="btn" onClick={() => go('vendor/' + account)}>
           Lengkapi Kontak
@@ -151,6 +123,18 @@ function DeliveryPreview({
               {kind} · {to}
             </summary>
             <p style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{text}</p>
+            <a
+              className="btn"
+              target="_blank"
+              rel="noopener"
+              href={
+                kind === 'WhatsApp'
+                  ? whatsapp(phone, text!)
+                  : 'mailto:' + email + '?subject=' + encodeURIComponent(text!.split('\n')[0]!) + '&body=' + encodeURIComponent(text!)
+              }
+            >
+              Buka {kind}
+            </a>
             <button
               className="btn"
               onClick={async () => {

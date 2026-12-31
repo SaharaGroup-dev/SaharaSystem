@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './sesi'
+import { test, expect, type Page, buka, isiQris } from './sesi'
 async function pay(page: Page) {
   await page.getByRole('button', { name: 'Tambah MATARA' }).click()
   const tray = page.getByRole('button', { name: /Lihat Keranjang/ })
@@ -6,19 +6,17 @@ async function pay(page: Page) {
   await page.getByRole('button', { name: 'Bayar', exact: true }).click()
 }
 test('D26 · merchant hingga pembayaran QRIS', async ({ page }) => {
-  await page.goto('/demo/0/pos')
+  await buka(page, 0, 'pos')
   await page.getByRole('button', { name: 'QRIS belum diatur' }).click()
-  await page.getByText('Lihat contoh QRIS').click()
-  await page.getByRole('button', { name: 'Gunakan contoh', exact: true }).click()
-  await page.getByText('Simpan QRIS').click()
+  await isiQris(page)
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page).toHaveURL('/demo/0/pos')
+  await expect(page).toHaveURL('/app/pos')
   await expect(page.getByRole('button', { name: 'QRIS aktif' })).toBeVisible()
   await pay(page)
   await page.getByRole('radio', { name: 'QRIS' }).click()
   await expect(page.getByText(/atas nama ARASS & CO/)).toBeVisible()
   await page.getByRole('button', { name: 'Tampilkan QRIS Rp399.000' }).click()
-  await expect(page.getByAltText('Kode QR simulasi')).toBeVisible()
+  await expect(page.getByAltText('Kode QRIS')).toBeVisible()
   await page.getByText('Verifikasi QRIS').click()
   await expect(page.getByLabel('Nominal diterima')).toHaveValue('399000')
   await page.getByLabel('Referensi mutasi').fill('QR-026')
@@ -30,7 +28,7 @@ test('D26 · merchant hingga pembayaran QRIS', async ({ page }) => {
   await expect(page.locator('.print-question')).toHaveCount(0)
 })
 test('D26 · navigasi jaringan', async ({ page }) => {
-  await page.goto('/demo/0/members?tab=4')
+  await buka(page, 0, 'members?tab=4')
   if (test.info().project.name === 'hp') await page.getByLabel('Tampilan mitra').selectOption('tree')
   else await page.getByRole('button', { name: 'Hierarki' }).click()
   await page.locator('.org-branches button,.org-unit').filter({ hasText: 'Solo' }).first().click()
@@ -41,17 +39,15 @@ test('D26 · navigasi jaringan', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 test('D26 · shift, transaksi dan pembatalan', async ({ page, context }) => {
-  await page.goto('/demo/0/pos')
+  await buka(page, 0, 'pos')
   await page.getByRole('button', { name: 'Shift belum dibuka' }).click()
   await page.getByText('Buka shift').click()
   await page.getByLabel('Modal awal').fill('50000')
   await page.locator('form').getByText('Buka shift').click()
-  if (process.env.WEB_BUILD === '1') {
-    await page.evaluate(async () => {
-      await navigator.serviceWorker.ready
-    })
-    await context.setOffline(true)
-  }
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await context.setOffline(true)
   await pay(page)
   await page.getByText('Uang pas').click()
   await page.getByRole('button', { name: /^Terima Rp.* dan serahkan$/ }).click()
@@ -63,7 +59,7 @@ test('D26 · shift, transaksi dan pembatalan', async ({ page, context }) => {
   await page.getByLabel('Alasan pembatalan').fill('Salah input barang')
   await page.getByText('Konfirmasi pembatalan').click()
   await expect(page.getByText('Salinan VOID')).toBeVisible()
-  await page.goto('/demo/0/pos')
+  await buka(page, 0, 'pos')
   await page.getByRole('button', { name: 'Shift aktif' }).click()
   await page.getByText('Tutup shift').click()
   await page.getByLabel('Uang di laci').fill('50000')
@@ -76,7 +72,7 @@ test('D26 · pemindahan agen, tampilan HP dan bagan gelap', async ({ page }) => 
   await page.addInitScript(() => {
     localStorage.saharaNight = '1'
   })
-  await page.goto('/demo/0/members?tab=4')
+  await buka(page, 0, 'members?tab=4')
   if (test.info().project.name === 'desktop') {
     await page.getByRole('button', { name: 'Hierarki' }).click()
     await page.getByRole('button', { name: 'Bagan', exact: true }).click()
@@ -148,7 +144,7 @@ test('D27 · koneksi Bluetooth lokal bertahan sampai kasir mencetak atau memutus
     })
     window.addEventListener('mock-drop', () => device.gatt.disconnect())
   })
-  await page.goto('/demo/0/pos')
+  await buka(page, 0, 'pos')
   await page.getByRole('button', { name: 'Printer belum terhubung' }).click()
   await page.getByRole('button', { name: 'Cari printer Bluetooth' }).click()
   await expect(page.locator('.printer-now')).toContainText('RPP02N Simulasi')

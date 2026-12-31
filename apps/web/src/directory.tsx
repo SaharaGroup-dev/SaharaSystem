@@ -1,15 +1,12 @@
-import { setActive } from './accounts'
 import { DateInput, dateText } from './controls'
 import { Hierarchy } from './hierarchy'
-import { log } from './audit'
 import { Entrance } from './entrance'
-import { permittedPage } from './navigation'
+import { permittedPage } from '@ara/core/navigation'
 import { SwitchView } from './admin'
-import { sale, trend } from './finance'
+import { sale, trend } from '@ara/core/finance'
 import { useState } from 'react'
-import { branches, heads } from './fixtures'
+import { branchNames } from '@ara/core/catalog'
 import {
-  appoint,
   monitored,
   currency,
   day,
@@ -18,20 +15,21 @@ import {
   lastPurchase,
   personas,
   stock,
-  notify,
   type Account,
-} from './domain'
+} from '@ara/core/domain'
 import { Card, Face, Download, Empty, Field, Filter, Form, Icon, Row, Link, Tabs, useFilter, useScreen } from './ui'
 
+const noHead = 'Belum ada Kepala Cabang'
 export function SelectBranches({ initial, on }: { initial: string; on: (ids: string) => void }) {
   const { s } = useScreen()
   const [q, find] = useState(''),
     [ids, set] = useState(initial ? initial.split(',') : [])
+  const branches = branchNames(s)
   const results = branches
     .map((name, i) => ({
       name,
       id: String(i),
-      head: s.accounts.find((x) => x.role === 1 && x.branch === name && !x.replacedBy)?.name ?? heads[i],
+      head: s.accounts.find((x) => x.role === 1 && x.branch === name && !x.replacedBy)?.name ?? noHead,
     }))
     .filter((x) => (x.name + ' ' + x.head).toLowerCase().includes(q.toLowerCase()))
   return (
@@ -67,7 +65,8 @@ export function SelectBranches({ initial, on }: { initial: string; on: (ids: str
   )
 }
 export function Branches() {
-  const { s, p, id, show, apply } = useScreen()
+  const { s, p, id, show, run } = useScreen()
+  const branches = branchNames(s)
   const [period, select] = useFilter('periode', day().slice(0, 7))
   const [section, switchPane] = useFilter('pane-' + id, '0')
   const pane = Number(section)
@@ -119,7 +118,7 @@ export function Branches() {
         <div>
           <h2>{branches[id]}</h2>
           <small>
-            {k?.name ?? heads[id]} · {active.length} mitra aktif
+            {k?.name ?? noHead} · {active.length} mitra aktif
           </small>
         </div>
         <DateInput
@@ -191,7 +190,7 @@ export function Branches() {
           </section>
           <Card title={k && !k.active ? 'Dalam pengelolaan pusat' : 'Kepala Cabang'}>
             <Row
-              name={k?.name ?? heads[id]}
+              name={k?.name ?? noHead}
               sub={k?.address}
               side={k?.phone}
               to={k ? 'member/' + k.id : undefined}
@@ -204,23 +203,7 @@ export function Branches() {
                     'Alih pengelolaan',
                     <Form
                       submit={k.active ? 'Kelola sementara' : 'Kembalikan penugasan'}
-                      on={(d) => {
-                        apply((draft, admin) => {
-                          const h = draft.accounts[k.id]!
-                          ensure(
-                            admin.role === 0 && h.active === k.active && !h.archived && d.note,
-                            'Periksa alasan dan status penugasan.',
-                          )
-                          h.active = !h.active
-                          h.epoch++
-                          log(draft, admin, 'Alih pengelolaan', h.name, {
-                            to: 'member/' + h.id,
-                            after: h.active ? 'Penugasan aktif' : 'Dikelola pusat',
-                            reason: d.note,
-                          })
-                          notify(draft, [admin.id], 'Perubahan penugasan', h.name, 'branch/' + id)
-                        })
-                      }}
+                      on={(d) => run('branch.toggle', { id: k.id, active: !k.active, note: d.note! })}
                     >
                       <p>
                         Rekening, barang dan dokumen lama tetap pada pemiliknya. Akses Kepala Cabang
@@ -242,11 +225,7 @@ export function Branches() {
                     'Tunjuk Kepala Cabang',
                     <Form
                       submit="Tetapkan pengganti"
-                      on={(d) => {
-                        apply((draft, x) =>
-                          appoint(draft, x, draft.accounts[k.id]!, draft.accounts[Number(d.head)]!, d.note!),
-                        )
-                      }}
+                      on={(d) => run('branch.appoint', { former: k.id, head: Number(d.head), note: d.note! })}
                     >
                       <Field
                         name="head"
@@ -310,7 +289,7 @@ export function Branches() {
   )
 }
 export function Directory({ members }: { members: Account[] }) {
-  const { a, s, show, apply, tab, compact, go } = useScreen()
+  const { a, s, show, run, tab, compact, go } = useScreen()
   const legacy = !a.role && tab >= 1 && tab <= 3
   const defaults = ['', '1', '2', 'agents'] as const
   const legacyRole = new URLSearchParams(location.search).get('role') ?? defaults[tab]
@@ -363,6 +342,7 @@ export function Directory({ members }: { members: Account[] }) {
       (!period || (x.joined && day(x.joined).startsWith(period))),
   )
   const split = !a.role && agents
+  const branches = branchNames(s)
   const branchIndex = (x: Account) => (x.branch ? branches.indexOf(x.branch) : branches.length)
   if (a.role === 1) filtered.sort((x, y) => Number(money(y) - money(x)))
   else if (!a.role) filtered.sort((x, y) => branchIndex(x) - branchIndex(y))
@@ -377,14 +357,9 @@ export function Directory({ members }: { members: Account[] }) {
       'Dampak perubahan',
       <Form
         submit="Terapkan"
-        on={(d) => {
-          if (
-            apply((draft, admin) => {
-              ensure(list.length, 'Pilih akun lebih dulu.')
-              for (const x of list) setActive(draft, admin, x.id, active, d.note!)
-            })
-          )
-            select([])
+        on={async (d) => {
+          ensure(list.length, 'Pilih akun lebih dulu.')
+          if (await run('account.active', { ids: list.map((x) => x.id), active, note: d.note! })) select([])
         }}
       >
         <p>
@@ -760,6 +735,7 @@ export function Trends({ directory = false, report = false }: { directory?: bool
     { show, s, close, go } = useScreen()
   const metric = key === '1' ? 1 : 0,
     period = Number(range)
+  const branches = branchNames(s)
   const scope = branches
     .map((name, i) => ({ name, i }))
     .filter((x) => !selected || selected.split(',').includes(String(x.i)))
@@ -772,7 +748,7 @@ export function Trends({ directory = false, report = false }: { directory?: bool
     (a) => [2, 3].includes(a.role) && a.active && !a.archived && scope.some((b) => b.name === a.branch),
   ).length
   const leader = (i: number) =>
-    s.accounts.find((x) => x.role === 1 && x.branch === branches[i] && !x.replacedBy)?.name ?? heads[i]
+    s.accounts.find((x) => x.role === 1 && x.branch === branches[i] && !x.replacedBy)?.name ?? noHead
   const growth = (i: number) => {
     const previous = scope.reduce((n, x) => n + metrics.data[x.i]!.previous[i]!, 0)
     return previous ? ((aggregate(i) / previous - 1) * 100).toFixed(1) + '%' : 'Belum ada pembanding'

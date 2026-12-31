@@ -1,23 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
-import { currency } from './domain'
+import { currency } from '@ara/core/domain'
 import { Icon, Row, useScreen } from './ui'
-import { manageTrust, trustSummary, verifySeal, sealEvents } from './seal'
+import { manageTrust, trustKeys, verifySeal, type TrustKey, type Verdict } from './seal'
 import { scanImage } from './seal-image'
-type Result = Awaited<ReturnType<typeof verifySeal>>
 const reason = (e: unknown) => (e instanceof Error ? e.message : 'INVALID_IMAGE')
 const labels: Record<string, string> = {
-  REGISTERED_OK: 'Asli dan terdaftar dalam sesi ini',
+  REGISTERED_OK: 'Asli dan terdaftar',
   VOID: 'Nota sudah dibatalkan',
   REFUND: 'Dana sudah dikembalikan',
   SUPERSEDED: 'Dokumen sudah diganti',
   PIXEL_TAMPERED: 'Gambar PNG telah diedit. Jangan percaya teks pada gambar.',
-  NOT_FOUND_IN_SYSTEM: 'Dokumen tidak tercatat dalam sesi ini.',
+  NOT_FOUND_IN_SYSTEM: 'Dokumen tidak tercatat di sistem.',
   DATA_MISMATCH: 'Data berbeda dari transaksi.',
-  UNSYNCED_OFFLINE_POS: 'Kasir offline belum sinkron',
   BELUM_LUNAS: 'Belum lunas. Jangan serahkan barang.',
-  DOCUMENT_EXPIRED: 'Dokumen kedaluwarsa',
   INVALID_IMAGE: 'Gambar tidak terbaca. Gunakan PNG asli atau foto QR yang jelas.',
-  CERT_REVOKED: 'Sertifikat perangkat sudah dicabut.',
   ROOT_KEY_REVOKED: 'Kunci penerbit sudah dicabut.',
   INVALID_SIGNATURE: 'Tanda tangan tidak sesuai.',
   MALFORMED_TOKEN: 'Kode dokumen tidak terbaca.',
@@ -40,33 +36,26 @@ function cameraProblem(e: unknown) {
   }
 }
 export function Verifier() {
-  const { a, s } = useScreen()
+  const { a } = useScreen()
   const [text, input] = useState(''),
-    [result, set] = useState<Result>(),
+    [result, set] = useState<Verdict>(),
     [error, fail] = useState(''),
     [pixel, seal] = useState(''),
     [camera, toggle] = useState(false),
     [busy, lock] = useState(false),
-    [asked, ask] = useState<[kid: number, action: 'rotate' | 'device' | 'revoke', id?: string]>()
-  const [trust, refresh] = useState<Awaited<ReturnType<typeof trustSummary>>>([]),
-    [events, log] = useState<string[]>([])
+    [asked, ask] = useState<[kid: number, action: 'rotate' | 'revoke']>()
+  const [trust, refresh] = useState<TrustKey[]>([])
   const video = useRef<HTMLVideoElement>(null),
     output = useRef<HTMLDivElement>(null)
-  const [version, bump] = useState(0)
   useEffect(() => {
     let live = true
-    Promise.all([trustSummary(a), sealEvents(a)])
-      .then(([items, entries]) => {
-        if (live) {
-          refresh(items)
-          log(entries)
-        }
-      })
-      .catch(() => fail('Penyimpanan lokal tidak tersedia.'))
+    trustKeys()
+      .then((keys) => live && refresh(keys))
+      .catch((e: unknown) => live && fail(reason(e)))
     return () => {
       live = false
     }
-  }, [a, version])
+  }, [])
   useEffect(() => {
     if (result || error) output.current?.scrollIntoView({ block: 'nearest' })
   }, [result, error])
@@ -81,8 +70,7 @@ export function Verifier() {
       const { token, status } =
         typeof source === 'string' ? { token: source, status: '' } : await scanImage(source)
       seal(status)
-      set(await verifySeal(token, s, a, status))
-      bump((v) => v + 1)
+      set(await verifySeal(token, status === 'PIXEL_TAMPERED'))
     } catch (e) {
       fail(reason(e))
     } finally {
@@ -147,19 +135,18 @@ export function Verifier() {
       stream?.getTracks().forEach((t) => t.stop())
     }
   }, [camera])
-  async function manage([kid, action, id]: NonNullable<typeof asked>) {
+  async function manage([kid, action]: NonNullable<typeof asked>) {
     ask(undefined)
     try {
-      await manageTrust(a, kid, action, id)
+      refresh(await manageTrust(kid, action))
       set(undefined)
       fail('')
-      bump((v) => v + 1)
     } catch (e) {
       fail(reason(e))
     }
   }
   const code = pixel === 'PIXEL_TAMPERED' ? pixel : error || result?.code || ''
-  const warn = ['UNSYNCED_OFFLINE_POS', 'BELUM_LUNAS', 'DOCUMENT_EXPIRED'].includes(code)
+  const warn = code === 'BELUM_LUNAS'
   return (
     <section
       className="verifier"
@@ -222,24 +209,23 @@ export function Verifier() {
               <Row key={i} name={l.qty + ' × ' + l.name} side={currency(l.price * BigInt(l.qty))} />
             )) ?? (
               <small>
-                Sidik barang ·{' '}
-                {Array.from(result.info.digest, (n) => n.toString(16).padStart(2, '0')).join('')}
+                Sidik barang · {result.info.digest}
               </small>
             )}
           </>
         )}
       </div>
       <details>
-        <summary>Kunci dan perangkat demo</summary>
-        {trust.map((root, i) => (
+        <summary>Kunci segel</summary>
+        {trust.map((root) => (
           <div key={root.kid}>
             <Row
               name={'Kunci #' + root.kid}
-              sub={root.revoked ? 'Dicabut' : i ? 'Hanya verifikasi' : 'Aktif'}
+              sub={root.revoked ? 'Dicabut' : root.retired ? 'Hanya verifikasi' : 'Aktif'}
             />
             {!a.role && !root.revoked && (
               <div className="inline">
-                {!i && (
+                {!root.retired && (
                   <button className="btn" onClick={() => ask([root.kid, 'rotate'])}>
                     Rotasi kunci
                   </button>
@@ -249,21 +235,6 @@ export function Verifier() {
                 </button>
               </div>
             )}
-            {root.devices.map((d) => (
-              <Row
-                key={d.id}
-                name={'Kasir ' + d.id}
-                sub={d.revoked ? 'Dicabut' : s.accounts[d.owner]?.name}
-                side={
-                  !d.revoked &&
-                  !root.revoked && (
-                    <button className="link" onClick={() => ask([root.kid, 'device', d.id])}>
-                      Cabut perangkat
-                    </button>
-                  )
-                }
-              />
-            ))}
             {asked?.[0] === root.kid && (
               <div className="sure" role="alertdialog" aria-labelledby="yakin">
                 <p id="yakin">
@@ -282,9 +253,6 @@ export function Verifier() {
               </div>
             )}
           </div>
-        ))}
-        {events.map((event, i) => (
-          <p key={i}>{event}</p>
         ))}
       </details>
     </section>

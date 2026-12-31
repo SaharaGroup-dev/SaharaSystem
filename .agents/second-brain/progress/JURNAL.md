@@ -1233,3 +1233,19 @@ D32 web utama ARASS & Co dan web kerja menjadi satu, termasuk pendaftaran mitra,
 **Pemeriksaan** Lint dan tipe bersih, 140 uji unit lulus, build bersih, E2E 250 lulus, 1 gagal karena label uji lalu lulus 20 kali setelah diperbaiki, 5 dilewati
 
 **Berikutnya** Konfirmasi harga mitra oleh pemilik, uji HP fisik, lalu Backend D30
+
+## 2026-12-31T06:38:36.345Z · mulai
+
+D33 backend penuh, MariaDB dan rilis Vercel, menggantikan usulan D30
+
+**Pemeriksaan** Rencana disetujui pemilik, D32 selesai, lint dan tipe bersih, 140 uji unit lulus
+
+**Berikutnya** Tahap 0 dasar database dan jalur Vercel
+
+## 2026-12-31T06:53:46.328Z · lanjut
+
+Rencana D33 diperbarui dengan 11 bagian dari sinkronisasi web utama, disetujui pemilik
+
+**Pemeriksaan** Rancangan penyimpanan dan perintah dicocokkan dengan kode serta skema
+
+**Berikutnya** Pindahkan aturan bisnis ke packages/core

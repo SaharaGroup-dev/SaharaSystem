@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './sesi'
+import { expect, test, type Page, buka } from './sesi'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 
@@ -16,9 +16,7 @@ type Book = {
 const workbook = () => new (local('exceljs') as { Workbook: new () => Book }).Workbook()
 
 async function become(page: Page, id: number, path: string) {
-  await page.goto('/login')
-  await page.evaluate((who) => sessionStorage.setItem('persona', String(who)), id)
-  await page.goto('/demo/' + id + '/' + path)
+  await buka(page, id, path)
 }
 
 test('D31 · Kelola akun menyaring peran dan mengubah status dalam dua ketukan', async ({ page }) => {
@@ -89,7 +87,7 @@ test('D31 · akun mitra dibuat dari template Excel sistem', async ({ page }) => 
   await expect(page.getByRole('heading', { name: '2 akun dibuat' })).toBeVisible()
   await expect(page.getByText('Belum aktivasi')).toHaveCount(2)
   await page.getByRole('button', { name: 'Kirim ulang tautan' }).click()
-  await expect(page.getByText('Tautan aktivasi disiapkan ulang untuk 2 akun.')).toBeVisible()
+  await expect(page.getByText('Tautan aktivasi dikirim ulang ke 2 akun.')).toBeVisible()
   await page.getByRole('button', { name: 'Buka Kelola akun' }).click()
   await page.getByLabel('Status akun').selectOption('Belum aktivasi')
   await page.getByPlaceholder(/HP, atau email$/).fill('Mitra Impor')

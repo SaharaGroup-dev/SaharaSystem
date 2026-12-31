@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { currency, price, type Product } from '../domain'
-import { stockFor } from '../cart'
+import { currency, price, type Product } from '@ara/core/domain'
+import { stockFor } from '@ara/core/cart'
 import { useScreen } from '../ui'
 import { useSite } from '../site'
 import { scents, type Scent } from './sea'
@@ -416,6 +416,12 @@ function Foot() {
           <a href={instagram} target="_blank" rel="noopener noreferrer">
             Instagram
           </a>
+          <button type="button" onClick={() => open('privasi')}>
+            Privasi
+          </button>
+          <button type="button" onClick={() => open('syarat')}>
+            Syarat
+          </button>
           <button type="button" onClick={enter}>
             {account ? (account.role === 6 ? 'Akun saya' : 'Buka dashboard') : 'Masuk pelanggan dan mitra'}
           </button>
@@ -453,7 +459,7 @@ function Notes({ g, firm }: { g?: Product; firm?: boolean }) {
 function Buy({ g, name }: { g?: Product; name: Scent }) {
   return (
     <div className="ar-buy">
-      {g && (
+      {g && price(g, 6) > 0n && (
         <strong>
           {currency(price(g, 6))}
           <small>Extrait de parfum, 50 ml</small>
@@ -466,7 +472,9 @@ function Buy({ g, name }: { g?: Product; name: Scent }) {
 function Order({ g, name, button }: { g?: Product; name: Scent; button?: boolean }): ReactNode {
   const { s } = useScreen()
   const { buy } = useSite()
-  const ready = !!g && stockFor(s, g) > 0
+  // Sebelum katalog tiba, tombol tetap bernama Pesan supaya tidak tampak habis.
+  const known = !!g && price(g, 6) > 0n,
+    ready = known && stockFor(s, g) > 0
   return (
     <button
       type="button"
@@ -474,7 +482,7 @@ function Order({ g, name, button }: { g?: Product; name: Scent; button?: boolean
       disabled={!ready}
       onClick={() => g && buy(g.id)}
     >
-      {ready ? 'Pesan ' + name : name + ' sedang habis'}
+      {ready || !known ? 'Pesan ' + name : name + ' sedang habis'}
     </button>
   )
 }

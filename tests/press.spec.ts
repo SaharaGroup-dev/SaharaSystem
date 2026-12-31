@@ -1,9 +1,7 @@
-import { expect, test, type Page } from './sesi'
+import { expect, test, type Page, buka } from './sesi'
 
 async function become(page: Page, id: number, path: string) {
-  await page.goto('/login')
-  await page.evaluate((who) => sessionStorage.setItem('persona', String(who)), id)
-  await page.goto('/demo/' + id + '/' + path)
+  await buka(page, id, path)
 }
 /** Catat fase tekan dan klik tanpa menjalankan aksi tombol, supaya halaman tidak berpindah. */
 async function watch(page: Page) {
@@ -58,7 +56,7 @@ test('D31 · tombol terasa ditekan, kembali utuh, dan bidang klik diam saat diso
 
 test('D31 · klik di pinggir tombol tidak pernah hilang', async ({ page }) => {
   test.skip(test.info().project.name === 'hp', 'Titik klik tepat memakai mouse.')
-  await page.goto('/demo/0/home')
+  await buka(page, 0, 'home')
   await page.waitForTimeout(1300)
   const log = await watch(page)
   const points = await page.locator('header button, .attention button, .d20-grid button').evaluateAll((all) =>
@@ -106,7 +104,7 @@ test('D31 · ketukan cepat di HP terlihat, guliran tidak menyalakan tombol', asy
 })
 
 test('D31 · papan ketik mendapat umpan balik dan pengurangan gerak dihormati', async ({ page }) => {
-  await page.goto('/demo/0/home')
+  await buka(page, 0, 'home')
   await page.waitForTimeout(1300)
   const log = await watch(page)
   const button = page.locator('.attention button').first()
@@ -123,7 +121,7 @@ test('D31 · papan ketik mendapat umpan balik dan pengurangan gerak dihormati', 
 })
 
 test('D31 · warna teks utama tetap terbaca di tema terang dan gelap', async ({ page }) => {
-  await page.goto('/demo/0/home')
+  await buka(page, 0, 'home')
   await expect(page.locator('main h1')).toHaveCSS('color', 'rgb(42, 33, 27)')
   await page.evaluate(() => localStorage.setItem('saharaNight', '1'))
   await page.reload()

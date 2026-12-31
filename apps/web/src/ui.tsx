@@ -14,13 +14,14 @@ import {
   type FormEvent,
 } from 'react'
 import { ikon } from './ikon'
-import { ensure, type Account, type State } from './domain'
-import { authPages } from './auth'
+import type { CommandInput, CommandName, CommandResult } from '@ara/core/commands'
+import { normalizedPhone, type Account, type State } from '@ara/core/domain'
+import { authPages } from '@ara/core/access'
 import { DateInput, FileInput, Suggest } from './controls'
 import { clearLeaving, leave } from './leave'
+import { upload } from './server'
 
 export type Data = Record<string, string>
-export type Action = (s: State, a: Account) => void
 export type Panel = { title: string; body: ReactNode }
 export type Screen = {
   s: State
@@ -31,12 +32,22 @@ export type Screen = {
   tab: number
   go: (path: string, replace?: boolean) => void
   back: () => void
-  /** `keep` membiarkan lembar tetap terbuka. `raise` melempar galat agar tampil di formulir. */
-  apply: (fn: Action, text?: string, path?: string, mode?: { keep?: boolean; raise?: boolean }) => boolean
+  /**
+   * Kirim perintah ke server. Kosong bila ditolak. `keep` membiarkan lembar tetap terbuka,
+   * `raise` melempar galat agar tampil di formulir.
+   */
+  run: <K extends CommandName>(
+    name: K,
+    input: CommandInput<K>,
+    text?: string,
+    path?: string | ((value: CommandResult<K>) => string),
+    mode?: { keep?: boolean; raise?: boolean },
+  ) => Promise<{ value: CommandResult<K> } | undefined>
   show: (title: string, body: ReactNode) => void
   close: () => void
   say: (text: string, bad?: boolean) => void
-  switchTo: (id: number) => void
+  /** Keluar dari akun ini. */
+  leave: () => Promise<void>
 }
 export const Context = createContext<Screen>(null!)
 export const useScreen = () => useContext(Context)
@@ -541,7 +552,7 @@ export function Form({
   draftScope?: string
   keepDraft?: boolean
   submit: string
-  on: (data: Data) => void | Promise<void>
+  on: (data: Data) => unknown
 }) {
   const [err, error] = useState(''),
     [busy, setBusy] = useState(false),
@@ -551,7 +562,7 @@ export function Form({
   // Langkah pada formulir bertahap memakai satu draf.
   const query = location.search.replace(/[?&]step=[^&]*/, '')
   const draftKey = ['draft', a.id, location.pathname + query, draftScope ?? submit].join(':')
-  const remember = !authPages.includes(location.pathname.split('/')[1] ?? '')
+  const remember = a.id >= 0 && !authPages.includes(location.pathname.split('/')[1] ?? '')
   useEffect(() => {
     if (!remember || !form.current) return
     const draft: Data = JSON.parse(sessionStorage.getItem(draftKey) ?? '{}')
@@ -619,16 +630,7 @@ export function Form({
           continue
         }
         if (!v.size) continue
-        ensure(
-          v.size <= 1500000 && ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'].includes(v.type),
-          'Pilih gambar atau PDF hingga 1,5 MB.',
-        )
-        values[k] = await new Promise<string>((resolve, reject) => {
-          const r = new FileReader()
-          r.onload = () => resolve(String(r.result))
-          r.onerror = () => reject(Error('Berkas gagal dibaca.'))
-          r.readAsDataURL(v)
-        })
+        values[k] = await upload(v)
       }
       await on(values)
       form.current?.querySelectorAll<HTMLInputElement>('[data-secret]').forEach((el) => (el.value = ''))
@@ -784,14 +786,20 @@ export function Quantity({
     </button>
   )
 }
+/** Buka WhatsApp dengan pesan siap kirim. Pengguna sendiri yang menekan kirim. */
+export const whatsapp = (phone: string, text: string) =>
+  'https://wa.me/' + normalizedPhone(phone) + '?text=' + encodeURIComponent(text)
+/** Foto ditampilkan, selain itu dibuka sebagai dokumen. Jenisnya hanya diketahui server. */
 export function FilePreview({ src }: { src?: string }) {
-  return src?.startsWith('data:application/pdf') ? (
-    <a href={src} download="lampiran.pdf">
-      Unduh PDF
+  const [document, plain] = useState('')
+  if (!src) return null
+  return document === src ? (
+    <a href={src} target="_blank" rel="noopener">
+      Buka dokumen
     </a>
-  ) : src ? (
-    <img className="preview" src={src} alt="Pratinjau lampiran" />
-  ) : null
+  ) : (
+    <img className="preview" src={src} alt="Pratinjau lampiran" onError={() => plain(src)} />
+  )
 }
 export function Filter({
   value,

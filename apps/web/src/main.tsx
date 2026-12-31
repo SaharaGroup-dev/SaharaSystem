@@ -4,21 +4,10 @@ import { Entrance } from './entrance'
 import { useState, useEffect, useEffectEvent, useRef, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, useNavigate, useLocation } from 'react-router'
-import {
-  available,
-  markRead,
-  recordPayment,
-  blocked,
-  ensure,
-  personas,
-  usernameFor,
-  type Role,
-  type State,
-} from './domain'
-import { cartKey, countCart, intentKey, mergeCart, putCart, readCart, type GuestCart } from './cart'
-import { initial } from './fixtures'
-import { decode, encode, storeKey } from './store'
-import { Brand, GuestBasket, SiteContext, StoreHead, type Site } from './site'
+import { account, available, personas, type Role } from '@ara/core/domain'
+import { cartKey, countCart, intentKey, putCart, readCart, type GuestCart } from '@ara/core/cart'
+import { current, keepFresh, onIssue, refresh, renumbered, run as command, sendSales, signOut, useServer, useShop } from './server'
+import { Brand, GuestBasket, Paperwork, SiteContext, StoreHead, type Site } from './site'
 import {
   menu,
   iconFor,
@@ -32,13 +21,12 @@ import {
   childOf,
   adminDetailParent,
   hasModuleHome,
-} from './navigation'
+} from '@ara/core/navigation'
 import {
   Context,
   Icon,
   Modal,
   Face,
-  Row,
   Tabs,
   Empty,
   useScreen,
@@ -47,7 +35,7 @@ import {
 } from './ui'
 import { ActionTray, Badge, BottomItem, ProfileMenu, MenuGrid, ModuleHome } from './admin'
 import { Home, Latest } from './home'
-import { authPages } from './auth'
+import { authPages } from '@ara/core/access'
 import { Login } from './login'
 import { installPress } from './press'
 import { AuditTrail, boot, Landing, moduleOf, Notifications, Office, People, Shop } from './modules'
@@ -64,64 +52,8 @@ import './controls.css'
 import './motion.css'
 import './site.css'
 
-const params = new URLSearchParams(location.search)
-const compare = import.meta.env.MODE === 'parity' && params.has('qa')
-function load(): State {
-  try {
-    const raw = localStorage.getItem(storeKey)
-    if (raw && !compare) {
-      const state = decode(raw)
-      for (const item of state.supply) item.supplier ??= 5
-      state.accounts[0]!.name = 'Admin'
-      for (const x of state.accounts) if (x.role !== 6) x.username ??= usernameFor(x.id, x.name)
-      for (const v of state.vouchers) v.owner ??= state.orders.find((o) => o.id === v.source)?.seller ?? 1
-      for (const order of state.orders) recordPayment(state, order)
-      return state
-    }
-  } catch {
-    /* Data simulasi tidak tersedia. */
-  }
-  const s = initial()
-  for (const order of s.orders) recordPayment(s, order)
-  if (compare) {
-    for (const a of s.accounts) {
-      a.cart = { 0: { qty: 1, price: s.goods[0]!.prices[a.role] ?? 200000n } }
-      a.till = { 0: { qty: 1, price: 200000n } }
-    }
-  }
-  return s
-}
-function Roles() {
-  const { a, s, switchTo } = useScreen()
-  return (
-    <>
-      {s.accounts.slice(0, 7).map((x) => (
-        <Row
-          key={x.id}
-          name={personas[x.role]}
-          sub={x.role ? x.name : undefined}
-          side={x.id === a.id ? <span className="tag">Aktif</span> : <Face name={x.name} />}
-          on={() => switchTo(x.id)}
-        />
-      ))}
-      <details>
-        <summary>Akun demo lainnya</summary>
-        {s.accounts
-          .slice(7)
-          .filter((x) => !x.archived && x.active && x.verified !== false)
-          .map((x) => (
-            <Row
-              key={x.id}
-              name={x.name}
-              sub={personas[x.role] + ' · ' + x.branch}
-              on={() => switchTo(x.id)}
-            />
-          ))}
-      </details>
-      <Row icon="UserRound" name="Halaman login" on={() => switchTo(-1)} />
-    </>
-  )
-}
+/** Pengunjung tanpa sesi. */
+const visitor = { ...account(-1, 6, ''), active: false }
 const dividers: Partial<Record<Role, string[]>> = {
   0: ['products', 'members', 'promo'],
   1: ['pos', 'team', 'mail'],
@@ -157,25 +89,8 @@ const quantities = (cart: Record<string, { qty: number }>): GuestCart =>
 function App() {
   const loc = useLocation(),
     navigate = useNavigate()
-  const [s, save] = useState(load),
-    live = useRef(s),
-    stored = useRef<string | null>(null)
-  /** Data terbaru, termasuk perubahan dari tab lain yang belum sempat tampil di sini. */
-  function fresh() {
-    const raw = localStorage.getItem(storeKey)
-    if (raw && raw !== stored.current && !compare) {
-      live.current = decode(raw)
-      stored.current = raw
-    }
-    return live.current
-  }
-  function commit(next: State) {
-    const raw = encode(next)
-    localStorage.setItem(storeKey, raw)
-    stored.current = raw
-    live.current = next
-    save(next)
-  }
+  const { phase, id: who, s: mine } = useServer()
+  useEffect(() => keepFresh(), [])
   const [cart, setCart] = useState(() => readCart(localStorage.getItem(cartKey)))
   function keepCart(next: GuestCart) {
     localStorage.setItem(cartKey, JSON.stringify(next))
@@ -183,50 +98,33 @@ function App() {
   }
   useEffect(() => {
     const sync = (e: StorageEvent) => {
-      if (e.storageArea !== localStorage) return
-      if (e.key === cartKey) setCart(readCart(e.newValue))
-      if (e.key !== storeKey && e.key !== null) return
-      // Data dikembalikan ke contoh awal di tab lain.
-      if (!e.newValue) location.reload()
-      else if (e.newValue !== stored.current) {
-        stored.current = e.newValue
-        live.current = decode(e.newValue)
-        save(live.current)
-      }
+      if (e.storageArea === localStorage && e.key === cartKey) setCart(readCart(e.newValue))
     }
     addEventListener('storage', sync)
     return () => removeEventListener('storage', sync)
   }, [])
   const parts = loc.pathname.split('/').filter(Boolean)
-  const [who, setWho] = useState(() =>
-    compare
-      ? Number(params.get('qa'))
-      : Number(sessionStorage.getItem('persona') ?? -1),
-  )
-  const a = s.accounts[who] ?? s.accounts[0]!
-  const signedOut =
-    who < 0 ||
-    !s.accounts[who] ||
-    !a.active ||
-    !!a.pendingRecovery ||
-    a.archived ||
-    !!blocked(a, 'login')
+  const signedOut = phase !== 'masuk' || !mine.accounts[who]
+  const a = (!signedOut && mine.accounts[who]) || visitor
   /** Web utama terbuka untuk siapa saja, dengan atau tanpa sesi. */
-  const front = !parts.length && !compare,
-    guest = parts[0] === 'keranjang'
-  const login = !front && !guest && (authPages.includes(parts[0] ?? '') || signedOut)
-  const outside = front || guest || login
+  const front = !parts.length,
+    guest = parts[0] === 'keranjang',
+    paperwork = parts[0] === 'privasi' || parts[0] === 'syarat'
+  // Akun kerja tidak menerima stok Pusat, jadi web utama selalu memakai katalog publik.
+  const shop = useShop((front || guest) && !signedOut),
+    s = (front || guest) && !signedOut ? shop : mine
+  const inner = ['app', 'dokumen'].includes(parts[0] ?? '')
+  // Tautan sandi dan pendaftaran mitra tetap terbuka walau ada sesi.
+  const login = !front && !guest && !paperwork && (!inner || (signedOut && phase !== 'putus'))
+  const outside = front || guest || paperwork || login
   const start = a.role === 6 ? 'catalog' : 'home'
-  const wrong = parts[0] === 'demo' && Number(parts[1]) !== who
   const requested = outside
     ? authPages.includes(parts[0] ?? '')
       ? parts[0]!
       : 'login'
     : parts[0] === 'dokumen'
       ? 'invoice'
-      : wrong
-        ? start
-        : (parts[2] ?? start)
+      : (parts[1] ?? start)
   const [small, resize] = useState(() => matchMedia('(max-width:899px)').matches)
   useEffect(() => {
     const media = matchMedia('(max-width:899px)')
@@ -249,19 +147,23 @@ function App() {
             : 'activity'
           : start
         : requested
-  const id = wrong ? 0 : Number(parts[3] ?? 0),
+  const id = Number(parts[2] ?? 0),
     rawTab = new URLSearchParams(loc.search).get('tab'),
-    tab = wrong ? 0 : !a.role && p === 'members' && rawTab === null ? 4 : Math.max(0, Number(rawTab) || 0)
+    tab = !a.role && p === 'members' && rawTab === null ? 4 : Math.max(0, Number(rawTab) || 0)
+  const unseen =
+    !outside &&
+    p === 'packdetail' &&
+    s.packs.some((x) => x.id === id && x.to === who && !x.viewed && x.status === 'Baru')
   useEffect(() => {
-    if (outside || p !== 'packdetail' || compare) return
-    const item = fresh().packs.find(
-      (x) => x.id === id && x.to === who && !x.viewed && x.status === 'Baru' && x.expires > Date.now(),
-    )
-    if (!item) return
-    const next = structuredClone(live.current)
-    next.packs.find((x) => x.id === id)!.viewed = Date.now()
-    commit(next)
-  }, [id, outside, p, who])
+    if (unseen) void command('pack.view', { id }).catch(() => undefined)
+  }, [id, unseen])
+  // Nota yang dibuat saat offline mendapat nomor asli begitu diterima server.
+  const renamed = renumbered.get(id)
+  useEffect(() => {
+    // Struk yang sedang terbuka tetap terbuka.
+    if (renamed !== undefined && !outside)
+      navigate('/app/' + p + '/' + renamed + loc.hash, { replace: true, state: loc.state })
+  }, [renamed, outside, p, navigate, loc.hash, loc.state])
   const [night, theme] = useState(() => localStorage.saharaNight === '1')
   const [panel, setPanel] = useState<Panel>(),
     [notice, setNotice] = useState({ text: '', bad: false })
@@ -329,81 +231,57 @@ function App() {
     }
     sessionStorage.setItem(scrollKey, String(scrollY))
     close()
-    const auth = authPages.includes(path.split('?')[0]!)
-    if (path === 'login') {
-      sessionStorage.setItem('persona', '-1')
-      setWho(-1)
-    }
-    navigate(auth ? '/' + path : '/demo/' + who + '/' + path, {
+    const auth = authPages.includes(path.split(/[?#]/)[0]!)
+    navigate(auth ? '/' + path : '/app/' + path, {
       replace,
       state: { owner: who, from: replace && path.split('?')[0] === p ? loc.state?.from : p },
     })
   }
-  function switchTo(next: number) {
-    const x = fresh().accounts[next]
-    if (next >= 0 && x?.pendingRecovery) {
-      say('Gunakan tautan pemulihan di email simulasi terbaru.')
-      return
-    }
-    if (next >= 0 && x?.verified === false) {
-      say('Aktifkan akun melalui email simulasi di halaman login.')
-      return
-    }
-    const restriction = x && blocked(x, 'login')
-    if (restriction) {
-      say(
-        'Akses akun sedang ditangguhkan hingga ' +
-          restriction.until +
-          '. ' +
-          restriction.reason +
-          '. Hubungi Customer Service.',
-      )
-      return
-    }
-    if (next >= 0 && (!x?.active || x.archived)) {
-      say('Akun tidak aktif.')
+  async function leave(next = '/login') {
+    try {
+      await signOut()
+    } catch (e) {
+      say((e as Error).message, true)
       return
     }
     close()
     expand(null)
-    say('')
-    sessionStorage.setItem('persona', String(next))
-    setWho(next)
-    // Tautan yang dibuka sebelum masuk dilanjutkan bila memang milik akun ini.
-    const wanted =
-      login &&
-      ((parts[0] === 'demo' && Number(parts[1]) === next && parts[2]) || (parts[0] === 'dokumen' && next >= 0))
-    const ordering = next >= 0 && takeCart(next)
-    navigate(
-      next < 0
-        ? '/login'
-        : ordering
-          ? '/demo/' + next + '/' + ordering
-          : wanted
-            ? loc.pathname + loc.search
-            : '/demo/' + next + '/' + (x!.role === 6 ? 'catalog' : 'home'),
-      { replace: true },
-    )
+    navigate(next, { replace: true })
   }
-  /** Keranjang web utama pindah ke akun pelanggan. Hasilnya halaman yang dituju bila sedang memesan. */
-  function takeCart(next: number) {
+  useEffect(() => onIssue((message) => say(message, true)), [])
+  /**
+   * Baru masuk, lewat sandi maupun Google. Keranjang web utama pindah ke akun pelanggan,
+   * lalu pembeli yang sedang memesan langsung kembali ke pesanannya.
+   */
+  const arrive = useEffectEvent(async () => {
+    if (signedOut) return
     const ordering = sessionStorage.getItem(intentKey) === '1'
     sessionStorage.removeItem(intentKey)
-    if (!Object.keys(cart).length) return
-    const state = structuredClone(fresh()),
-      buyer = state.accounts[next]!
-    if (buyer.role !== 6) {
+    const items = Object.entries(cart).map(([g, qty]) => ({ id: Number(g), qty }))
+    let next = ''
+    if (items.length && a.role !== 6) {
       if (ordering)
         say('Pesanan web utama memakai akun pelanggan. Isi keranjangnya tetap tersimpan di browser ini.')
-      return
+    } else if (items.length) {
+      keepCart({})
+      try {
+        await command('cart.merge', { items })
+      } catch (e) {
+        keepCart(cart)
+        say((e as Error).message, true)
+        return
+      }
+      const { s: now, id: me } = current(),
+        mine = now.accounts[me]?.cart ?? {}
+      if (ordering && Object.keys(mine).length)
+        next = Object.entries(mine).some(([g, x]) => x.qty > available(now, 0, Number(g))) ? 'basket' : 'checkout'
     }
-    mergeCart(state, buyer, cart)
-    commit(state)
-    keepCart({})
-    if (!ordering || !Object.keys(buyer.cart).length) return
-    const short = Object.entries(buyer.cart).some(([g, x]) => x.qty > available(state, 0, Number(g)))
-    return short ? 'basket' : 'checkout'
-  }
+    if (next) navigate('/app/' + next, { replace: true })
+    else if (guest && a.role === 6) navigate('/app/basket', { replace: true })
+    else if (['login', 'signup', 'forgot'].includes(parts[0] ?? '')) navigate('/app/' + start, { replace: true })
+  })
+  const page = parts[0]
+  useEffect(() => void arrive(), [phase, who, guest, page])
   const site: Site = {
     cart,
     count: !signedOut && a.role === 6 ? countCart(quantities(a.cart)) : countCart(cart),
@@ -411,18 +289,19 @@ function App() {
     hash: loc.hash,
     enter() {
       sessionStorage.removeItem(intentKey)
-      navigate(signedOut ? '/login' : '/demo/' + who + '/' + (a.role === 6 ? 'account' : 'home'))
+      navigate(signedOut ? '/login' : '/app/' + (a.role === 6 ? 'account' : 'home'))
     },
     open(page) {
-      if (page === 'keranjang' && !signedOut && a.role === 6) navigate('/demo/' + who + '/basket')
+      if (page === 'keranjang' && !signedOut && a.role === 6) navigate('/app/basket')
       else navigate('/' + page)
     },
     buy(product) {
       if (!signedOut && a.role === 6) {
-        if (a.cart[product]) navigate('/demo/' + who + '/basket')
+        if (a.cart[product]) navigate('/app/basket')
         else
-          apply(
-            (draft, x) => mergeCart(draft, x, { [product]: 1 }),
+          void run(
+            'cart.merge',
+            { items: [{ id: product, qty: 1 }] },
             s.goods[product]!.name + ' masuk ke keranjang.',
             'basket',
           )
@@ -435,30 +314,20 @@ function App() {
     checkout() {
       sessionStorage.setItem(intentKey, '1')
       if (signedOut) navigate('/login')
-      else switchTo(-1)
+      else void leave().then(() => sessionStorage.setItem(intentKey, '1'))
     },
   }
-  const apply: Screen['apply'] = (fn, text = 'Perubahan disimpan.', path, mode) => {
+  const run: Screen['run'] = async (name, input, text = 'Perubahan disimpan.', path, mode) => {
     try {
-      const copy = structuredClone(fresh()),
-        actor = copy.accounts[who] ?? copy.accounts[0]!
-      ensure(login || (actor.active && !actor.archived), 'Akses ditolak.')
-      fn(copy, actor)
-      commit(copy)
+      const value = await command(name, input)
       if (!mode?.keep) close()
       say(text)
-      if (path) go(path)
-      return true
+      if (path) go(typeof path === 'string' ? path : path(value))
+      return { value }
     } catch (e) {
-      const reason =
-        e instanceof DOMException
-          ? 'Penyimpanan browser penuh. Perubahan belum disimpan. Kecilkan foto atau lampiran, lalu coba lagi.'
-          : e instanceof Error
-            ? e.message
-            : 'Periksa isian.'
-      if (mode?.raise) throw Error(reason, { cause: e })
-      say(reason, true)
-      return false
+      if (mode?.raise) throw e
+      say(e instanceof Error ? e.message : 'Periksa isian.', true)
+      return undefined
     }
   }
   const back = () => {
@@ -485,13 +354,6 @@ function App() {
     document.body.classList.toggle('public', outside)
     localStorage.saharaNight = night ? '1' : '0'
   }, [night, outside])
-  // Pelanggan yang sudah masuk memakai keranjang akunnya.
-  const claim = useEffectEvent(() => {
-    if (!guest || signedOut || a.role !== 6) return
-    takeCart(who)
-    navigate('/demo/' + who + '/basket', { replace: true })
-  })
-  useEffect(() => claim(), [guest, who])
   const shortcut = useEffectEvent((e: KeyboardEvent) => {
     if (document.querySelector('dialog.doc-sheet[open]')) return
     if (!outside && e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) {
@@ -506,7 +368,7 @@ function App() {
     )
     document.title = front
       ? 'ARASS & Co | Extrait de Parfum'
-      : 'ARASS & Co · ' + (guest ? 'Keranjang' : login ? 'Masuk' : personas[a.role])
+      : 'ARASS & Co · ' + (guest ? 'Keranjang' : paperwork ? (page === 'privasi' ? 'Kebijakan privasi' : 'Syarat dan ketentuan') : login ? 'Masuk' : personas[a.role])
     // Tautan bagian pada web utama digulir oleh halaman itu sendiri.
     if (front && loc.hash) return
     if (actionOpen || loc.state?.documentOwner === who) return
@@ -534,6 +396,8 @@ function App() {
     a.role,
     front,
     guest,
+    paperwork,
+    page,
     login,
     requested,
     compact,
@@ -541,19 +405,6 @@ function App() {
     p,
     scrollKey,
   ])
-  useEffect(() => {
-    if (!compare) return
-    let alive = true
-    Promise.all([document.fonts.ready, ...Array.from(document.images, (x) => x.decode())]).then(() =>
-      requestAnimationFrame(() => {
-        if (alive) document.body.dataset.qaReady = 'true'
-      }),
-    )
-    return () => {
-      alive = false
-      delete document.body.dataset.qaReady
-    }
-  }, [loc.key])
   const list = menu(a.role).filter((x) => permittedPage(a, x)),
     top = list.filter((x) => !['alerts', 'account'].includes(x))
   function openGroup(page: string) {
@@ -578,7 +429,6 @@ function App() {
     )
   }
   const news = messagesFor(s, a).filter((m) => !a.read.includes(m.id))
-  const chooseRole = () => show('Ganti peran', <Roles />)
   const bell = (
     <button
       className="square"
@@ -592,9 +442,9 @@ function App() {
     </button>
   )
   const role = (
-    <button className="role" onClick={chooseRole}>
-      <Icon name="Users" size={17} />
-      Ganti peran
+    <button className="role" onClick={() => void leave()}>
+      <Icon name="LogOut" size={17} />
+      Keluar
     </button>
   )
   const isHome = p === 'home'
@@ -603,14 +453,11 @@ function App() {
   const popup = news.find((x) => x.popup && !a.dismissed?.includes(x.id))
   const dismiss = (open: boolean) => {
     if (!popup) return
-    if (open) apply((_, x) => markRead(x, popup.id), 'Pesan dibuka.', 'message/' + popup.id)
-    else
-      apply((_, x) => {
-        ;(x.dismissed ??= []).push(popup.id)
-      }, 'Pesan tetap tersedia di kotak masuk.')
+    if (open) void run('message.read', { id: popup.id }, 'Pesan dibuka.', 'message/' + popup.id)
+    else void run('message.dismiss', { id: popup.id }, 'Pesan tetap tersedia di kotak masuk.')
   }
   return (
-    <Context.Provider value={{ s, a, p, compact, id, tab, go, back, apply, show, close, say, switchTo }}>
+    <Context.Provider value={{ s, a, p, compact, id, tab, go, back, run, show, close, say, leave }}>
       <SiteContext.Provider value={site}>
       <PrinterScope key={outside ? 'login' : a.id} owner={outside ? 'login' : String(a.id)}>
         {!outside && <Operations />}
@@ -618,6 +465,19 @@ function App() {
           <Landing />
         ) : guest ? (
           <GuestBasket />
+        ) : paperwork ? (
+          <Paperwork page={parts[0] === 'privasi' ? 'privasi' : 'syarat'} />
+        ) : inner && phase === 'memuat' ? (
+          <div className="part-state" role="status">
+            Memuat…
+          </div>
+        ) : signedOut && phase === 'putus' ? (
+          <div className="part-state" role="alert">
+            <p>Tidak ada koneksi internet.</p>
+            <button className="btn" onClick={() => void refresh()}>
+              Coba lagi
+            </button>
+          </div>
         ) : login ? (
           <Login />
         ) : (
@@ -633,7 +493,7 @@ function App() {
               Lewati navigasi
             </a>
             {store && (
-              <StoreHead page={group ?? p} roles={chooseRole} phone={() => mode(true)} />
+              <StoreHead page={group ?? p} leave={() => void leave()} phone={() => mode(true)} />
             )}
             {!compact && !store && (
               <button
@@ -765,7 +625,7 @@ function App() {
                     <div className="admin-account">
                       {/* Admin membuka notifikasi dari menu bawah. */}
                       {!!a.role && bell}
-                      <ProfileMenu night={night} toggle={() => theme(!night)} roles={chooseRole} />
+                      <ProfileMenu night={night} toggle={() => theme(!night)} leave={() => void leave()} />
                     </div>
                   )}
                   {!compact && (
@@ -780,10 +640,7 @@ function App() {
                 {/* Langkah kasir memakai layar yang sama, jadi isian tidak hilang saat berpindah langkah. */}
                 <Content key={who + ':' + loc.pathname + ':' + loc.search.replace(/[?&]step=\w+/, '')} />
                 {p !== 'communication' && (
-                  <footer>
-                    ARASS &amp; Co ·{' '}
-                    Simulasi · Data tersimpan di browser ini
-                  </footer>
+                  <footer>ARASS &amp; Co</footer>
                 )}
               </div>
             </main>
@@ -880,15 +737,20 @@ function App() {
 installPress()
 // Alamat toko lama tetap berlaku.
 if (/^\/(toko|catalog)\/?$/.test(location.pathname)) history.replaceState(null, '', '/#aroma')
-const [area, , opened] = location.pathname.split('/').filter(Boolean)
+const [area, opened] = location.pathname.split('/').filter(Boolean)
 // Web utama dan halaman masuk gelap sejak tampilan pertama, jadi latarnya tidak berkedip.
-if (!compare && (!['demo', 'dokumen'].includes(area ?? '') || Number(sessionStorage.getItem('persona') ?? -1) < 0))
-  document.body.classList.add('night')
-void boot(!area ? 'landing' : area === 'dokumen' ? 'invoice' : area === 'demo' ? opened : undefined, () =>
-  createRoot(document.getElementById('root')!).render(
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>,
+if (!['app', 'dokumen'].includes(area ?? '')) document.body.classList.add('night')
+const ready = refresh().then(sendSales).catch(() => undefined)
+void Promise.all([
+  // Web utama tampil tanpa menunggu server. Ruang kerja menunggu datanya sebentar supaya tidak berkedip.
+  area === 'app' || area === 'dokumen' ? Promise.race([ready, new Promise((done) => setTimeout(done, 2500))]) : undefined,
+]).then(() =>
+  boot(!area ? 'landing' : area === 'dokumen' ? 'invoice' : area === 'app' ? opened : undefined, () =>
+    createRoot(document.getElementById('root')!).render(
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>,
+    ),
   ),
 )
 

@@ -1,4 +1,4 @@
-import { expect, test } from './sesi'
+import { expect, test, buka } from './sesi'
 
 const easing = 'cubic-bezier(0.22, 1, 0.36, 1)'
 
@@ -27,7 +27,7 @@ test('D25 · sapaan, ambang gulir, gerak satu kali dan interupsi', async ({ page
     }
     requestAnimationFrame(record)
   })
-  await page.goto('/demo/0/home')
+  await buka(page, 0, 'home')
   const offset = hp ? 'translateY(8px)' : 'translateY(12px)'
   const hero = page.locator('[data-entrance="hero"]')
   const first = page.locator('.reflection')
@@ -56,7 +56,7 @@ test('D25 · sapaan, ambang gulir, gerak satu kali dan interupsi', async ({ page
   // Tautan langsung harus dimulai di atas walau Beranda sudah digulir.
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
-  await page.goto('/demo/0/detail/0')
+  await buka(page, 0, 'detail/0')
   const photo = page.locator('.product-photo')
   await expect(photo).toBeInViewport({ ratio: 0.15 })
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
@@ -65,7 +65,7 @@ test('D25 · sapaan, ambang gulir, gerak satu kali dan interupsi', async ({ page
 })
 
 test('D25 · kelompok tinggi, fokus keyboard, cetak dan gerakan dikurangi', async ({ page }) => {
-  await page.goto('/demo/0/home')
+  await buka(page, 0, 'home')
   const chart = page.locator('.card:has(.plot)')
   await chart.getByRole('button', { name: 'Pesanan', exact: true }).focus()
   await expect(chart).toHaveCSS('opacity', '1')
@@ -74,13 +74,13 @@ test('D25 · kelompok tinggi, fokus keyboard, cetak dan gerakan dikurangi', asyn
   await expect(page.locator('[data-waiting]')).toHaveCount(0)
   // Katalog berisi tiga produk sejak D32, jadi layarnya dipendekkan supaya daftar tetap lebih tinggi.
   await page.setViewportSize({ width: 360, height: 240 })
-  await page.goto('/demo/0/products?tab=0')
+  await buka(page, 0, 'products?tab=0')
   const list = page.locator('.product-collection')
   expect(await list.evaluate((el) => el.clientHeight > innerHeight)).toBe(true)
   await expect(list).toHaveCSS('opacity', '1')
   await expect(list.locator('button[data-entrance]')).toHaveCount(0)
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/demo/0/home')
+  await buka(page, 0, 'home')
   await expect(page.locator('h1')).toBeVisible()
   await expect(page.locator('[data-waiting]')).toHaveCount(0)
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
@@ -89,7 +89,7 @@ test('D25 · kelompok tinggi, fokus keyboard, cetak dan gerakan dikurangi', asyn
 })
 
 test('D25 · umpan balik saat ditekan dan saat penunjuk pergi', async ({ page }) => {
-  await page.goto('/demo/0/home')
+  await buka(page, 0, 'home')
   const reflection = page.locator('.reflection')
   await expect(reflection).toHaveCSS('opacity', '1')
   if (test.info().project.name === 'desktop') {
@@ -118,8 +118,7 @@ test('D25 · umpan balik saat ditekan dan saat penunjuk pergi', async ({ page })
 
 test('D25 · warna peringatan stok tetap terbaca setelah animasi dan ganti tema', async ({ page }) => {
   // Stok SEVRA di cabang di bawah batas. Stok pusat semuanya cukup sejak D32.
-  await page.addInitScript(() => (sessionStorage.persona = '1'))
-  await page.goto('/demo/1/inventory?tab=0')
+  await buka(page, 1, 'inventory?tab=0')
   const low = page.locator('.stock-item .tag.warn').first()
   await expect(low).toContainText('Menipis')
   await expect(low).toHaveCSS('color', 'rgb(163, 76, 19)')

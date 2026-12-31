@@ -11,6 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@ara/core": "workspace:*",
     "exceljs": "4.4.0",
     "idb-keyval": "6.3.0",
     "jsqr": "1.4.0",

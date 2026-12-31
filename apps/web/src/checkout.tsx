@@ -2,7 +2,6 @@ import { useState } from 'react'
 import {
   available,
   basket,
-  checkout,
   currency,
   ensure,
   normalizedPhone,
@@ -11,8 +10,8 @@ import {
   shippingRate,
   subtotal,
   type Address,
-} from './domain'
-import { promoOptions, saveAddress } from './orders'
+} from '@ara/core/domain'
+import { promoOptions } from '@ara/core/orders'
 import { Notice } from './readiness'
 import { Card, Field, Form, Icon, Link, Row, useFilter, useScreen, type Data } from './ui'
 import './ordering.css'
@@ -25,7 +24,7 @@ const steps = [
 const lines = (x: Address) => [x.address, x.district, x.postcode].filter(Boolean).join(', ')
 
 export function Checkout() {
-  const { a, s, p, compact, apply, go } = useScreen()
+  const { a, s, p, compact, run, go } = useScreen()
   const scope = 'checkout-' + a.epoch + '-' + (a.cartRevision ?? 0)
   const [issues, setIssues] = useState<Data>({})
   const zones = Object.keys(s.zoneRates ?? {})
@@ -89,7 +88,7 @@ export function Checkout() {
     )
     throw Error('Periksa kembali tujuan pengiriman.')
   }
-  function send(d: Data) {
+  async function send(d: Data) {
     check(d)
     if (step >= 0 && step < 2) {
       to(step + 1)
@@ -104,41 +103,23 @@ export function Checkout() {
       postcode: d.postcode!,
       extra: d.extra ?? '',
     }
-    let dest = ''
-    apply(
-      (draft, x) => {
-        const o = checkout(draft, x, {
-          ship,
-          pos: false,
-          method: 'Transfer',
-          code,
-          region,
-          address: delivery
-            ? [
-                target.recipient,
-                target.phone,
-                target.address,
-                target.district,
-                target.postcode,
-                target.extra,
-                d.deliveryNote,
-              ]
-                .filter(Boolean)
-                .join(' · ')
-            : store.address,
-          cash: 0n,
-          redirect: shortage,
-          // Tombol menyebut total ini. Bila tarif berubah sesudahnya, pesanan ditolak.
-          acceptedFee: fee,
-        })
-        if (delivery && (known || d.saveAddress)) saveAddress(x, target)
-        dest = 'order/' + o.id
+    await run(
+      'order.place',
+      {
+        ship: delivery ? 'Kirim' : 'Ambil sendiri',
+        code,
+        region,
+        // Tombol menyebut total ini. Bila tarif berubah sesudahnya, pesanan ditolak.
+        fee,
+        redirect: shortage,
+        note: d.deliveryNote,
+        save: delivery && !!(known || d.saveAddress),
+        to: delivery ? target : undefined,
       },
       'Pesanan dibuat.',
-      undefined,
+      (id) => 'order/' + id,
       { raise: true },
     )
-    go(dest)
   }
   const costs = (
     <>

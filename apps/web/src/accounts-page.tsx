@@ -1,16 +1,13 @@
 import { useState } from 'react'
 import { FileInput } from './controls'
-import { personas, type Account } from './domain'
+import { personas, type Account } from '@ara/core/domain'
 import {
-  importMembers,
   lockedStatus,
   memberHeaders,
   memberIssues,
-  resendLinks,
-  setActive,
   standing,
   type Standing,
-} from './accounts'
+} from '@ara/core/accounts'
 import { memberTemplate, readRows, saveFile } from './spreadsheet'
 import { Card, Chips, Download, Empty, Face, Field, Filter, Form, Icon, Link, Row, useFilter, useScreen } from './ui'
 
@@ -33,14 +30,14 @@ const place = (x: Account) => x.branch || (x.role === 4 ? 'Pusat' : '')
 
 /** Ubah status satu akun: pilih alasan, langsung tersimpan. */
 function Toggle({ id }: { id: number }) {
-  const { s, apply } = useScreen()
+  const { s, run } = useScreen()
   const x = s.accounts[id]!,
     on = !x.active
   const open = s.orders.filter(
     (o) => (o.buyer === id || o.seller === id) && !o.pos && !['Selesai', 'Batal', 'Refund selesai'].includes(o.stage),
   ).length
   const save = (reason: string) =>
-    apply((d, admin) => setActive(d, admin, id, on, reason), x.name + (on ? ' aktif kembali.' : ' dinonaktifkan.'))
+    run('account.active', { ids: [id], active: on, note: reason }, x.name + (on ? ' aktif kembali.' : ' dinonaktifkan.'))
   return (
     <div className="status-sheet">
       <p>
@@ -57,14 +54,14 @@ function Toggle({ id }: { id: number }) {
       <h3>Pilih alasan</h3>
       <div className="status-reasons">
         {reasons[on ? 'on' : 'off'].map((text) => (
-          <button key={text} className="btn" onClick={() => save(text)}>
+          <button key={text} className="btn" onClick={() => void save(text)}>
             {text}
           </button>
         ))}
       </div>
       <details>
         <summary>Alasan lain</summary>
-        <Form submit={on ? 'Aktifkan' : 'Nonaktifkan'} on={(d) => void save(d.note!)}>
+        <Form submit={on ? 'Aktifkan' : 'Nonaktifkan'} on={(d) => save(d.note!)}>
           <Field name="note" label="Alasan" placeholder="Minimal 5 karakter" />
         </Form>
       </details>
@@ -188,7 +185,7 @@ export function Accounts() {
 
 /** Banyak akun mitra sekaligus dari satu berkas Excel. */
 export function ImportMembers() {
-  const { s, apply, say } = useScreen()
+  const { s, run, say } = useScreen()
   const [rows, set] = useState<string[][]>([]),
     [file, name] = useState(''),
     [made, finish] = useState<number[]>([]),
@@ -222,8 +219,8 @@ export function ImportMembers() {
         }
       >
         <p>
-          Setiap pemilik membuat kata sandinya lewat tautan aktivasi di email (simulasi). Tautan berlaku 30 menit dan
-          bisa dikirim ulang.
+          Setiap pemilik membuat kata sandinya lewat tautan aktivasi di email. Tautan berlaku 3 hari dan bisa
+          dikirim ulang.
         </p>
         {people.map((x) => (
           <Row
@@ -243,9 +240,7 @@ export function ImportMembers() {
             <button
               className="btn"
               onClick={() =>
-                apply((d, admin) => {
-                  resendLinks(d, admin, made)
-                }, 'Tautan aktivasi disiapkan ulang untuk ' + waiting.length + ' akun.')
+                void run('account.resend', { ids: made }, 'Tautan aktivasi dikirim ulang ke ' + waiting.length + ' akun.')
               }
             >
               Kirim ulang tautan
@@ -322,17 +317,15 @@ export function ImportMembers() {
           {!wrong && (
             <Form
               submit={'Buat ' + rows.length + ' akun'}
-              on={() => {
-                let ids: number[] = []
-                apply(
-                  (d, admin) => {
-                    ids = importMembers(d, admin, rows, file)
-                  },
+              on={async () => {
+                const done = await run(
+                  'account.import',
+                  { rows, file },
                   rows.length + ' akun mitra dibuat.',
                   undefined,
                   { raise: true },
                 )
-                finish(ids)
+                if (done) finish(done.value)
               }}
             >
               {s.evidenceRequired !== false && (

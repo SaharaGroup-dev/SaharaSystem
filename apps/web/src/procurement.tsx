@@ -1,30 +1,16 @@
-import { addSupplier, currency, ensure, integer, notify, rupiah } from './domain'
+import { currency, integer, rupiah } from '@ara/core/domain'
 import { ContactForm, CreatePO, PurchasePage } from './purchase-order'
-import { createPO, poLines, purchaseStatus } from './purchasing'
+import { poLines, purchaseStatus } from '@ara/core/purchasing'
 import { Card, Empty, Field, Form, Link, Row, Tabs, useScreen } from './ui'
 
 /** Harga paling sering berubah, jadi bisa diubah tanpa membuka seluruh isian produk. */
 function PriceForm({ item }: { item: number }) {
-  const { s, a, apply } = useScreen()
+  const { s, run } = useScreen()
   const g = s.supply[item]!
   return (
     <Form
       submit="Simpan harga"
-      on={(d) => {
-        apply(
-          (draft) => {
-            const v = draft.supply[item]!
-            ensure(v.supplier === a.id, 'Akses ditolak.')
-            const next = rupiah(d.price)
-            if (next !== v.price)
-              notify(draft, [0], 'Katalog Supplier', v.name + ' menjadi ' + currency(next), 'vendor/' + a.id)
-            v.price = next
-          },
-          'Harga disimpan.',
-          undefined,
-          { raise: true },
-        )
-      }}
+      on={(d) => run('supply.price', { id: item, price: rupiah(d.price) }, 'Harga disimpan.', undefined, { raise: true })}
     >
       <Field name="price" type="money" min={1} label={'Harga per ' + g.unit} value={g.price} />
       <Link to={'edit/' + item}>Ubah data lengkap</Link>
@@ -32,7 +18,7 @@ function PriceForm({ item }: { item: number }) {
   )
 }
 export function Procurement() {
-  const { s, a, p, tab, id, show, apply, go, compact } = useScreen()
+  const { s, a, p, tab, id, show, run, go, compact } = useScreen()
   const central = !a.role,
     vendor = central ? s.accounts[id || 5]! : a,
     items = s.supply
@@ -56,34 +42,22 @@ export function Procurement() {
       <Card title="Produk pasokan">
         <Form
           submit="Simpan"
-          on={(data) => {
-            apply(
-              (d) => {
-                ensure(
-                  !d.supply.some(
-                    (v) =>
-                      v.supplier === a.id && v.id !== id && v.sku.toLowerCase() === data.sku!.toLowerCase(),
-                  ),
-                  'SKU sudah ada.',
-                )
-                const i = g?.id ?? d.supply.length
-                if (!g || g.price !== rupiah(data.price))
-                  notify(d, [0], 'Katalog Supplier', data.name!, 'vendor/' + a.id)
-                d.supply[i] = {
-                  supplier: a.id,
-                  id: i,
-                  sku: data.sku!,
-                  name: data.name!,
-                  unit: data.unit!,
-                  price: rupiah(data.price),
-                  product: g?.product ?? -1,
-                  photo: data.file ?? g?.photo,
-                }
+          on={(data) =>
+            run(
+              'supply.save',
+              {
+                id: g?.id,
+                sku: data.sku!,
+                name: data.name!,
+                unit: data.unit!,
+                price: rupiah(data.price),
+                photo: data.file,
               },
               'Produk disimpan.',
               location.search.includes('return=offer') ? 'newOffer' : 'supply',
+              { raise: true },
             )
-          }}
+          }
         >
           <Field name="sku" label="SKU" value={g?.sku} />
           <Field name="name" label="Nama" value={g?.name} />
@@ -99,25 +73,15 @@ export function Procurement() {
       <Card extra={<Link to="edit/new?return=offer">Tambah produk</Link>}>
         <Form
           submit="Kirim penawaran"
-          on={(data) => {
-            apply(
-              (d) => {
-                const item = Number(data.item)
-                ensure(d.supply[item]?.supplier === a.id, 'Pilih produk sendiri.')
-                d.offers.unshift({
-                  id: ++d.seq,
-                  item,
-                  qty: integer(data.qty),
-                  price: d.supply[item]!.price,
-                  note: data.note ?? '',
-                  status: 'Menunggu',
-                })
-                notify(d, [0], 'Penawaran Supplier', d.supply[item]!.name, 'sdetail/' + d.seq)
-              },
+          on={(data) =>
+            run(
+              'offer.create',
+              { item: Number(data.item), qty: integer(data.qty), note: data.note },
               'Penawaran dikirim.',
               'offers',
+              { raise: true },
             )
-          }}
+          }
         >
           <Field name="item" label="Produk" options={items} />
           <Field name="qty" type="number" label="Jumlah" min={1} />
@@ -135,36 +99,21 @@ export function Procurement() {
           <>
             <Form
               submit="Terima dan buat PO"
-              on={(d) => {
-                let made = 0
-                apply(
-                  (draft, x) => {
-                    const offer = draft.offers.find((o) => o.id === id)!
-                    ensure(offer.status === 'Menunggu', 'Penawaran sudah ditinjau.')
-                    const { item, qty, price } = offer
-                    createPO(draft, x, {
-                      lines: [{ item, qty, price, link: d.link ? integer(d.link, 0) : undefined }],
-                    })
-                    offer.status = 'Diterima'
-                    made = draft.purchases[0]!.id
-                  },
+              on={(d) =>
+                run(
+                  'offer.accept',
+                  { id, link: d.link ? integer(d.link, 0) : undefined },
                   'PO dibuat.',
-                  undefined,
+                  (made) => 'podetail/' + made,
                   { raise: true },
                 )
-                go('podetail/' + made)
-              }}
+              }
             >
               {s.supply[v.item]!.product < 0 && link}
             </Form>
             <button
               className="btn"
-              onClick={() =>
-                apply((d) => {
-                  d.offers.find((x) => x.id === id)!.status = 'Ditolak'
-                  notify(d, [d.supply[v.item]!.supplier], 'Penawaran ditolak', v.note, 'sdetail/' + id)
-                })
-              }
+              onClick={() => void run('offer.reject', { id }, 'Penawaran ditolak.')}
             >
               Tolak
             </button>
@@ -205,23 +154,21 @@ export function Procurement() {
                   'Tambah Supplier',
                   <Form
                     submit="Buat akun Supplier"
-                    on={(d) => {
-                      apply((draft, x) => {
-                        addSupplier(draft, x, {
-                          name: d.name!,
-                          email: d.email!,
-                          address: d.address!,
-                          bank: d.bank!,
-                          phone: d.phone ?? '',
-                        })
-                      }, 'Akun dibuat. Buka email simulasi di halaman login untuk aktivasi.')
-                    }}
+                    on={(d) =>
+                      run(
+                        'supplier.create',
+                        { name: d.name!, email: d.email!, phone: d.phone, address: d.address!, bank: d.bank! },
+                        'Akun dibuat. Tautan akses dikirim ke emailnya.',
+                        (made) => 'vendor/' + made,
+                        { raise: true },
+                      )
+                    }
                   >
                     <Field label="Nama Supplier" name="name" />
-                    <Field label="Email simulasi" name="email" type="email" />
+                    <Field label="Email" name="email" type="email" />
                     <Field label="Nomor WhatsApp" name="phone" optional />
                     <Field label="Alamat" name="address" />
-                    <Field label="Rekening simulasi" name="bank" />
+                    <Field label="Rekening" name="bank" />
                   </Form>,
                 )
               }

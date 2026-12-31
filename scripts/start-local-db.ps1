@@ -100,4 +100,14 @@ GRANT ALL PRIVILEGES ON ara_dev_shadow.* TO 'ara_app'@'127.0.0.1';
     [System.IO.File]::WriteAllLines($environment, [string[]]$updated, [System.Text.UTF8Encoding]::new($false))
 }
 
+# Database uji otomatis. Dibuat dan dihapus oleh pengujian, tidak pernah dipakai untuk bekerja.
+$testing = Join-Path $local 'mariadb-uji'
+if (!(Test-Path -LiteralPath $testing)) {
+    @"
+GRANT ALL PRIVILEGES ON ``ara\_uji\_%``.* TO 'ara_app'@'127.0.0.1';
+"@ | & (Join-Path $binary 'mariadb.exe') "--defaults-file=$admin"
+    if ($LASTEXITCODE -ne 0) { throw 'Provisioning database uji gagal.' }
+    New-Item -ItemType File -Path $testing | Out-Null
+}
+
 Write-Output "MariaDB development tersedia di 127.0.0.1:$port."

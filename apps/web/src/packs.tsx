@@ -1,4 +1,4 @@
-import { available, canRead, currency, ensure, fmt, integer, notify, offerPack, price, recipients } from './domain'
+import { available, canRead, currency, fmt, price, recipients } from '@ara/core/domain'
 import { Notice } from './readiness'
 import { Card, Empty, Filter, Form, Link, Quantity, Row, useFilter, useScreen } from './ui'
 import './catalog.css'
@@ -11,7 +11,7 @@ export function Packs() {
 }
 type Draft = { to: number[]; items: Record<number, number> }
 function Compose() {
-  const { a, s, p, go, apply } = useScreen()
+  const { a, s, p, go, run } = useScreen()
   const targets = recipients(s, a)
   const [raw, write] = useFilter('susun', '{"to":[],"items":{}}'),
     [title, name] = useFilter('nama'),
@@ -44,16 +44,10 @@ function Compose() {
         <Form
           submit={'Kirim ke ' + to.length + ' penerima'}
           footer={<small>Berlaku tujuh hari</small>}
-          on={(d) => {
-            apply(
-              (draftState, x) =>
-                offerPack(
-                  draftState,
-                  x,
-                  d.title!,
-                  to.map((t) => t.id),
-                  items.map((g) => [g.id, draft.items[g.id]!]),
-                ),
+          on={async (d) => {
+            await run(
+              'pack.offer',
+              { title: d.title!, to: to.map((t) => t.id), items: items.map((g) => ({ id: g.id, qty: draft.items[g.id]! })) },
               'Paket dikirim.',
               undefined,
               { raise: true },
@@ -158,7 +152,7 @@ function Compose() {
   )
 }
 function Detail() {
-  const { a, s, id, apply } = useScreen()
+  const { a, s, id, run } = useScreen()
   const item = s.packs.find((x) => x.id === id && (x.to === a.id || x.by === a.id))
   if (!item) return <Empty kind="denied">Penawaran ini tidak tersedia untuk akun Anda.</Empty>
   const open = item.to === a.id && item.status === 'Baru' && item.expires > Date.now()
@@ -166,28 +160,9 @@ function Detail() {
   const total = lines.reduce((n, [, c]) => n + c.price * BigInt(c.qty), 0n)
   const normal = lines.reduce((n, [i, c]) => n + s.goods[+i]!.prices[0]! * BigInt(c.qty), 0n)
   function answer(t: 'Terima' | 'Tolak') {
-    apply(
-      (d, x) => {
-        const pack = d.packs.find((v) => v.id === id)!
-        ensure(
-          pack.to === x.id &&
-            recipients(d, d.accounts[pack.by]!).includes(x) &&
-            pack.status === 'Baru' &&
-            pack.expires > Date.now(),
-          'Penawaran sudah berakhir.',
-        )
-        pack.status = t
-        if (t === 'Terima')
-          for (const [product, line] of Object.entries(pack.cart)) {
-            const old = x.cart[+product]
-            x.cart[+product] = {
-              qty: integer((old?.qty ?? 0) + line.qty),
-              price: line.price,
-              packs: [...(old?.packs ?? []), pack.id],
-            }
-          }
-        notify(d, [pack.by], pack.title, t, pack.by === 0 ? 'members' : 'packs')
-      },
+    void run(
+      'pack.answer',
+      { id, accept: t === 'Terima' },
       t === 'Terima' ? 'Isi paket masuk ke keranjang.' : 'Penawaran ditolak.',
       t === 'Terima' ? 'basket' : 'packs',
     )

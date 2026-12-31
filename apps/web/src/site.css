@@ -76,6 +76,44 @@ body.night.public {
   display: grid;
   gap: 14px;
 }
+/* Persetujuan, tombol Google, dan halaman dokumen hukum. */
+.consent {
+  display: grid;
+  gap: 2px;
+}
+.consent small {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 18px;
+  padding-left: 30px;
+}
+.consent .check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.consent .check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+}
+.btn.google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.paperwork h2 {
+  margin-top: 10px;
+  font-size: 19px;
+}
+.paperwork ul {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
 /* Pembeli memakai kepala toko, bukan sidebar kerja. */
 .store {
   --side: 0px;

@@ -1,20 +1,14 @@
 import { openCart, placeOrder, submitOrder, toPromo, toReview } from './belanja'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
-import { test, expect, type Page } from './sesi'
+import { test, expect, type Page, buka } from './sesi'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first()
-async function openRoles(page: Page) {
-  const profile = button(page, 'Menu profil')
-  if (await profile.isVisible()) await profile.click()
-  await button(page, 'Ganti peran').click()
-}
+const people = ['Admin Pusat', 'Kepala Cabang', 'Leader', 'Agen Terafiliasi', 'Agen Independen', 'Supplier', 'Pelanggan']
+/** Masuk sebagai akun contoh lain, mulai dari halaman pertamanya. */
 async function choose(page: Page, name: string) {
-  await openRoles(page)
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: new RegExp(name) })
-    .click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const who = people.indexOf(name)
+  await buka(page, who, who === 6 ? 'catalog' : 'home')
+  await expect(page.locator('h1')).toBeVisible()
 }
 const incidents = new WeakMap<Page, string[]>()
 test.afterEach(({ page }) => {
@@ -26,13 +20,13 @@ test.beforeEach(async ({ page }) => {
     const url = new URL(r.url())
     if (
       /^https?:/.test(url.protocol) &&
-      (url.origin !== new URL(test.info().project.use.baseURL!).origin || url.pathname.startsWith('/api'))
+      url.origin !== new URL(test.info().project.use.baseURL!).origin
     )
       blocked.push(url.origin + url.pathname)
   })
   page.on('pageerror', (err) => blocked.push(err.name))
   incidents.set(page, blocked)
-  await page.goto('/demo/0/home')
+  await buka(page, 0, 'home')
   await expect(page.getByRole('heading', { name: /Admin/ })).toBeVisible()
 })
 async function confirmDialog(page: Page, name: string) {
@@ -43,7 +37,7 @@ async function confirmDialog(page: Page, name: string) {
 const proof = resolve('apps/web/public/aset/p0.webp')
 async function startCheckout(page: Page, role: string, id: number) {
   await choose(page, role)
-  await page.goto('/demo/' + id + '/catalog')
+  await buka(page, id, 'catalog')
   await button(page, 'Tambah').click()
   await openCart(page)
   await button(page, 'Checkout').click()
@@ -53,7 +47,7 @@ async function startCheckout(page: Page, role: string, id: number) {
 test('PM01 · pembatalan tetap di bank sampai hasil mutasi dicatat', async ({ page }) => {
   const d = page.getByRole('dialog')
   await choose(page, 'Pelanggan')
-  await page.goto('/demo/6/order/1117')
+  await buka(page, 6, 'order/1117')
   await button(page, 'Kirim bukti').click()
   await d.locator('input[type=file]').setInputFiles(proof)
   await confirmDialog(page, 'Kirim bukti')
@@ -64,7 +58,7 @@ test('PM01 · pembatalan tetap di bank sampai hasil mutasi dicatat', async ({ pa
   await page.reload()
   await expect(button(page, 'Kirim bukti')).toHaveCount(0)
   await choose(page, 'Admin Pusat')
-  await page.goto('/demo/0/reconcile')
+  await buka(page, 0, 'reconcile')
   await page.getByRole('button', { name: /INV-1117/ }).click()
   await expect(button(page, 'Verifikasi transfer')).toHaveCount(0)
   await button(page, 'Dana masuk').click()
@@ -76,7 +70,7 @@ test('PM01 · pembatalan tetap di bank sampai hasil mutasi dicatat', async ({ pa
 })
 test('PM02 · gagal antar dan pengembalian fisik sebelum refund', async ({ page }) => {
   const d = page.getByRole('dialog')
-  await page.goto('/demo/0/order/1108')
+  await buka(page, 0, 'order/1108')
   await button(page, 'Verifikasi transfer').click()
   await d.getByLabel('Referensi mutasi').fill('PM02')
   await confirmDialog(page, 'Verifikasi transfer')
@@ -86,13 +80,13 @@ test('PM02 · gagal antar dan pengembalian fisik sebelum refund', async ({ page 
   await d.locator('input[type=file]').setInputFiles(proof)
   await confirmDialog(page, 'Kirim barang')
   await choose(page, 'Pelanggan')
-  await page.goto('/demo/6/order/1108')
+  await buka(page, 6, 'order/1108')
   await button(page, 'Laporkan gagal antar').click()
   await d.getByLabel('Catatan').fill('Alamat tidak ditemukan')
   await confirmDialog(page, 'Laporkan gagal antar')
   await expect(button(page, 'Terima barang')).toHaveCount(0)
   await choose(page, 'Admin Pusat')
-  await page.goto('/demo/0/order/1108')
+  await buka(page, 0, 'order/1108')
   for (const ref of ['A', 'B']) {
     await button(page, 'Terima kembali').click()
     await d.getByLabel('Jumlah kembali').fill('1')
@@ -104,7 +98,7 @@ test('PM02 · gagal antar dan pengembalian fisik sebelum refund', async ({ page 
   await expect(button(page, 'Selesaikan refund')).toBeVisible()
 })
 test('PM03 · kasir harus memperbaiki jumlah tertolak sebelum membayar', async ({ page }) => {
-  await page.goto('/demo/0/pos')
+  await buka(page, 0, 'pos')
   await button(page, 'Tambah MATARA').click()
   const tray = page.getByRole('button', { name: /Lihat Keranjang/ })
   if (await tray.isVisible()) await tray.click()
@@ -165,14 +159,14 @@ test('PM06 · alasan, perbedaan dan total sebelum menerima tarif cabang', async 
   await page.waitForURL(/order\/\d+$/)
   const id = page.url().split('/').pop()
   await choose(page, 'Kepala Cabang')
-  await page.goto('/demo/1/order/' + id)
+  await buka(page, 1, 'order/' + id)
   const d = page.getByRole('dialog')
   await button(page, 'Ajukan ongkir').click()
   await d.getByLabel('Ongkir baru').fill('30000')
   await d.getByLabel('Alasan koreksi').fill('Tarif antarkota')
   await confirmDialog(page, 'Ajukan ongkir')
   await choose(page, 'Agen Terafiliasi')
-  await page.goto('/demo/3/order/' + id)
+  await buka(page, 3, 'order/' + id)
   await button(page, 'Setujui ongkir').click()
   for (const text of ['Rp320.235', '+Rp15.000', 'Rp335.235', 'Tarif antarkota'])
     await expect(d).toContainText(text)
@@ -180,35 +174,31 @@ test('PM06 · alasan, perbedaan dan total sebelum menerima tarif cabang', async 
   await expect(page.locator('main')).toContainText('Tinjau pesanan')
 })
 test('PM08 · Escape menutup pemberitahuan tanpa tanda baca', async ({ page }) => {
-  await page.goto('/demo/0/communication?to=1')
+  await buka(page, 0, 'communication?to=1')
   await page.locator('.message-options summary').click()
   await page.getByLabel('Judul').fill('Pesan PM08')
   await page.getByLabel('Isi', { exact: true }).fill('Periksa data')
   await page.getByLabel('Tampilkan saat dibuka').check()
   await button(page, 'Kirim').click()
-  await openRoles(page)
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /Kepala Cabang/ })
-    .click()
+  await buka(page, 1, 'home')
   await expect(page.getByRole('dialog')).toContainText('Pesan PM08')
   await page.keyboard.press('Escape')
   await choose(page, 'Admin Pusat')
-  await page.goto('/demo/0/communication?to=1')
+  await buka(page, 0, 'communication?to=1')
   await expect(page.locator('.bubble').first()).toContainText('Terkirim')
   await expect(page.locator('.bubble').first()).not.toContainText('Dibaca')
 })
 test('PM10 · judul dan tab pilihan terlihat pada 320 piksel', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 })
-  await page.goto('/demo/0/orders')
+  await buka(page, 0, 'orders')
   const brand = page.locator('main h1')
   await expect(brand).toBeVisible()
   expect(
     await brand.evaluate((el) => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight)),
   ).toBeLessThan(1.2)
-  await page.goto('/demo/0/orders?tab=7')
+  await buka(page, 0, 'orders?tab=7')
   await expect(page.getByLabel('Kategori pesanan')).toHaveValue('7')
-  await page.goto('/demo/0/inventory?tab=5')
+  await buka(page, 0, 'inventory?tab=5')
   await expect(page.locator('main h1')).toHaveText('Pengeluaran')
   await expect(page.locator('.page > .tabs')).toHaveCount(0)
 })
@@ -221,7 +211,7 @@ test('PM07 · Excel Pusat konsisten setelah penjualan cabang', async ({ page }) 
   const id = page.url().split('/').pop()!
   async function open(i: number) {
     await choose(page, i === 1 ? 'Kepala Cabang' : 'Agen Terafiliasi')
-    await page.goto('/demo/' + i + '/order/' + id)
+    await buka(page, i, 'order/' + id)
   }
   const d = page.getByRole('dialog')
   await open(1)
@@ -242,7 +232,7 @@ test('PM07 · Excel Pusat konsisten setelah penjualan cabang', async ({ page }) 
   await confirmDialog(page, 'Terima barang')
   await expect(page.locator('main')).toContainText('Selesai')
   await choose(page, 'Admin Pusat')
-  await page.goto('/demo/0/reports')
+  await buka(page, 0, 'reports')
   const download = page.waitForEvent('download')
   await button(page, 'Ekspor Excel').click()
   const local = createRequire(resolve('apps/web/package.json'))
