@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 const root = resolve('apps/web/dist')
@@ -49,4 +50,6 @@ for (const file of files) {
   const left = /.{0,40}(?:\bdemo\b|simulasi|example\.invalid|SAHARA-DEMO|\b123123\b).{0,40}/i.exec(code)
   assert(!left, file + ': ' + left?.[0])
 }
-console.log('Build web bersih, aset dan lisensi lokal tersedia.')
+// Node di Vercel menolak require() untuk modul ESM, sedangkan Node di komputer sendiri menerimanya.
+execFileSync(process.execPath, ['--no-experimental-require-module', '-e', "require('./apps/api/dist/app.js')"], { stdio: 'inherit' })
+console.log('Build web bersih, aset dan lisensi lokal tersedia, dan API bisa dimuat.')

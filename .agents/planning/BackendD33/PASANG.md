@@ -1,5 +1,18 @@
 # Memasang ARASS & Co ke Vercel
 
+## Situs uji yang sudah menyala (1 Januari 2027)
+
+| Bagian | Isi |
+|---|---|
+| Alamat | https://arassnco-uji.vercel.app, terbuka untuk umum atas permintaan pemilik |
+| Sandi akun uji | 123123 untuk ketujuh akun, atas permintaan pemilik 1 Januari 2027. Situsnya terbuka, jadi jangan isi data asli |
+| Vercel | proyek `arassnco-uji`, paket Hobby, wilayah Singapura |
+| Database | Railway, proyek `arassnco-uji`, MariaDB 11.4, Asia Tenggara, paket percobaan |
+| Rahasia | `.ara-local/vercel-uji.env` di komputer pemilik, tidak masuk Git |
+| Menaikkan versi baru | `bash scripts/naik-vercel.sh` |
+
+Email dan Google belum diisi. Produksi memakai proyek, database, dan kunci yang berbeda.
+
 Kerjakan sekali untuk situs uji, lalu ulangi dengan proyek, database, dan kunci yang berbeda untuk produksi.
 
 ## 1 · Database di Railway
@@ -47,6 +60,10 @@ Untuk produksi, isi juga `ADMIN_EMAIL` dan `ADMIN_PHONE`. Sandi Admin ditampilka
 3. Deploy, lalu buka situsnya. Tulisan "Situs sedang disiapkan" berarti `APP_ENV` tidak cocok dengan databasenya, atau langkah 3 belum dijalankan.
 
 Vercel Hobby hanya untuk pemakaian nonkomersial. Pakai Pro untuk toko ini.
+
+**Tanpa GitHub.** Situs bisa dinaikkan langsung dari komputer ini dengan `bash scripts/naik-vercel.sh`, jadi kode tidak perlu dikirim dulu. Repo GitHub berstatus publik per 1 Januari 2027, dan paket Hobby tidak bisa memasang repo privat milik organisasi.
+
+**Situs uji harus dikunci selama sandinya masih bawaan.** Sandi bawaan tertulis di kode. Ganti dulu sandi semua akun uji sebelum kuncinya dilepas. Buka **Settings → Deployment Protection → Vercel Authentication**, lalu pilih **All Deployments**. Pilihan bawaannya membiarkan alamat utama terbuka.
 
 ## 5 · Masuk dengan Google
 

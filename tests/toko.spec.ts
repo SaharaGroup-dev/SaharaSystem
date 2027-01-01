@@ -494,3 +494,10 @@ test('D32 · daftar sebagai mitra dari bawah web utama sampai akun aktif', async
   await expect(calon).toHaveURL('/app/home')
   await expect(calon.locator('h1')).toContainText('Mitra')
 })
+test('D35 · masuk dari alamat yang tidak dikenal tetap sampai ke Beranda', async ({ page }) => {
+  await page.goto('/masuk')
+  await signIn(page, 'demo0@example.invalid')
+  await expect(page).toHaveURL(/\/app\/home$/)
+  await page.goto('/alamat-salah')
+  await expect(page).toHaveURL(/\/app\/home$/)
+})

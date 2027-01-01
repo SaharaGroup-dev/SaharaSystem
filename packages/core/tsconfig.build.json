@@ -1,6 +1,9 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    // API memuatnya dengan require(). Node di Vercel menolak require() untuk modul ESM.
+    "module": "CommonJS",
+    "moduleResolution": "Node10",
     "noEmit": false,
     "rootDir": "src",
     "outDir": "dist",

@@ -300,7 +300,7 @@ function App() {
     }
     if (next) navigate('/app/' + next, { replace: true })
     else if (guest && a.role === 6) navigate('/app/basket', { replace: true })
-    else if (['login', 'signup', 'forgot'].includes(parts[0] ?? '')) navigate('/app/' + start, { replace: true })
+    else if (login && ['login', 'signup', 'forgot'].includes(requested)) navigate('/app/' + start, { replace: true })
   })
   const page = parts[0]
   useEffect(() => void arrive(), [phase, who, guest, page])
