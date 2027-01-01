@@ -325,6 +325,8 @@ test('U26 · satu siaran bagi anggota yang terpilih dua kali', async ({ page }) 
   await expect(page.getByLabel('Judul')).toHaveValue('Pertemuan mitra')
   await button(page, 'Pratinjau').click()
   await button(page, 'Kirim ke 55 penerima').click()
+  // Dialog baru tertutup setelah server menerima siarannya.
+  await expect(page.getByText('Siaran dikirim.')).toBeVisible()
   await choose(page, 'Supplier')
   await expect(page.getByText('Pertemuan mitra')).toHaveCount(0)
   await buka(page, 2, 'home')

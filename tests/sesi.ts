@@ -1,4 +1,4 @@
-import { test as base, type Browser, type Page } from '@playwright/test'
+import { test as base, type Browser, type Page, type Request } from '@playwright/test'
 import { sample } from '../packages/core/test/qris-sample'
 import { sandi } from './akun.mjs'
 export { expect, type Page } from '@playwright/test'
@@ -28,8 +28,25 @@ export const test = tamu.extend({
     await use(page)
   },
 })
+const sending = new WeakMap<Page, Set<Request>>()
+/** Perintah yang baru ditekan harus sampai dulu sebelum akunnya diganti, seperti pengguna yang menunggu tanda berhasil. */
+async function settled(page: Page) {
+  const open = sending.get(page)
+  if (!open) {
+    const fresh = new Set<Request>()
+    sending.set(page, fresh)
+    page.on('request', (x) => void (x.url().endsWith('/api/v1/perintah') && fresh.add(x)))
+    page.on('requestfinished', (x) => void fresh.delete(x))
+    page.on('requestfailed', (x) => void fresh.delete(x))
+    return
+  }
+  await page.waitForTimeout(60)
+  for (let i = 0; open.size && i < 200; i++) await page.waitForTimeout(50)
+  open.clear()
+}
 /** Pakai sesi akun contoh bernomor `who`. Nomor negatif berarti keluar. */
 export async function as(page: Page, who: number) {
+  await settled(page)
   const context = page.context(),
     url = base.info().project.use.baseURL!
   await context.clearCookies()

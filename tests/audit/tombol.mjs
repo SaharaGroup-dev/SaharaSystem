@@ -194,6 +194,16 @@ async function forms(page, where, note, sent, seen, again) {
 
 const site = await serve(Number(port)),
   browser = await launch()
+/** Langkah terakhir tiap pekerja. Yang diam lebih dari 90 detik dilaporkan, bukan ditunggu selamanya. */
+const steps = new Map()
+const guard = setInterval(() => {
+  const stuck = [...steps.values()].filter((x) => Date.now() - x.time > 90_000)
+  if (!stuck.length) return
+  for (const x of stuck) console.log('pemeriksaan macet | ' + x.text)
+  report(found)
+  site.stop()
+  process.exit(2)
+}, 5000)
 try {
   const roles = only ? only.split(',').map(Number) : [-1, 0, 1, 2, 3, 4, 5, 6],
     jobs = []
@@ -208,6 +218,7 @@ try {
       sent = [],
       calls = []
     let where = ''
+    const step = (text) => steps.set(page, { text: where + ' ' + text, time: Date.now() })
     const note = (kind, text) => found.push({ kind, text, where })
     listen(page, (kind, text) => {
       if (text === '401 POST /api/v1/data' || /^400 /.test(text)) return
@@ -232,6 +243,7 @@ try {
     for (const [n, path] of pages.entries()) {
       where = (who < 0 ? 'Tamu' : names[who]) + ' ' + path
       const again = () => open(page, site.url + path)
+      step('dibuka')
       try {
         await again()
         const base = path.split('?')[0].replace(/\/\d+$/, '/#')
@@ -240,6 +252,7 @@ try {
           const key = base + ' ' + c.key
           if (seen.has(key) || c.form) continue
           seen.add(key)
+          step('"' + c.name + '"')
           if (c.link && !/^(\/|#)/.test(c.link)) continue
           // Urutan elemen bisa bergeser setelah halaman dibuka ulang, jadi cari lagi lewat cirinya.
           const choose = async () => {
@@ -260,6 +273,7 @@ try {
           calls.length = sent.length = 0
           pressed++
           const handle = await e.elementHandle()
+          step('"' + c.name + '" ditekan')
           try {
             await e.click({ timeout: 3000 })
           } catch (x) {
@@ -302,9 +316,12 @@ try {
         note('pemeriksaan terhenti', e.message.split('\n')[0].slice(0, 160))
       }
     }
+    step('ditutup')
     await context.close()
+    steps.delete(page)
   })
 } finally {
+  clearInterval(guard)
   await browser.close()
   site.stop()
 }
