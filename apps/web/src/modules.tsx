@@ -67,6 +67,11 @@ export const Notifications = part<'people', { popup?: boolean }>('people', (m) =
 export const AuditTrail = part('books', (m) => m.AuditTrail)
 export const Landing = part('landing', (m) => m.Landing)
 
+/** Web utama ditunggu sebentar sebelum tampil, supaya perpindahannya tidak melewati kerangka. */
+export async function ready(path: string) {
+  if (path !== '/' || loaded.landing) return
+  await Promise.race([load('landing').catch(() => {}), new Promise((done) => setTimeout(done, 1500))])
+}
 /** Siapkan web kerja di latar. Dipanggil dari halaman masuk, supaya pengunjung landing tidak mengunduhnya. */
 export async function preload() {
   for (const name of ['shop', 'office', 'people', 'books'] as const) await load(name).catch(() => {})

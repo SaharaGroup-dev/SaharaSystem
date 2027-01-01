@@ -150,7 +150,7 @@ Keputusan pemilik setelah mencoba, 31 Desember 2026:
 ## D34 · 31 Desember 2026 · Audit global dan koreksi
 
 - Semua Mitra dibuka sebagai Hierarki dua panel. Di HP panel kiri menjadi baris cabang yang digeser, dengan tombol cari cabang. Isi cabang tampil tepat di bawahnya. Daftar dan Bagan tetap bisa dipilih.
-- Web utama: satu gerakan gulir selalu berhenti di satu bagian berikutnya, sekencang apa pun. Sentilan atau sapuan cepat beruntun dihitung satu gerakan sampai tangan berhenti sekitar 0,3 detik. Roda yang diputar pelan terus-menerus lanjut satu per satu (1 Januari 2027, menggantikan versi yang kaku lalu versi yang melompat saat digulir cepat). Bagian yang lebih tinggi dari layar HP berhenti dulu di ujungnya.
+- (Diganti D35.) Web utama: satu gerakan gulir selalu berhenti di satu bagian berikutnya, sekencang apa pun. Sentilan atau sapuan cepat beruntun dihitung satu gerakan sampai tangan berhenti sekitar 0,3 detik. Roda yang diputar pelan terus-menerus lanjut satu per satu (1 Januari 2027, menggantikan versi yang kaku lalu versi yang melompat saat digulir cepat). Bagian yang lebih tinggi dari layar HP berhenti dulu di ujungnya.
 - Daftar sebagai mitra di kaki web utama tampil untuk semua orang, juga saat masuk sebagai Admin atau mitra.
 - Akun Admin tetap satu dengan kata sandi saja. Risikonya diterima pemilik. Pemulihannya lewat `scripts/pulihkan-admin.mjs`, hanya untuk pemegang akses database.
 - Biaya dan tagihan supplier yang salah dibatalkan dengan alasan. Catatan lama tetap terlihat, biaya mendapat jurnal pembalik bertanggal hari pembatalan, dan bulan yang sudah ditutup tidak berubah. Tagihan supplier tidak pernah masuk jurnal, jadi tidak perlu pembalik.
@@ -166,3 +166,10 @@ Keputusan pemilik setelah mencoba, 31 Desember 2026:
 - Server membuang ingatannya bila database dikembalikan ke salinan lama. Menyalakan ulang server setelah pemulihan tetap dianjurkan.
 
 [Status D34](../../planning/AuditD34/STATUS.md).
+
+## D35 · 1 Januari 2027 · Gulir dan perpindahan web utama
+
+- Web utama bergulir bebas dan halus. Aturan satu gulir satu bagian dicabut karena terasa dipaksa. Halaman hanya dirapikan ke awal atau ujung bagian bila titik berhentinya memang sudah dekat (paling jauh 28% tinggi layar), selagi masih bergerak. Tidak pernah ditarik mundur.
+- Perpindahan antara web utama, keranjang, masuk, daftar, dan dokumen hukum saling memudar, juga lewat tombol Kembali. Halaman kerja tetap memakai skeleton D33.
+- Kembali ke web utama menuju tempat yang terakhir dibaca, juga bila alamatnya memuat bagian seperti `#jam`.
+- Perangkat yang meminta gerakan dikurangi mendapat gulir bawaan browser dan pindah halaman langsung.

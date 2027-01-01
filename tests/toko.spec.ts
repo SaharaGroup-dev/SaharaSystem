@@ -230,9 +230,9 @@ test('D32 · gulir halus hanya di web utama', async ({ page }) => {
   expect(seen.length, 'bergerak bertahap').toBeGreaterThan(8)
   expect(seen.every((y, i) => !i || y >= seen[i - 1]!)).toBe(true)
   expect(await taken()).toBe(true)
-  // Pilihan mengurangi gerakan tetap satu bagian, hanya tanpa animasi.
+  // Pilihan mengurangi gerakan memakai gulir bawaan browser.
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  expect(await taken()).toBe(true)
+  expect(await taken()).toBe(false)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/keranjang')
   expect(await taken()).toBe(false)
@@ -245,148 +245,206 @@ test('D32 · gulir halus hanya di web utama', async ({ page }) => {
 
 /** Alat uji gulir web utama. */
 const scroller = (page: Page) => {
-  /** Bagian yang atasnya tepat di atas layar, setelah gulir benar-benar diam. */
+  /** Posisi setelah gulir benar-benar diam. */
   const rest = () =>
     page.evaluate(async () => {
       for (let y = -1; y !== scrollY; await new Promise((done) => setTimeout(done, 400))) y = scrollY
-      return [...document.querySelectorAll('main > section')].findIndex(
-        (e) => Math.abs(e.getBoundingClientRect().top) < 2,
-      )
+      return scrollY
     })
-  /** Rekam posisi, lalu pastikan halaman tidak pernah mundur. */
+  const tops = () =>
+    page.evaluate(() => [...document.querySelectorAll('main > section')].map((e) => Math.round(e.getBoundingClientRect().top + scrollY)))
+  const from = (y: number) => page.evaluate((y) => scrollTo(0, y), Math.round(y))
+  /** Rekam posisi tiap bingkai. */
   const record = () =>
     page.evaluate(() => {
-      const seen = ((window as unknown as { seen: number[] }).seen = [scrollY])
-      addEventListener('scroll', () => seen.push(scrollY))
+      const w = window as unknown as { seen: number[]; frame: number }
+      cancelAnimationFrame(w.frame)
+      w.seen = []
+      const look = () => {
+        w.seen.push(scrollY)
+        w.frame = requestAnimationFrame(look)
+      }
+      look()
     })
-  const forward = () =>
-    page.evaluate(() => (window as unknown as { seen: number[] }).seen.every((y, i, all) => !i || y >= all[i - 1]! - 1))
+  /** Tidak pernah mundur, dan tidak pernah berhenti dulu lalu bergerak lagi sendiri. */
+  const seamless = () =>
+    page.evaluate(() => {
+      const { seen } = window as unknown as { seen: number[] },
+        first = seen.findIndex((y) => y !== seen[0]),
+        // Beberapa piksel terakhir memang ditempuh makin pelan.
+        end = seen.findIndex((y) => Math.abs(y - seen.at(-1)!) < 6)
+      let still = 0,
+        longest = 0
+      for (let i = Math.max(first, 1); i < end; i++) longest = Math.max(longest, (still = seen[i] === seen[i - 1] ? still + 1 : 0))
+      return { back: seen.some((y, i) => i > 0 && y < seen[i - 1]! - 1), longest }
+    })
   /** Putaran roda dengan jeda pasti, supaya hasilnya tidak bergantung pada kecepatan komputer. */
-  const rollAt = (times: number[], size: number | number[] = 100, last = 0) =>
+  const roll = (sizes: number[], gap: number) =>
     page.evaluate(
-      async ({ times, size, last }) => {
+      async ({ sizes, gap }) => {
         const start = performance.now(),
-          part = document.querySelector('main > section')!,
-          until = (time: number) => new Promise((done) => setTimeout(done, start + time - performance.now()))
-        for (const [i, time] of times.entries()) {
-          await until(time)
-          const event = new WheelEvent('wheel', { deltaY: Array.isArray(size) ? size[i]! : size, bubbles: true, cancelable: true })
-          Object.defineProperty(event, 'timeStamp', { value: start + time })
+          part = document.querySelector('main > section')!
+        for (const [i, size] of sizes.entries()) {
+          await new Promise((done) => setTimeout(done, start + i * gap - performance.now()))
+          const event = new WheelEvent('wheel', { deltaY: size, bubbles: true, cancelable: true })
+          Object.defineProperty(event, 'timeStamp', { value: start + i * gap })
           part.dispatchEvent(event)
         }
-        await until(times.at(-1)! + last)
       },
-      { times, size, last },
+      { sizes, gap },
     )
-  const roll = (count: number, gap: number, size = 100) =>
-    rollAt(Array.from({ length: count }, (_, i) => i * gap), size, gap)
-  return { rest, record, forward, roll, rollAt }
+  return { rest, tops, from, record, seamless, roll }
 }
-test('D34 · satu gulir selalu satu bagian, sekencang apa pun', async ({ page, isMobile }) => {
-  const { rest, record, forward, roll, rollAt } = scroller(page)
+test('D35 · roda menggulir bebas dan hanya pas di bagian bila sudah dekat', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Roda hanya ada di desktop')
+  const { rest, tops, from, record, seamless, roll } = scroller(page)
   await page.goto('/')
   await expect(page.locator('h1')).toBeVisible()
-  await record()
-  if (isMobile) {
-    // Henti bawaan browser menarik geseran pendek kembali, jadi tidak boleh dipakai lagi.
-    expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)).toBe('none')
-    const cdp = await page.context().newCDPSession(page)
-    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y = 0) =>
-      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }] })
-    const last = await page.locator('main > section').first().evaluate((e) => e.getBoundingClientRect().height)
-    await page.evaluate((y) => scrollTo(0, y), Math.max(0, last - page.viewportSize()!.height))
-    await touch('touchStart', 520)
-    for (let i = 1; i <= 12; i++) await touch('touchMove', 520 - i * 20)
-    await touch('touchEnd')
-    await expect.poll(rest).toBe(1)
-    expect(await forward()).toBe(true)
-    // Sentilan keras tetap berhenti di bagian berikutnya, atau di ujung bagian yang lebih tinggi dari layar.
-    const target = () =>
-      page.evaluate(() => {
-        const parts = [...document.querySelectorAll<HTMLElement>('main > section')].map((e) => e.offsetTop)
-        const next = parts.find((y) => y > scrollY + 2)!
-        return Math.max(next, scrollY) - scrollY > innerHeight + 2 ? next - innerHeight : next
-      })
-    const stop = await target()
-    await touch('touchStart', 700)
-    for (let i = 1; i <= 5; i++) await touch('touchMove', 700 - i * 120)
-    await touch('touchEnd')
-    await rest()
-    expect(Math.abs((await page.evaluate(() => scrollY)) - stop)).toBeLessThan(3)
-    return
+  const top = await tops(),
+    view = page.viewportSize()!.height
+  // Satu takik hanya bergeser satu takik, tidak melompat ke bagian berikutnya dan tidak ditarik kembali.
+  await roll([100], 0)
+  expect(await rest()).toBe(100)
+  // Berhenti di tengah bagian dibiarkan.
+  await from(0)
+  await roll([100, 100, 100, 100], 60)
+  expect(await rest()).toBe(400)
+  // Sudah dekat: berhenti tepat di bagiannya, dalam satu gerakan tanpa jeda dan tanpa mundur.
+  for (const short of [0.05, 0.15, 0.24]) {
+    await from(top[2]! - 600 - view * short)
+    await page.waitForTimeout(300)
+    await record()
+    await roll([100, 100, 100, 100, 100, 100], 50)
+    expect(await rest(), 'kurang ' + short).toBe(top[2])
+    const seen = await seamless()
+    expect(seen.back).toBe(false)
+    expect(seen.longest, 'jeda di tengah gerakan').toBeLessThan(4)
   }
-  await page.mouse.move(600, 400)
-  await page.mouse.wheel(0, 100)
-  expect(await rest()).toBe(1)
-  // Satu sentilan jari sering berisi beberapa klik roda. Itu tetap satu bagian.
-  await roll(4, 40)
-  expect(await rest()).toBe(2)
-  // Putaran cepat dan keras juga tidak melompati bagian.
-  await roll(20, 20, 300)
-  expect(await rest()).toBe(3)
-  // Takik terakhir yang makin jarang masih putaran yang sama.
-  await rollAt([0, 40, 80, 130, 210, 340, 590])
-  expect(await rest()).toBe(4)
-  expect(await forward()).toBe(true)
-  await roll(1, 0, -100)
-  const back = await rest()
-  expect(back).toBe(3)
-  // Gerakan kedua setelah jeda singkat tidak hilang walau halaman masih bergerak, jadi halaman tidak terasa terkunci.
-  await roll(1, 500)
-  await roll(1, 0)
-  expect(await rest()).toBe(back + 2)
-  // Arah baru langsung dituruti walau halaman masih bergerak.
-  await roll(1, 200)
-  await roll(1, 0, -100)
-  expect(await rest()).toBe(back + 2)
-  await page.evaluate(() => scrollTo(0, 0))
+  // Ke atas juga.
+  await from(top[2]! + 400 + view * 0.1)
+  await roll([-100, -100, -100, -100], 50)
+  expect(await rest()).toBe(top[2])
+  // Gulir cepat boleh melewati beberapa bagian.
+  await from(0)
+  await roll(Array(20).fill(200), 20)
+  expect(await rest()).toBeGreaterThan(top[3]!)
+  // Arah balik langsung dituruti.
+  await from(top[2]!)
+  await roll([100, 100, 100], 50)
+  await roll([-100], 0)
+  expect(await rest()).toBeLessThan(top[2]! + 300)
+  await from(0)
   await page.keyboard.press('PageDown')
-  expect(await rest()).toBe(1)
-  await page.keyboard.press('ArrowUp')
+  expect(await rest()).toBe(top[1])
+  await page.keyboard.press('PageUp')
   expect(await rest()).toBe(0)
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+  await from(1e6)
   await rest()
   await expect(page.locator('footer').getByRole('button', { name: 'Daftar sebagai mitra' })).toBeInViewport()
 })
-test('D34 · gulir cepat beruntun dan sapuan touchpad tetap satu bagian', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Roda dan touchpad hanya ada di desktop')
-  const { rest, record, forward, rollAt } = scroller(page)
+test('D35 · luncuran touchpad dibelokkan halus ke bagian yang dekat', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Touchpad hanya ada di desktop')
+  const { rest, tops, from, record, seamless, roll } = scroller(page)
   await page.goto('/')
   await expect(page.locator('h1')).toBeVisible()
-  // Sentilan cepat beruntun dan seretan touchpad yang besarnya naik turun tetap satu gerakan.
-  await record()
-  const burst = Array.from({ length: 10 }, (_, k) => Array.from({ length: 6 }, (_, i) => k * 360 + i * 25)).flat()
-  await rollAt(burst)
-  expect(await rest(), 'sentilan beruntun').toBe(1)
-  const drag = Array.from({ length: 140 }, (_, i) => (i < 90 ? 6.3 + ((i * 37) % 70) : Math.max(1.3, 60.3 * 0.92 ** (i - 90))))
-  await rollAt(drag.map((_, i) => i * 12), drag)
-  expect(await rest(), 'seretan touchpad').toBe(2)
-  const swipes = Array.from({ length: 8 }, (_, k) =>
-    Array.from({ length: 22 }, (_, i) => ({ at: k * 390 + i * 12, size: i < 8 ? 20.3 + i * 19 : 150.3 * 0.9 ** (i - 8) })),
-  ).flat()
-  await rollAt(swipes.map((x) => x.at), swipes.map((x) => x.size))
-  expect(await rest(), 'sapuan touchpad beruntun').toBe(3)
-  expect(await forward()).toBe(true)
+  const top = await tops(),
+    view = page.viewportSize()!.height,
+    swipe = Array.from({ length: 60 }, (_, i) => (i < 8 ? 6.3 + i * 7 : Math.max(1.3, 55.3 * 0.93 ** (i - 8)))),
+    far = swipe.reduce((a, b) => a + b)
+  for (const short of [-0.06, 0.08, 0.2]) {
+    await from(top[2]! - far - view * short)
+    await page.waitForTimeout(300)
+    await record()
+    await roll(swipe, 12)
+    expect(await rest(), 'kurang ' + short).toBe(top[2])
+    const seen = await seamless()
+    expect(seen.back).toBe(false)
+    expect(seen.longest, 'jeda di tengah gerakan').toBeLessThan(4)
+  }
+  // Jauh dari bagian mana pun: berhenti di tempat luncurannya habis.
+  await from(top[2]! - far - view * 0.5)
+  await roll(swipe, 12)
+  expect(Math.abs((await rest()) - (top[2]! - view * 0.5))).toBeLessThan(6)
 })
-test('D34 · roda yang terus diputar berhenti di setiap bagian', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Roda hanya ada di desktop')
-  const { rest, record, roll } = scroller(page)
+test('D35 · geseran jari meluncur bebas dan pas di bagian bila sudah dekat', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Jari hanya ada di HP')
+  const { rest, tops, from, record, seamless } = scroller(page)
   await page.goto('/')
   await expect(page.locator('h1')).toBeVisible()
-  // Roda yang terus diputar lanjut satu per satu dan berhenti di setiap bagian.
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollSnapType)).toBe('none')
+  const top = await tops(),
+    view = page.viewportSize()!.height,
+    cdp = await page.context().newCDPSession(page)
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y = 0) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 195, y }] })
+  const swipe = async (way: number, steps: number, hold = 0) => {
+    await touch('touchStart', 600)
+    for (let i = 1; i <= steps; i++) await touch('touchMove', 600 - (i * way) / steps)
+    if (hold) await page.waitForTimeout(hold)
+    await touch('touchEnd')
+  }
+  // Jari yang berhenti dulu di tengah bagian tidak dipindahkan, juga geseran pendek dari awal bagian.
+  await from(top[2]!)
+  await swipe(200, 10, 200)
+  expect(Math.abs((await rest()) - top[2]! - 200)).toBeLessThan(3)
+  // Hampir sampai: dirapikan ke bagiannya.
+  await from(top[2]! - 200 - view * 0.06)
+  await swipe(200, 10, 200)
+  expect(await rest()).toBe(top[2])
+  // Sentilan keras meluncur lebih jauh dari geseran jarinya, tanpa mundur dan tanpa jeda.
+  await from(0)
+  await page.waitForTimeout(300)
   await record()
-  await roll(45, 80)
-  const far = await rest()
-  expect(far).toBeGreaterThan(1)
-  // Setiap bagian yang dilewati dicapai tepat di atasnya dulu, bukan dilintasi begitu saja.
-  expect(
-    await page.evaluate((far) => {
-      const seen = (window as unknown as { seen: number[] }).seen
-      return [...document.querySelectorAll<HTMLElement>('main > section')]
-        .slice(1, far + 1)
-        .every((part) => seen.some((y) => Math.abs(y - part.offsetTop) < 1))
-    }, far),
-  ).toBe(true)
+  await swipe(400, 5)
+  expect(await rest()).toBeGreaterThan(460)
+  const seen = await seamless()
+  expect(seen.back).toBe(false)
+  expect(seen.longest).toBeLessThan(6)
+})
+test('D35 · pindah antar halaman luar saling memudar, halaman kerja tidak ikut', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.addInitScript(() => {
+    const w = window as unknown as { turns: string[] },
+      start = document.startViewTransition.bind(document)
+    w.turns = []
+    document.startViewTransition = ((run: () => void) => {
+      w.turns.push(location.pathname)
+      return start(run)
+    }) as typeof document.startViewTransition
+  })
+  const turns = () => page.evaluate(() => (window as unknown as { turns: string[] }).turns)
+  await page.goto('/')
+  await expect(page.locator('h1')).toBeVisible()
+  // Tautan bagian di halaman yang sama tetap menggulir.
+  await page.evaluate(() => document.querySelector<HTMLElement>('a[href="#jam"]')!.click())
+  await expect(page).toHaveURL('/#jam')
+  expect(await turns()).toEqual([])
+  await page.locator('footer').getByRole('button', { name: 'Privasi' }).click()
+  await expect(page).toHaveURL('/privasi')
+  await expect(page.locator('h1')).toBeVisible()
+  expect(await turns()).toEqual(['/privasi'])
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
+  await page.goBack()
+  await expect(page.locator('main.ar')).toBeVisible()
+  expect(await turns()).toEqual(['/privasi', '/'])
+  // Kembali ke tempat yang tadi dibaca.
+  await expect(page.locator('footer').getByRole('button', { name: 'Privasi' })).toBeInViewport()
+  await page.goto('/login')
+  await signIn(page, 'demo0@example.invalid')
+  await expect(page).toHaveURL('/app/home')
+  await expect(page.locator('main h1')).toContainText('Assalamu')
+  expect(await turns()).toEqual(['/app/home'])
+  await page.evaluate(() => [...document.querySelectorAll('button')].find((x) => x.textContent === 'Produk')!.click())
+  await expect(page.locator('main h1')).toHaveText(/Produk|Daftar produk/)
+  expect(await turns()).toEqual(['/app/home'])
+  // Gerakan dikurangi: pindah langsung.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.locator('header.ar-nav').getByRole('button', { name: 'Keranjang' }).click()
+  await expect(page).toHaveURL('/keranjang')
+  expect(await turns()).toEqual([])
+  expect(errors).toEqual([])
 })
 test('D34 · tombol kembali ke atas muncul setelah pembuka dan tidak menutupi kaki halaman', async ({ page }) => {
   await page.goto('/')

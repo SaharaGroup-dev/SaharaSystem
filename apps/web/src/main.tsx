@@ -3,7 +3,8 @@ import { Operations } from './cash-desk'
 import { Skeleton, toTop, turnPage } from './turn'
 import { useState, useEffect, useEffectEvent, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, useNavigate, useLocation } from 'react-router'
+import { useNavigate, useLocation, useNavigationType } from 'react-router'
+import { Route } from './route'
 import { account, available, personas, type Role } from '@ara/core/domain'
 import { cartKey, countCart, intentKey, putCart, readCart, type GuestCart } from '@ara/core/cart'
 import { current, keepFresh, onIssue, refresh, renumbered, run as command, sendSales, signOut, useServer, useShop } from './server'
@@ -90,7 +91,8 @@ const quantities = (cart: Record<string, { qty: number }>): GuestCart =>
   Object.fromEntries(Object.entries(cart).map(([id, x]) => [id, x.qty]))
 function App() {
   const loc = useLocation(),
-    navigate = useNavigate()
+    navigate = useNavigate(),
+    moved = useNavigationType()
   const { phase, id: who, s: mine } = useServer()
   useEffect(() => keepFresh(), [])
   const [cart, setCart] = useState(() => readCart(localStorage.getItem(cartKey)))
@@ -391,8 +393,14 @@ function App() {
     document.title = front
       ? 'ARASS & Co | Extrait de Parfum'
       : 'ARASS & Co · ' + (guest ? 'Keranjang' : paperwork ? (page === 'privasi' ? 'Kebijakan privasi' : 'Syarat dan ketentuan') : login ? 'Masuk' : personas[a.role])
-    // Tautan bagian pada web utama digulir oleh halaman itu sendiri.
-    if (front && loc.hash) return
+    const saveScroll = () => sessionStorage.setItem(scrollKey, String(scrollY))
+    // Tautan bagian pada web utama digulir oleh halaman itu sendiri. Kembali tetap ke tempat yang terakhir dibaca.
+    if (front && loc.hash) {
+      const seen = sessionStorage.getItem(scrollKey)
+      if (moved === 'POP' && loc.key !== 'default' && seen) window.scrollTo(0, Number(seen))
+      window.addEventListener('scroll', saveScroll)
+      return () => window.removeEventListener('scroll', saveScroll)
+    }
     if (actionOpen || loc.state?.documentOwner === who) return
     const node =
       trayOrigin.current === loc.key
@@ -402,7 +410,6 @@ function App() {
     if (!document.activeElement?.closest('.transaction-buttons,.order-history,dialog'))
       node?.focus({ preventScroll: true })
     window.scrollTo(0, Number(sessionStorage.getItem(scrollKey) ?? 0))
-    const saveScroll = () => sessionStorage.setItem(scrollKey, String(scrollY))
     window.addEventListener('scroll', saveScroll)
     if (p === 'all' && loc.hash === '#cari') document.getElementById('admin-find')?.focus()
     window.addEventListener('keydown', shortcut)
@@ -426,6 +433,7 @@ function App() {
     actionOpen,
     p,
     scrollKey,
+    moved,
   ])
   // Langkah kasir memakai layar yang sama, jadi isian tidak hilang saat berpindah langkah.
   const view = who + ':' + loc.pathname + ':' + loc.search.replace(/[?&]step=\w+/, '')
@@ -759,11 +767,11 @@ void Promise.all([
 ]).then(() =>
   boot(!area ? 'landing' : area === 'dokumen' ? 'invoice' : area === 'app' ? opened : undefined, () =>
     createRoot(document.getElementById('root')!).render(
-      <BrowserRouter>
+      <Route>
         <Fault>
           <App />
         </Fault>
-      </BrowserRouter>,
+      </Route>,
     ),
   ),
 )

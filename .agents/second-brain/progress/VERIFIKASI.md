@@ -967,3 +967,69 @@ Uji patokan sedang berjalan
 Audit global D34
 
 Uji penuh, pemeriksa halaman dan tombol lulus. Dua halaman belum memenuhi batas kecepatan di HP lambat
+
+## 2027-01-01T06:28:07.109Z · mulai
+
+Memasang situs uji di Vercel
+
+Build bersih dan paket API lulus di tiruan Vercel. Versi pnpm dikunci lewat corepack
+
+## 2027-01-01T07:06:42.374Z · mulai
+
+PDF daftar fitur per role untuk client
+
+Rencana disetujui pemilik. Pemasangan Vercel masih menunggu login dan alamat database
+
+## 2027-01-01T07:12:07.534Z · selesai
+
+PDF fitur per role untuk client, 6 halaman: docs/klien/Fitur-ARASS-Co.pdf. Sumber docs/klien/fitur.html dan fitur.js, pembuat scripts/pdf-fitur.mjs
+
+Semua halaman dilihat, PDF dibuka dengan mesin PDF Windows, 2,2 MB, lint lulus. QRIS ditulis dengan pemeriksaan dana oleh penjual
+
+## 2027-01-01T07:37:16.428Z · mulai
+
+Tabel akun uji di sampul PDF client
+
+Diminta pemilik. Sandi dibaca dari .ara-local saat PDF dibuat, tidak ditulis di kode
+
+## 2027-01-01T07:39:43.617Z · selesai
+
+Tabel akun uji dan alamat situs di sampul PDF client, tetap 6 halaman
+
+Ketujuh akun masuk 200 di situs uji, sampul dilihat, lint lulus. Sandi tidak ada di sumber, PDF diabaikan Git lewat docs/klien/.gitignore
+
+## 2027-01-01T07:40:48.742Z · mulai
+
+Gulir web utama jadi gulir halus dengan bantuan pas bagian, dan transisi antar halaman halus
+
+glide.ts memaksa satu gulir satu bagian, halaman utama belum punya transisi
+
+## 2027-01-01T07:44:33.805Z · selesai
+
+Sandi ketujuh akun situs uji Vercel menjadi 123123 atas permintaan pemilik. PDF client dibuat ulang
+
+Hasil masuk tiap akun diperiksa langsung di situs uji
+
+## 2027-01-01T07:45:34.682Z · selesai
+
+Situs uji di Vercel menyala: https://arassnco-uji.vercel.app, terbuka untuk umum, sandi akun uji sudah diganti. Commit 491a325, tanpa push
+
+306 uji browser, 197 uji aturan, web, dan server lulus. Login, pesanan, dan halaman Admin dicoba di situsnya
+
+## 2027-01-01T08:10:00.264Z · selesai
+
+D35 gulir web utama bebas dan halus dengan bantuan pas bagian (landing/glide.ts), pindah antar halaman luar saling memudar (route.tsx, motion.css), Kembali ke tempat terakhir dibaca (main.tsx)
+
+Tes browser penuh 303 lulus, 4 gagal saat tiga rangkaian berjalan bersamaan (pm PM08, d29 dua tes, portal U14) lalu lulus 2 dari 2 saat diulang terpisah. Tipe, lint, dan check-build lulus. Belum dicoba di HP fisik
+
+## 2027-01-01T08:15:27.399Z · selesai
+
+Versi gulir bebas dan transisi halaman (D35) naik ke https://arassnco-uji.vercel.app. Skrip naik sekarang ikut mengirim berkas baru yang belum di-commit. Belum di-commit
+
+Uji penuh sesi gulir 303 lulus, 4 gagal. Diulang tiga kali: 3 lulus semua, 1 (d29 tombol pesan) gagal sesekali karena diukur sebelum huruf dimuat, ujinya dibetulkan lalu lulus 6 dari 6. Situsnya dicek di ukuran HP dan desktop
+
+## 2027-01-01T08:17:55.375Z · lanjut
+
+D35, sumber PDF klien, dan perbaikan skrip naik di-commit dan di-push ke cabang audit-d34 atas permintaan pemilik
+
+Kunci server dan sandi Railway dicari di semua berkas dan riwayat, tidak ada. PDF bersandi tetap diabaikan Git
