@@ -518,6 +518,8 @@ test('D29 · tombol pesan diam saat galat dan lampiran terbuka', async ({ page }
   const send = byName(page, 'Kirim'),
     more = page.locator('.message-options summary'),
     spot = async () => [await send.boundingBox(), await more.boundingBox()].map((b) => [Math.round(b!.x), Math.round(b!.y)])
+  // Lebar tombol berubah sedikit saat huruf web selesai dimuat.
+  await page.evaluate(() => document.fonts.ready)
   const before = await spot()
   await send.click()
   await expect(page.locator('main form [role=alert]')).toBeVisible()
