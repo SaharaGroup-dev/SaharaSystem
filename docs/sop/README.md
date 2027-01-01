@@ -1,6 +1,6 @@
 # SOP SaharaSystem
 
-**Status: draf.** Belum disahkan dan belum dipakai untuk pelatihan. Isinya mengikuti alur di web simulasi per 31 Desember 2026. Transaksi nyata baru boleh dilakukan setelah [syarat produksi](../../.agents/planning/PembenahanD29/SIAP-PRODUKSI.md) terpenuhi.
+**Status: draf.** Belum disahkan dan belum dipakai untuk pelatihan. Isinya mengikuti sistem per 1 Januari 2027. Transaksi nyata baru boleh dilakukan setelah [syarat produksi](../../.agents/planning/PembenahanD29/SIAP-PRODUKSI.md) terpenuhi.
 
 | Nomor | Prosedur | Pelaksana |
 |---|---|---|

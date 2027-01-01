@@ -1,6 +1,6 @@
 # Urutan kerja
 
-- [ ] [Audit global D34](../../planning/AuditD34/STATUS.md) · berjalan di cabang `audit-d34`.
+- [x] [Audit global D34](../../planning/AuditD34/STATUS.md) · selesai di cabang `audit-d34`, belum di-push.
 
 - [ ] [Backend D33](../../planning/BackendD33/STATUS.md) · server, database, dan semua layar tersambung. Tersisa pemasangan di Vercel dan Railway, tinjauan keamanan, dan data asli dari pemilik.
 

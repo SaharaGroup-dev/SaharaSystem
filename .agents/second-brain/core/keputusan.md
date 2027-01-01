@@ -150,11 +150,19 @@ Keputusan pemilik setelah mencoba, 31 Desember 2026:
 ## D34 · 31 Desember 2026 · Audit global dan koreksi
 
 - Semua Mitra dibuka sebagai Hierarki dua panel. Di HP panel kiri menjadi baris cabang yang digeser, dengan tombol cari cabang. Isi cabang tampil tepat di bawahnya. Daftar dan Bagan tetap bisa dipilih.
-- Web utama: satu gerakan gulir selalu berhenti di satu bagian berikutnya, sekencang apa pun. Bagian yang lebih tinggi dari layar HP berhenti dulu di ujungnya.
+- Web utama: satu gerakan gulir selalu berhenti di satu bagian berikutnya, sekencang apa pun. Sentilan atau sapuan cepat beruntun dihitung satu gerakan sampai tangan berhenti sekitar 0,3 detik. Roda yang diputar pelan terus-menerus lanjut satu per satu (1 Januari 2027, menggantikan versi yang kaku lalu versi yang melompat saat digulir cepat). Bagian yang lebih tinggi dari layar HP berhenti dulu di ujungnya.
 - Daftar sebagai mitra di kaki web utama tampil untuk semua orang, juga saat masuk sebagai Admin atau mitra.
 - Akun Admin tetap satu dengan kata sandi saja. Risikonya diterima pemilik. Pemulihannya lewat `scripts/pulihkan-admin.mjs`, hanya untuk pemegang akses database.
 - Biaya dan tagihan supplier yang salah dibatalkan dengan alasan. Catatan lama tetap terlihat, biaya mendapat jurnal pembalik bertanggal hari pembatalan, dan bulan yang sudah ditutup tidak berubah. Tagihan supplier tidak pernah masuk jurnal, jadi tidak perlu pembalik.
 - Nota offline memakai waktu jual, kecuali bulannya sudah ditutup. Harga sebelum perubahan terakhir diterima sampai 24 jam. Menghapus nota yang ditolak wajib beralasan, dan tutup shift menunggu antrean kosong.
 - Pendaftaran dengan email atau nomor HP yang sudah dipakai: layar menjawab sama, pemiliknya diberi tahu lewat email.
+- Web utama punya tombol Kembali ke atas.
+- Judul halaman Admin sama dengan nama menunya.
+- Daftar panjang menampilkan 20 baris lalu Tampilkan lagi. Pakai komponen `More` di `ui.tsx`.
+- Pengaturan yang belum lengkap tampil di Beranda Admin dan Kepala Cabang dengan tombol untuk mengisinya. Ambil sendiri mati sampai alamat penjual terisi.
+- Supplier tidak bisa mencatat pengeluaran. Akun yang dibatasi tidak bisa membuat atau membatalkan QRIS.
+- Formulir yang ditolak server menampilkan galatnya di tempat dan menjaga isian. Setiap `Form` meneruskan `{ raise: true }`.
+- Penanda gaya selebar halaman memakai `useMark`, bukan `body:has(…)`, karena yang kedua membebani setiap ketukan.
+- Server membuang ingatannya bila database dikembalikan ke salinan lama. Menyalakan ulang server setelah pemulihan tetap dianjurkan.
 
 [Status D34](../../planning/AuditD34/STATUS.md).

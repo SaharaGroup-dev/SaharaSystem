@@ -101,3 +101,7 @@ DISETUJUI oleh pemilik. Menggantikan butir "tidak berubah: warna, logo, foto" pa
 11. Gulir halus hanya di web utama. Pemesanan dan halaman kerja memakai gulir biasa.
 
 [Status D32](../../.agents/planning/IntegrasiD32/STATUS.md).
+
+## D34 · 31 Desember 2026 · Audit global
+
+Menggantikan tampilan awal Daftar di Semua Mitra dan gulir cepat yang melewati beberapa bagian di web utama. Isi lengkap ada di [catatan keputusan](../../.agents/second-brain/core/keputusan.md).

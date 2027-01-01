@@ -16,6 +16,7 @@
 | Barang datang sebagian | Terima yang datang. PO tetap terbuka |
 | Sisa tidak akan dikirim | **Tutup sisa** dengan alasan |
 | Tagihan berbeda dari barang diterima | Minta tagihan perbaikan. Bila tetap dibayar, alasan wajib diisi |
+| Tagihan salah catat | **Batalkan tagihan** dengan alasan, lalu catat ulang yang benar |
 | Harga atau jumlah berubah | **Revisi PO** sebelum barang diterima |
 | Barang rusak | Tetap di karantina sampai diganti atau dibuang |
 

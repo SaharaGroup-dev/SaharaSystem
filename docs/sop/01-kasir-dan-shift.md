@@ -21,7 +21,7 @@
 Catat **Kas masuk** atau **Kas keluar** saat itu juga, lengkap dengan alasannya.
 
 ## Menutup shift
-1. Selesaikan transfer yang menunggu dan antrean yang belum terkirim. Shift tidak bisa ditutup sebelum itu.
+1. Selesaikan transfer yang menunggu dan nota offline yang belum terkirim. Shift tidak bisa ditutup sebelum itu.
 2. Hitung uang fisik sebelum melihat kas seharusnya.
 3. Tekan **Tutup shift**, isi uang di laci. Selisih wajib dijelaskan.
 4. Simpan Laporan Z.
@@ -31,7 +31,8 @@ Catat **Kas masuk** atau **Kas keluar** saat itu juga, lengkap dengan alasannya.
 |---|---|
 | QR kedaluwarsa | Buat QR baru, ganti cara bayar, atau kembalikan ke keranjang |
 | Printer terputus | Tekan **Sambungkan lagi**. Bila gagal, bagikan struk digital |
-| Koneksi putus | Terima tunai saja sampai koneksi kembali |
+| Koneksi putus | Terima tunai saja sampai koneksi kembali. Nota dikirim sendiri setelah tersambung, dengan waktu jual yang sebenarnya |
+| Nota offline ditolak | Buka **Shift**, baca sebabnya. Betulkan lalu kirim lagi. **Hapus** hanya bila uangnya sudah dikembalikan, dengan alasan |
 | Salah input setelah dibayar | Ikuti [SOP-05](05-retur-dan-refund.md) |
 
 **Bukti:** Laporan Z, nota, jejak audit.

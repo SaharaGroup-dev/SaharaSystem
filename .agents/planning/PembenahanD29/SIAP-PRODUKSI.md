@@ -1,34 +1,43 @@
 # Syarat produksi
 
-Semua tahap D29 sudah selesai di web simulasi. Sistem **tetap belum boleh dipakai untuk transaksi nyata**. Data masih tersimpan di tab browser. Butir berikut harus selesai lebih dulu.
+Keadaan per 1 Januari 2027. Menggantikan versi D29.
 
-## Menghalangi pemakaian nyata
+**Kode siap dipasang di situs uji. Belum boleh dipakai untuk transaksi nyata** sampai bagian pertama dan kedua di bawah selesai.
 
-- [ ] API dan penyimpanan database untuk pesanan, stok, pembelian, keuangan dan pesan. Saat ini API baru berisi login dan cek status.
-- [ ] Jejak audit disimpan server dan tidak bisa diubah pengguna.
-- [ ] Skema untuk jurnal, tutup bulan, tagihan supplier dan pembayaran supplier.
-- [ ] Web tersambung ke API login. Saat ini database login hanya bisa dibuka ketika `NODE_ENV=test`.
-- [ ] Hak akses diperiksa server pada setiap permintaan, termasuk kepemilikan data.
-- [ ] Penguncian stok saat dua kasir menjual barang yang sama.
-- [ ] Batas percobaan login disimpan bersama, bukan di memori satu proses.
-- [ ] Batas 72 jam dan pengingat dijalankan penjadwal server.
-- [ ] Penyedia QRIS dengan notifikasi pembayaran otomatis dan rekonsiliasi.
-- [ ] Email dan WhatsApp sungguhan, serta penyimpanan berkas bukti.
-- [ ] Cadangan harian dan uji pemulihan yang berhasil.
+## 1 · Harus diisi pemilik
 
-## Sebelum rilis umum
+- [ ] Harga dan modal asli setiap produk. Harga mitra sekarang masih persentase contoh.
+- [ ] Rekening, foto QRIS, alamat pengambilan, tarif kirim, dan kontak bantuan. Yang kosong tampil sebagai peringatan di Beranda, dengan tombol untuk mengisinya.
+- [ ] Teks Kebijakan Privasi serta Syarat dan Ketentuan. Sekarang masih draf dan perlu diperiksa ahli hukum.
+- [ ] Finance menetapkan pajak, tanggal pengakuan pendapatan, dan perlakuan ongkos angkut PO.
+- [ ] Persetujuan kutipan renungan.
 
-- [ ] CSP dan header keamanan lain.
-- [ ] CI yang menjalankan lint, tipe, uji dan build.
-- [ ] Lingkungan uji terpisah dan rencana kembali ke versi sebelumnya.
-- [ ] Pemantauan galat, ketersediaan dan antrean pembayaran.
-- [ ] Uji beban dan uji keamanan independen.
-- [ ] Printer thermal 58 dan 80 mm, kamera, Android dan iPhone fisik.
-- [ ] Pembaca layar pada alur login, POS dan checkout.
+## 2 · Harus dicoba di situs uji
+
+Langkah pemasangan ada di [PASANG.md](../BackendD33/PASANG.md). Semuanya belum pernah dijalankan di luar komputer ini.
+
+- [ ] Vercel dan database Railway menyala, lalu daftar periksa di PASANG.md selesai.
+- [ ] Email aktivasi dan lupa sandi sampai ke kotak masuk, bukan spam.
+- [ ] Masuk dengan Google.
+- [ ] Printer thermal 58 dan 80 mm, dari Android dan dari iPhone.
+- [ ] Kamera untuk foto bukti dan pindai.
+- [ ] Cadangan terjadwal, lalu satu kali latihan pemulihan.
+- [ ] CI berjalan hijau setelah cabang dikirim ke GitHub.
+
+## 3 · Sebelum dibuka untuk umum
+
+- [ ] Uji keamanan oleh pihak luar.
+- [ ] Pemantauan galat dan ketersediaan, dengan penanggung jawab yang jelas.
+- [ ] Pembaca layar pada login, POS, dan checkout.
 - [ ] Masa simpan dan penghapusan data pribadi.
+- [ ] SOP disahkan dan pengguna dilatih.
 
-## Keputusan perusahaan
+## Sudah selesai sejak D29
 
-- [ ] Finance menetapkan tanggal pengakuan, pajak (T08) dan perlakuan ongkos angkut PO.
-- [ ] Pengesahan SOP dan pelatihan pengguna.
-- [ ] Penanggung jawab insiden dan akses akun.
+API dan database untuk semua modul, login asli, hak akses di server, jejak audit yang tahan ubah, penguncian stok, batas percobaan bersama, batas 72 jam, penyimpanan berkas, cadangan dan pemulihan, CSP, CI, serta uji beban. Buktinya di [STANDAR.md](STANDAR.md).
+
+## Batas yang diketahui
+
+- QRIS memakai kode statis. Penjual mencocokkan mutasi lalu menandai lunas. Tidak ada konfirmasi otomatis dari bank.
+- WhatsApp dibuka dengan pesan yang sudah terisi. Pengirimannya tetap ditekan pengguna.
+- Admin satu akun tanpa faktor kedua. Risikonya diterima pemilik.

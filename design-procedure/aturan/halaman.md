@@ -1,6 +1,6 @@
 # Peta layar V11
 
-[Daftar rute dan label](../../apps/web/src/navigation.ts) harus diperiksa terhadap PRD §4 dan seluruh handler. Matriks sesi berada di folder privat matriks. Catat tambahan di [laporan](../../.agents/planning/RenovasiV11/STATUS.md).
+[Daftar rute dan label](../../packages/core/src/navigation.ts) harus diperiksa terhadap PRD §4 dan seluruh handler. Matriks sesi berada di folder privat matriks. Catat tambahan di [laporan](../../.agents/planning/RenovasiV11/STATUS.md).
 
 [Perubahan D18](../riwayat/keputusan.md) mencakup home, orders, pos, history, receipt, communication, mail, access, checkout dan podetail. Tautan alerts membuka dialog pada halaman awal persona kecuali Admin HP sesuai D20. Navigasi lonceng biasa mempertahankan layar asal. [Matriks alur](../../.agents/planning/PerbaikanAlur/STATUS.md).
 
@@ -17,7 +17,7 @@ D19 menambah tindakan pada detail pesanan untuk cek dana, gagal antar, penerimaa
 - Desktop. D22 memperbarui navigasi Produk, Inventori, Supplier dan Mitra. Klik kelompok membuka anak pertama yang diizinkan sekaligus menampilkan pilihan di sidebar. Klik lagi pada anak pertama dapat melipat submenu. Daftar produk, Persediaan, Daftar Supplier dan Semua Mitra menjadi anak pertama. Tampilan aktif lainnya memakai kontrol setempat.
 - HP. Sesuai D24, Produk, Inventori, Supplier, Mitra dan Keuangan membuka ringkasan dan ikon. Dari hasil pencarian Semua Menu, buka anak langsung dan kembalikan ke pencarian. Dari navigasi bawah, tujuan utama tidak menampilkan Kembali. Sesuai D23, Cepat membuka Keuangan, Ajukan Mitra, POS dan Cabang.
 - Mitra. D24 menggantikan tab induk D23. Semua Mitra, Cabang, Pengajuan Masuk, Kelola akun (D31) dan Paket mitra muncul sebagai ikon di induk HP atau submenu desktop. Gunakan filter peran pada Semua Mitra. Tautan per peran dipertahankan. Detail cabang mengelompokkan Ringkasan, Tim, Stok dan Pengalihan.
-- Komunikasi. Pilih kontak, ketik isi, periksa pratinjau dan konfirmasi simulasi. Tombol tambah membuka judul opsional dan pengaturan tambahan. Siaran tetap memiliki judul dan pemilih penerima.
+- Komunikasi. Pilih kontak, ketik isi, lalu kirim. Tombol tambah membuka judul opsional dan pengaturan tambahan. Siaran tetap memiliki judul dan pemilih penerima.
 
 Lihat [cakupan dan pengecualian](../../.agents/planning/AdminD21/STATUS.md).
 
@@ -90,6 +90,14 @@ Tata letak HP Admin D20 dan D24 menjadi dasar semua role. Bagian ini diterapkan 
 - Tautan `/demo/...` dan `/dokumen/...` tanpa sesi membuka halaman masuk, lalu dilanjutkan. Tidak ada lagi sesi Admin otomatis.
 - Pelanggan di desktop memakai kepala toko: Toko, Pesanan, Keranjang, Akun. Di HP menu bawah tidak berubah.
 - Web kerja kembali ke web utama lewat "Lihat web utama" di sidebar atau menu profil.
-- Admin mengembalikan data contoh lewat "Atur ulang data simulasi" di Akun atau halaman masuk.
 
-Halaman `/daftar-mitra` mengirim "Pengajuan mitra" ke antrean Admin yang sama dengan pengajuan dari pengundang. Tombolnya ada di paling bawah web utama dan di halaman masuk, dan disembunyikan bagi mitra yang sudah masuk. Gulir halus dipasang oleh `src/landing/glide.ts` hanya pada web utama. Layar sentuh, papan ketik, dan pilihan mengurangi gerakan tetap memakai gulir bawaan.
+Halaman `/daftar-mitra` mengirim "Pengajuan mitra" ke antrean Admin yang sama dengan pengajuan dari pengundang. Tombolnya ada di paling bawah web utama dan di halaman masuk, dan tampil untuk semua orang (D34). Gulir halus dipasang oleh `src/landing/glide.ts` hanya pada web utama. Aturan satu bagian berlaku untuk roda, sentuhan, dan papan ketik. Saat perangkat meminta gerak dikurangi, aturannya sama tetapi pindahnya langsung tanpa animasi.
+
+## D34 · Berlaku untuk semua peran
+
+- Semua Mitra dibuka sebagai Hierarki dua panel. Di HP, cabang menjadi baris yang digeser dan orangnya tampil di bawahnya.
+- Judul halaman sama dengan nama menunya, termasuk di Admin.
+- Daftar panjang memakai komponen `More`: 20 baris, lalu Tampilkan lagi.
+- Pengaturan yang belum lengkap tampil di Beranda Admin dan Kepala Cabang, dan di tempat pengaturan itu dibutuhkan. Setiap peringatan membawa tombol untuk mengisinya.
+- Galat formulir tampil di tempatnya dan isian tidak hilang.
+- Web utama: satu gerakan gulir berarti satu bagian, sekencang apa pun. Halaman bergerak seketika, 90% sampai dalam sekitar 0,5 detik, lalu mendarat pelan. Gulir cepat beruntun dihitung satu gerakan sampai tangan berhenti sekitar 0,3 detik. Roda yang diputar pelan terus-menerus lanjut satu per satu dan berhenti di setiap bagian. Tombol Kembali ke atas muncul setelah bagian pembuka.

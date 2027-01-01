@@ -68,6 +68,8 @@ Uji pemulihan ke MariaDB lokal sebulan sekali:
 node scripts/cadangan.mjs pulihkan D:\cadangan-ara\ara-....ara ara_uji_latihan
 ```
 
+Bila database yang sedang dipakai dikembalikan ke salinan lama, nyalakan ulang server sebelum dipakai lagi.
+
 ## 7 · Setelah menyala
 
 - [ ] Pesan dari HP sebagai pelanggan, lalu proses dari komputer sebagai Admin sampai barang diterima.

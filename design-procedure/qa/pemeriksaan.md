@@ -43,3 +43,16 @@ Jalankan `tests/press.spec.ts` dan `tests/accounts.spec.ts` di kedua ukuran. Uku
 Jalankan `tests/toko.spec.ts` di kedua ukuran dan `apps/web/test/cart.test.mjs`. Buka dua tab, satu sebagai pembeli dan satu sebagai Admin. Pesan dari web utama, daftar, checkout, lalu pastikan pesanan muncul di Admin tanpa muat ulang. Lanjutkan sampai barang diterima. Pastikan tidak ada permintaan ke luar dan tidak ada sandi mentah di penyimpanan browser.
 
 Periksa tujuh role di tema terang dan gelap, pada lebar 1440 dan 390. Kontras teks minimal 4,5:1 dan halaman tidak bergeser ke samping. Hijau hanya boleh berarti berhasil atau uang masuk. Pastikan mitra dan Admin tidak mengunduh modul landing.
+
+## D34 · Audit global
+
+Jalankan `pnpm build`, lalu:
+
+1. `pnpm lint`, `pnpm typecheck`, `pnpm test`, dan `pnpm check:build`.
+2. `pnpm test:e2e` untuk desktop dan HP. Satu server hanya boleh dipakai satu pekerja, karena semua uji berbagi database.
+3. `node tests/audit/halaman.mjs hp` dan `pc`, dengan keadaan `contoh`, `kosong`, dan `besar`. Harus nol temuan.
+4. `node tests/audit/tombol.mjs hp` dan `pc`. Tidak boleh ada tombol mati, galat, atau tombol yang bergeser saat ditekan.
+5. `node tests/audit/kecepatan.mjs`. Aktivitas dan Pesanan masih melewati batas 100 ms saat dibuka.
+6. `node tests/beban.mjs` dan `pnpm audit --prod`.
+
+Uji yang gagal lalu lulus saat diulang tetap dicari sebabnya. Jalankan pemeriksaan lebar halaman dengan gerak menyala, karena galat D34 nomor 22 tidak terlihat saat gerak dikurangi. Lihat [hasil D34](../../.agents/planning/AuditD34/STATUS.md).
