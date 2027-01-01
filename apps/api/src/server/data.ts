@@ -32,10 +32,10 @@ export function split(v: State): Parts {
   parts.lain = encode(rest)
   return parts
 }
-let cache: { rev: number; parts: Map<number, Record<string, [mark: string, json: string]>> } = { rev: -1, parts: new Map() }
+let cache: { of?: State; rev: number; parts: Map<number, Record<string, [mark: string, json: string]>> } = { rev: -1, parts: new Map() }
 function partsOf(s: State, rev: number, who: Session) {
   const a = owner(s, who)
-  if (cache.rev !== rev) cache = { rev, parts: new Map() }
+  if (cache.of !== s || cache.rev !== rev) cache = { of: s, rev, parts: new Map() }
   let parts = cache.parts.get(a.id)
   if (!parts) {
     parts = Object.fromEntries(

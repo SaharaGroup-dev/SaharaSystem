@@ -33,6 +33,7 @@ import {
   Field,
   Form,
   Link,
+  More,
   Print,
   Row,
   Tabs,
@@ -167,7 +168,8 @@ function Money() {
   if (p === 'ledger') return <Latest full />
   if (p === 'reports' || p === 'margin') {
     const margin = p === 'margin'
-    const docs = reportOrders(s, a.id, period)
+    const docs = reportOrders(s, a.id, period),
+      handed = docs.filter((o) => sale(o, period).net)
     const scope = (a.role ? a.name : 'Pusat') + ' · ' + (period || 'Semua periode')
     const summary: [string, bigint][] = margin
       ? [
@@ -258,17 +260,19 @@ function Money() {
         ) : (
           <>
             <Card title={'Produk diserahkan · ' + scope}>
-              {docs.map((o) => (
-                <Row
-                  key={o.id}
-                  name={'#' + o.id + ' · ' + (s.accounts[o.buyer]?.name ?? 'POS')}
-                  sub={o.stage + ' · ' + o.source}
-                  side={currency(sale(o, period).net)}
-                  img={s.goods[o.lines[0]!.product]?.photo}
-                  to={'order/' + o.id}
-                />
-              ))}
-              {!docs.length && <Empty>Belum ada transaksi pada periode ini.</Empty>}
+              <More name="serah" list={handed}>
+                {(o) => (
+                  <Row
+                    key={o.id}
+                    name={'#' + o.id + ' · ' + (s.accounts[o.buyer]?.name ?? 'POS')}
+                    sub={o.stage + ' · ' + o.source}
+                    side={currency(sale(o, period).net)}
+                    img={s.goods[o.lines[0]!.product]?.photo}
+                    to={'order/' + o.id}
+                  />
+                )}
+              </More>
+              {!handed.length && <Empty>Belum ada produk yang diserahkan pada periode ini.</Empty>}
             </Card>
             <h2>Tren jaringan</h2>
             <Trends report />
@@ -310,21 +314,23 @@ function Money() {
       <>
         <Tabs items={tabs.reconcile!} index={tab} on={(i) => go('reconcile?tab=' + i)} />
         <Card title={a.role ? 'Mutasi cabang' : 'Mutasi pusat'}>
-          {entries.map((o) => (
-            <Row
-              key={o.id}
-              icon="Landmark"
-              name={(o.pos ? 'POS-' : 'INV-') + o.id + ' · ' + (s.accounts[o.buyer]?.name ?? o.method)}
-              to={'order/' + o.id}
-              side={currency(o.deposit ?? o.amount ?? o.total)}
-              sub={
-                o.cancelRequest
-                  ? 'Periksa pembatalan'
-                  : (o.reference ??
-                    (tab === 1 ? 'Selisih · Tagihan ' + currency(outstanding(o)) : 'Belum diperiksa'))
-              }
-            />
-          ))}
+          <More name="mutasi" list={entries}>
+            {(o) => (
+              <Row
+                key={o.id}
+                icon="Landmark"
+                name={(o.pos ? 'POS-' : 'INV-') + o.id + ' · ' + (s.accounts[o.buyer]?.name ?? o.method)}
+                to={'order/' + o.id}
+                side={currency(o.deposit ?? o.amount ?? o.total)}
+                sub={
+                  o.cancelRequest
+                    ? 'Periksa pembatalan'
+                    : (o.reference ??
+                      (tab === 1 ? 'Selisih · Tagihan ' + currency(outstanding(o)) : 'Belum diperiksa'))
+                }
+              />
+            )}
+          </More>
           {!entries.length && (tab !== 0 || !late.length) && <Empty>Tidak ada pembayaran di kelompok ini.</Empty>}
           {tab === 0 &&
             late.map((o) => (
@@ -348,25 +354,27 @@ function Money() {
           {a.role === 5 && (
             <Row name="Pembayaran diterima" side={currency(invoices.reduce((n, x) => n + x.paid, 0n))} />
           )}
-          {invoices.map((po) => (
-            <Row
-              key={po.id}
-              name={'PO #' + po.id + (a.role ? '' : ' · ' + s.accounts[po.supplier]!.name)}
-              img={s.goods[s.supply[po.item]!.product]?.photo}
-              side={currency(poDue(po))}
-              sub={
-                po.refund
-                  ? 'Refund tertunda ' + currency(po.refund)
-                  : 'Diterima ' +
-                    po.got +
-                    ' dari ' +
-                    po.qty +
-                    ' · ' +
-                    (po.paid >= poDue(po) ? 'Lunas' : 'Sisa ' + currency(poDue(po) - po.paid))
-              }
-              to={'podetail/' + po.id}
-            />
-          ))}
+          <More name="tagihan" list={invoices}>
+            {(po) => (
+              <Row
+                key={po.id}
+                name={'PO #' + po.id + (a.role ? '' : ' · ' + s.accounts[po.supplier]!.name)}
+                img={s.goods[s.supply[po.item]!.product]?.photo}
+                side={currency(poDue(po))}
+                sub={
+                  po.refund
+                    ? 'Refund tertunda ' + currency(po.refund)
+                    : 'Diterima ' +
+                      po.got +
+                      ' dari ' +
+                      po.qty +
+                      ' · ' +
+                      (po.paid >= poDue(po) ? 'Lunas' : 'Sisa ' + currency(poDue(po) - po.paid))
+                }
+                to={'podetail/' + po.id}
+              />
+            )}
+          </More>
           {!invoices.length && <Empty>Belum ada tagihan pada periode ini.</Empty>}
         </Card>
         {!a.role && (
@@ -500,9 +508,8 @@ function Money() {
         ))}
       </Card>
       <Card title="Riwayat transaksi">
-        {[...sells, ...buys]
-          .sort((a, b) => b.paid! - a.paid!)
-          .map((o) => (
+        <More name="riwayat" list={[...sells, ...buys].sort((a, b) => b.paid! - a.paid!)}>
+          {(o) => (
             <Row
               key={o.id}
               name={'#' + o.id}
@@ -510,7 +517,8 @@ function Money() {
               side={currency(o.total - (o.refunded ?? 0n))}
               to={'order/' + o.id}
             />
-          ))}
+          )}
+        </More>
         {!sells.length && !buys.length && <Empty>Belum ada transaksi pada periode ini.</Empty>}
       </Card>
     </details>

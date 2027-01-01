@@ -11,10 +11,13 @@ let pressed = 0,
   filled = 0
 
 /** Dijalankan di halaman: daftar yang bisa ditekan, dengan ciri tetap supaya baris daftar yang sama cukup diuji sekali. */
-function controls([target, shell]) {
+function controls([target, shell, pick]) {
   const plain = (t) => t.replace(/\s+/g, ' ').trim().replace(/[\d.,]+/g, '#').slice(0, 60)
-  const seen = {}
-  return [...document.querySelectorAll(target)].flatMap((e, index) => {
+  const seen = {},
+    // Di belakang jendela yang terbuka halaman memang terkunci.
+    modal = document.querySelector('dialog:modal')
+  return [...document.querySelectorAll(target)].flatMap((e) => {
+    if (modal && !modal.contains(e)) return []
     const r = e.getBoundingClientRect()
     if (r.width < 2 || r.height < 2 || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return []
     if (e.disabled || e.getAttribute('aria-disabled') === 'true' || e.closest('.skip,svg,[inert]')) return []
@@ -25,7 +28,9 @@ function controls([target, shell]) {
     const row = /\b(row|card|tile|item|chip|product|person|thread)\b/.test(kind) || e.closest('li,tr,.row')
     const key = kind + '|' + (row ? '' : name)
     if ((seen[key] = (seen[key] ?? 0) + 1) > (row ? 1 : 2)) return []
-    return [{ index, key: key + '#' + seen[key], name, link: e.tagName === 'A' ? e.getAttribute('href') : '', form: e.type === 'submit' && !!e.form, on: e.matches('[aria-current],[aria-selected=true],[aria-pressed=true],.on,.active,.selected') }]
+    // Ditandai di elemennya. Nomor urut bisa bergeser saat isi lain baru tiba.
+    if (pick === key + '#' + seen[key]) e.dataset.uji = '1'
+    return [{ key: key + '#' + seen[key], name, link: e.tagName === 'A' ? e.getAttribute('href') : '', form: e.type === 'submit' && !!e.form, on: e.matches('[aria-current],[aria-selected=true],[aria-pressed=true],.on,.active,.selected') }]
   })
 }
 /** Pantau semua akibat sebuah ketukan. */
@@ -237,9 +242,12 @@ try {
           seen.add(key)
           if (c.link && !/^(\/|#)/.test(c.link)) continue
           // Urutan elemen bisa bergeser setelah halaman dibuka ulang, jadi cari lagi lewat cirinya.
-          const now = (await page.evaluate(controls, [target, true])).find((x) => x.key === c.key)
-          if (!now) continue
-          const e = page.locator(target).nth(now.index)
+          const choose = async () => {
+            const now = (await page.evaluate(controls, [target, true, c.key])).find((x) => x.key === c.key)
+            return now && page.locator('[data-uji]')
+          }
+          const e = await choose()
+          if (!e) continue
           const box = await e.boundingBox().catch(() => null)
           if (!box) continue
           // Letakkan di tengah layar supaya gulir otomatis pemeriksa tidak terbaca sebagai tombol yang berpindah.
@@ -272,7 +280,10 @@ try {
             const to = await handle.evaluate((x, was) => {
               if (!x.isConnected || !x.checkVisibility()) return null
               const r = x.getBoundingClientRect()
-              return { x: r.x, right: r.right, y: r.y + scrollY - was }
+              // Bilah yang menempel di layar tidak ikut tergulir.
+              let fixed = false
+              for (let n = x; n; n = n.parentElement) fixed ||= getComputedStyle(n).position === 'fixed'
+              return { x: r.x, right: r.right, y: fixed ? r.y : r.y + scrollY - was }
             }, scrolled).catch(() => null)
             const dialog = await page.locator('dialog[open]').count()
             if (to && !dialog && (Math.min(Math.abs(to.x - from.x), Math.abs(to.right - from.x - from.width)) > 6 || Math.abs(to.y - from.y) > 6))
@@ -281,7 +292,7 @@ try {
           if (await page.locator('.part-state').count()) note('gagal tampil', '"' + c.name + '"')
           if (same) await forms(page, where + ' > ' + c.name, note, sent, seen, async () => {
             await again()
-            await page.locator(target).nth(now.index).click({ timeout: 3000 }).catch(() => undefined)
+            await (await choose())?.click({ timeout: 3000 }).catch(() => undefined)
             await page.waitForTimeout(200)
           })
           // Isi dialog ikut ditekan pada giliran ini lewat formulirnya. Halaman dibuka ulang supaya keadaan bersih.

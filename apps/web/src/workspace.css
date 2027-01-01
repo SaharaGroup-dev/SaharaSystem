@@ -654,7 +654,7 @@ dialog {
 }
 .d20 .contact-filter {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(112px, 35%);
+  grid-template-columns: minmax(0, 1fr) minmax(128px, 40%);
   gap: 8px;
   margin: 0 14px;
 }
@@ -666,6 +666,7 @@ dialog {
   padding-inline: 12px;
   background-color: var(--bg);
   border-radius: 6px;
+  white-space: nowrap;
 }
 .d20 .contacts details {
   margin: 0 16px;
@@ -791,6 +792,11 @@ dialog {
   font-size: 12px;
   padding: 0 0 0 9px;
   min-height: 32px;
+}
+@container portal (max-width:899px) {
+  .d20 .transcript .bubble .link {
+    min-height: 44px;
+  }
 }
 .d20 .messenger form {
   border: 0;
@@ -1031,6 +1037,9 @@ dialog {
   padding-block: 4px 10px;
   margin-bottom: -20px;
 }
+.d20 .directory-total:has(+ :is(.directory-roles, .directory-filter)) {
+  margin-bottom: -4px;
+}
 .d20 .directory-total h2 {
   margin: 0;
   font-size: 15px;
@@ -1041,6 +1050,25 @@ dialog {
 .d20 .directory-filter details[open] .inline {
   flex-wrap: wrap;
   gap: 10px 18px;
+}
+/* Isi mengambang, supaya tombol yang baru ditekan dan daftar di bawahnya tidak bergeser. */
+.d20 .directory-filter > details {
+  position: relative;
+  width: auto;
+}
+.d20 .directory-filter > details > .inline {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  width: max-content;
+  max-width: min(460px, 80vw);
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 12px 42px #08201825;
 }
 .d20 .directory-filter details[open] :is(input, select),
 .d20 .request-kind {
@@ -1674,7 +1702,7 @@ dialog {
 }
 /* Isi halaman bergeser, jadi daftar tetap terlihat dan mitra lain langsung bisa diklik. */
 @media (min-width: 1100px) {
-  .d20:has(.member-side) main {
+  [data-member] .d20 main {
     padding-inline-end: 340px;
   }
 }

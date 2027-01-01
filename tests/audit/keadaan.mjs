@@ -48,4 +48,10 @@ function besar() {
   s.seq = 9000
   return s
 }
-export const keadaan = { contoh: initial, kosong, besar }
+/** Barang sudah dijual, tetapi rekening dan alamat Pusat belum diisi. */
+function belumSiap() {
+  const s = initial()
+  Object.assign(s.accounts[0], { bank: '', address: '' })
+  return s
+}
+export const keadaan = { contoh: initial, kosong, besar, belumSiap }

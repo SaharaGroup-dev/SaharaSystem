@@ -13,7 +13,7 @@ import {
 } from '@ara/core/domain'
 import { promoOptions } from '@ara/core/orders'
 import { Notice } from './readiness'
-import { Card, Field, Form, Icon, Link, Row, useFilter, useScreen, type Data } from './ui'
+import { Card, Empty, Field, Form, Icon, Link, Row, useFilter, useScreen, type Data } from './ui'
 import './ordering.css'
 
 const steps = [
@@ -52,8 +52,10 @@ export function Checkout() {
   if (!items.length)
     return (
       <Card>
-        <p>{error || 'Keranjang kosong.'}</p>
-        <Link to="basket">Kembali ke keranjang</Link>
+        <Empty>{error || 'Keranjang masih kosong.'}</Empty>
+        <Link primary to={error ? 'basket' : 'catalog'}>
+          {error ? 'Kembali ke keranjang' : 'Pilih produk'}
+        </Link>
       </Card>
     )
   const owner = seller(a),
@@ -183,12 +185,19 @@ export function Checkout() {
             <fieldset className="segment">
               <legend>Metode penerimaan</legend>
               {['Kirim', 'Ambil sendiri'].map((x) => (
-                <button key={x} type="button" aria-pressed={ship === x} onClick={() => setShip(x)}>
+                <button
+                  key={x}
+                  type="button"
+                  aria-pressed={ship === x}
+                  disabled={x !== 'Kirim' && !store.address.trim()}
+                  onClick={() => setShip(x)}
+                >
                   {x}
                 </button>
               ))}
             </fieldset>
           )}
+          {a.role !== 6 && !store.address.trim() && <small>Alamat pengambilan belum diisi penjual.</small>}
           {delivery && !!saved.length && (
             <div className="choice-list" role="radiogroup" aria-label="Alamat tersimpan">
               {saved.map((x, i) => (

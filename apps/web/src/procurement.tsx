@@ -1,7 +1,7 @@
 import { currency, integer, rupiah } from '@ara/core/domain'
 import { ContactForm, CreatePO, PurchasePage } from './purchase-order'
 import { poLines, purchaseStatus } from '@ara/core/purchasing'
-import { Card, Empty, Field, Form, Link, Row, Tabs, useScreen } from './ui'
+import { Card, Empty, Field, Form, Link, More, Row, Tabs, useScreen } from './ui'
 
 /** Harga paling sering berubah, jadi bisa diubah tanpa membuka seluruh isian produk. */
 function PriceForm({ item }: { item: number }) {
@@ -70,7 +70,7 @@ export function Procurement() {
   }
   if (p === 'newOffer')
     return (
-      <Card extra={<Link to="edit/new?return=offer">Tambah produk</Link>}>
+      <Card title="Penawaran baru" extra={<Link to="edit/new?return=offer">Tambah produk</Link>}>
         <Form
           submit="Kirim penawaran"
           on={(data) =>
@@ -194,39 +194,43 @@ export function Procurement() {
           }
         >
           {!offers.length && <Empty>Belum ada penawaran.</Empty>}
-          {offers.map((o) => (
-            <Row
-              key={o.id}
-              name={s.supply[o.item]!.name}
-              side={<span className={'tag' + (o.status === 'Menunggu' ? ' warn' : '')}>{o.status}</span>}
-              sub={(central ? s.accounts[s.supply[o.item]!.supplier]!.name + ' · ' : '') + o.qty + ' unit'}
-              to={'sdetail/' + o.id}
-            />
-          ))}
+          <More name="tawaran" list={offers}>
+            {(o) => (
+              <Row
+                key={o.id}
+                name={s.supply[o.item]!.name}
+                side={<span className={'tag' + (o.status === 'Menunggu' ? ' warn' : '')}>{o.status}</span>}
+                sub={(central ? s.accounts[s.supply[o.item]!.supplier]!.name + ' · ' : '') + o.qty + ' unit'}
+                to={'sdetail/' + o.id}
+              />
+            )}
+          </More>
         </Card>
       ) : area === 'create' ? (
         <CreatePO />
       ) : area === 'po' ? (
         <Card title={central ? orders.length + ' pesanan' : 'Pesanan pembelian'}>
           {!orders.length && <Empty>Belum ada pesanan di sini.</Empty>}
-          {orders.map((o) => (
-            <Row
-              key={o.id}
-              name={'PO #' + o.id}
-              img={s.supply[o.item]!.photo ?? s.goods[s.supply[o.item]!.product]?.photo ?? '/aset/tanpa-foto.webp'}
-              sub={
-                s.supply[o.item]!.name +
-                (poLines(o).length > 1 ? ' dan ' + (poLines(o).length - 1) + ' produk lain' : '') +
-                ' · ' +
-                o.got +
-                ' dari ' +
-                o.qty +
-                ' diterima'
-              }
-              side={<span className={'tag' + (o.closed ? '' : ' warn')}>{purchaseStatus(o)}</span>}
-              to={'podetail/' + o.id}
-            />
-          ))}
+          <More name="po" list={orders}>
+            {(o) => (
+              <Row
+                key={o.id}
+                name={'PO #' + o.id}
+                img={s.supply[o.item]!.photo ?? s.goods[s.supply[o.item]!.product]?.photo ?? '/aset/tanpa-foto.webp'}
+                sub={
+                  s.supply[o.item]!.name +
+                  (poLines(o).length > 1 ? ' dan ' + (poLines(o).length - 1) + ' produk lain' : '') +
+                  ' · ' +
+                  o.got +
+                  ' dari ' +
+                  o.qty +
+                  ' diterima'
+                }
+                side={<span className={'tag' + (o.closed ? '' : ' warn')}>{purchaseStatus(o)}</span>}
+                to={'podetail/' + o.id}
+              />
+            )}
+          </More>
         </Card>
       ) : (
         <Card title={vendor.name}>

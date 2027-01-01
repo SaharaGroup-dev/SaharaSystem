@@ -62,6 +62,8 @@ export async function buatSandi(page: Page, password: string) {
 }
 /** Ulangi data contoh seolah-olah hari ini tanggal itu. */
 export const mulaiPada = (at: Date) => kendali('/reset?pada=' + Number(at))
+/** Ulangi dari keadaan lain: `kosong` seperti baru dipasang, `besar` seperti sudah lama dipakai, `belumSiap` tanpa rekening dan alamat Pusat. */
+export const mulaiDari = (keadaan: 'kosong' | 'besar' | 'belumSiap') => kendali('/reset?keadaan=' + keadaan)
 /** Setel jam server uji. Jam browser disetel terpisah lewat `page.clock`. */
 export const jam = (at: number | Date) => kendali('/jam?pada=' + Number(at))
 /** Ubah total nota langsung di database, seperti data yang dirusak dari luar. */

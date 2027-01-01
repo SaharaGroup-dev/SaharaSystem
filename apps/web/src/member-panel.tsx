@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { canMonitor, currency, day, fmt, monitored, personas, type Account, type State } from '@ara/core/domain'
 import { choices, group, parent } from '@ara/core/placement'
 import { dateText } from './controls'
-import { Face, Field, Form, Icon, useScreen } from './ui'
+import { Face, Field, Form, Icon, useMark, useScreen } from './ui'
 
 /** Bergabung dalam tujuh hari terakhir. */
 export const newcomer = (x: Account) => !!x.joined && Date.now() - x.joined < 604800000
@@ -141,6 +141,7 @@ export function useMember() {
     history.replaceState({ ...history.state, mitra: next }, '')
     set(next)
   }
+  useMark('member', !!member)
   const escape = useEffectEvent((e: KeyboardEvent) => {
     if (e.key === 'Escape' && !document.querySelector('dialog[open], :popover-open')) keep()
   })

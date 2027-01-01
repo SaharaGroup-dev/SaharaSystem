@@ -27,11 +27,13 @@ import {
   Chips,
   Download,
   Empty,
+  NoGoods,
   Field,
   Filter,
   Form,
   Icon,
   Link,
+  More,
   Row,
   Quantity,
   Stepper,
@@ -205,7 +207,7 @@ function Catalog() {
               <b>{currency(g.prices[0]!)}</b>
             </button>
           ))}
-          {!goods.length && <Empty kind="search">Produk tidak ditemukan.</Empty>}
+          {!goods.length && <NoGoods />}
         </section>
       </>
     )
@@ -267,7 +269,7 @@ function Catalog() {
             </section>
           )
         })}
-        {!goods.length && <Empty kind="search">Produk tidak ditemukan.</Empty>}
+        {!goods.length && <NoGoods />}
       </div>
       {count > 0 && (
         <button className="tray" onClick={() => go('basket')}>
@@ -450,7 +452,7 @@ function Orders() {
       ))}
     </select>
   )
-  const search = <Filter placeholder={admin ? 'Nama, nomor HP, invoice' : 'Cari pesanan'} value={q} on={set} />
+  const search = <Filter placeholder={admin ? 'Nama, nomor HP, invoice' : p === 'history' ? 'Cari nota' : 'Cari pesanan'} value={q} on={set} />
   const active = filter !== 'Semua' || !!date || channel !== 'Semua kanal'
   const openFilter = () =>
     show(
@@ -581,70 +583,71 @@ function Orders() {
             <span>Status</span>
           </div>
         )}
-        {rows.map((o) =>
-          admin ? (
-            <button className="order-line" key={o.id} onClick={() => go('order/' + o.id)}>
-              <img className="thumb" src={s.goods[o.lines[0]!.product]!.photo} alt="" />
-              <span>
-                <strong>{s.accounts[o.buyer]?.name ?? 'Penjualan POS'}</strong>
-                <small>
-                  #{o.id} · {fmt(o.time)} ·{' '}
-                  {o.stage === 'Refund selesai'
-                    ? 'Dikembalikan'
-                    : o.paid
-                      ? 'Lunas'
-                      : o.stage === 'Verifikasi'
-                        ? 'Diperiksa'
-                        : 'Belum bayar'}{' '}
-                  · {o.source}
-                  <span className="mobile-origin"> · {sellerLabel(s, o)}</span>
-                </small>
-              </span>
-              <span className="source-name">
-                {sellerLabel(s, o)}
-                <small>{s.accounts[o.buyer]?.branch || 'Web'}</small>
-              </span>
-              <strong>{currency(o.total)}</strong>
-              <span className={'tag' + (o.paid ? '' : ' warn')}>
-                {o.latePayment && !o.latePayment.refundRef
-                  ? 'Refund dana terlambat'
-                  : o.cancelRequest
-                    ? 'Periksa pembatalan'
-                    : o.stage === 'Verifikasi'
-                      ? 'Periksa bukti'
-                      : o.stage}
-              </span>
-            </button>
-          ) : compact ? (
-            <OrderRow key={o.id} order={o} turn={grouped} />
-          ) : (
-            <Row
-              key={o.id}
-              name={
-                '#' +
-                o.id +
-                ' · ' +
-                (o.pos ? o.customerLabel || 'Penjualan POS' : own(o) ? s.accounts[o.buyer]?.name : sellerLabel(s, o))
-              }
-              sub={
-                <>
-                  {o.lines.reduce((n, l) => n + l.qty, 0)} barang · {fmt(o.time)}
-                  {grouped && nextStep(s, o, a.id).mine && <span className="order-hint">{nextStep(s, o, a.id).text}</span>}
-                </>
-              }
-              side={
-                <span className="order-side">
-                  <strong>{currency(o.total)}</strong>
-                  <span className={'tag' + (nextStep(s, o, a.id).mine ? ' warn' : '')}>{o.stage}</span>
+        <More name="pesanan" list={rows}>
+          {(o) =>
+            admin ? (
+              <button className="order-line" key={o.id} onClick={() => go('order/' + o.id)}>
+                <img className="thumb" src={s.goods[o.lines[0]!.product]!.photo} alt="" />
+                <span>
+                  <strong>{s.accounts[o.buyer]?.name ?? 'Penjualan POS'}</strong>
+                  <small>
+                    #{o.id} · {fmt(o.time)} ·{' '}
+                    {o.stage === 'Refund selesai'
+                      ? 'Dikembalikan'
+                      : o.paid
+                        ? 'Lunas'
+                        : o.stage === 'Verifikasi'
+                          ? 'Diperiksa'
+                          : 'Belum bayar'}{' '}
+                    · {o.source}
+                    <span className="mobile-origin"> · {sellerLabel(s, o)}</span>
+                  </small>
                 </span>
-              }
-              img={s.goods[o.lines[0]!.product]!.photo}
-              on={() => go((o.pos ? 'receipt/' : 'order/') + o.id)}
-            />
-          ),
-        )}
+                <span className="source-name">
+                  {sellerLabel(s, o)}
+                  <small>{s.accounts[o.buyer]?.branch || 'Web'}</small>
+                </span>
+                <strong>{currency(o.total)}</strong>
+                <span className={'tag' + (o.paid ? '' : ' warn')}>
+                  {o.latePayment && !o.latePayment.refundRef
+                    ? 'Refund dana terlambat'
+                    : o.cancelRequest
+                      ? 'Periksa pembatalan'
+                      : o.stage === 'Verifikasi'
+                        ? 'Periksa bukti'
+                        : o.stage}
+                </span>
+              </button>
+            ) : compact ? (
+              <OrderRow key={o.id} order={o} turn={grouped} />
+            ) : (
+              <Row
+                key={o.id}
+                name={
+                  '#' +
+                  o.id +
+                  ' · ' +
+                  (o.pos ? o.customerLabel || 'Penjualan POS' : own(o) ? s.accounts[o.buyer]?.name : sellerLabel(s, o))
+                }
+                sub={
+                  <>
+                    {o.lines.reduce((n, l) => n + l.qty, 0)} barang · {fmt(o.time)}
+                    {grouped && nextStep(s, o, a.id).mine && <span className="order-hint">{nextStep(s, o, a.id).text}</span>}
+                  </>
+                }
+                side={
+                  <span className="order-side">
+                    <strong>{currency(o.total)}</strong>
+                    <span className={'tag' + (nextStep(s, o, a.id).mine ? ' warn' : '')}>{o.stage}</span>
+                  </span>
+                }
+                img={s.goods[o.lines[0]!.product]!.photo}
+                on={() => go((o.pos ? 'receipt/' : 'order/') + o.id)}
+              />
+            )}
+        </More>
         {!rows.length ? (
-          <Empty>Tidak ada pesanan di daftar ini.</Empty>
+          <Empty>{p === 'history' ? 'Tidak ada nota di daftar ini.' : 'Tidak ada pesanan di daftar ini.'}</Empty>
         ) : (
           <Download name="Pesanan" rows={rows.map((o) => [o.id, o.stage, o.total.toString()])} />
         )}

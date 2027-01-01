@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MenuGrid } from './admin'
 import { MailIssues } from './mail-issues'
+import { BankForm, Notice } from './readiness'
 import { ask } from './server'
 import { financials, sale } from '@ara/core/finance'
 import { Trends } from './directory'
@@ -11,6 +12,7 @@ import {
   available,
   centralReview,
   centralProof,
+  clock,
   currency,
   fmt,
   potential,
@@ -18,7 +20,7 @@ import {
   voucherBalance,
 } from '@ara/core/domain'
 import { permittedPage, messagesFor } from '@ara/core/navigation'
-import { Card, Icon, Row, Link, Empty, useScreen } from './ui'
+import { Card, Icon, More, Row, Link, Empty, useScreen } from './ui'
 type Stat = [path: string, value: number, label: string]
 type Quote = {
   jenis: string
@@ -86,6 +88,29 @@ function Reflection() {
       <b>“{quote.teks}”</b>
       <small>{quote.rujukan}</small>
     </button>
+  )
+}
+/** Kekurangan pengaturan yang membuat pembeli tidak bisa membayar, mengambil, atau membayar ongkir. Hanya tampil bila ada. */
+function Missing() {
+  const { s, a, show, go } = useScreen()
+  if (a.role > 1) return null
+  const list: [string, () => void][] = []
+  if (!a.bank.trim())
+    list.push(['Rekening belum diisi.', () => show('Rekening tujuan', <BankForm />)])
+  if (!a.address.trim()) list.push(['Alamat pengambilan belum diisi.', () => go('profile')])
+  if (!a.role && !s.goods.some((g) => g.active)) list.push(['Belum ada produk yang dijual.', () => go('product/new')])
+  if (!a.role && !s.rate && !s.regional && !s.needsQuote)
+    list.push(['Tarif kirim masih Rp0.', () => go('settings')])
+  if (!a.role && !s.contact.trim()) list.push(['Kontak bantuan belum diisi.', () => go('settings')])
+  if (!list.length) return null
+  return (
+    <div className="setup-list">
+      {list.map(([text, on]) => (
+        <Notice key={text} on={on}>
+          {text}
+        </Notice>
+      ))}
+    </div>
   )
 }
 export function Home() {
@@ -166,6 +191,7 @@ export function Home() {
             ))}
         </div>
       </section>
+      <Missing />
       {!r && <MailIssues />}
       <MenuGrid />
       {!r ? (
@@ -297,24 +323,17 @@ export function Latest({ full = false }: { full?: boolean }) {
       title={full ? undefined : 'Aktivitas terbaru'}
       extra={full ? undefined : <Link to="ledger">Riwayat</Link>}
     >
-      {activity.slice(0, full ? activity.length : 3).map((entry, i) => (
-        <Row
-          key={i}
-          icon={full ? 'History' : undefined}
-          name={entry.name}
-          to={entry.to}
-          sub={
-            fmt(entry.at) +
-            ' · ' +
-            new Date(entry.at).toLocaleTimeString('id-ID', {
-              hour: '2-digit',
-              minute: '2-digit',
-              timeZone: 'Asia/Jakarta',
-            }) +
-            ' WIB'
-          }
-        />
-      ))}
+      <More name="aktivitas" list={full ? activity : activity.slice(0, 3)}>
+        {(entry, i) => (
+          <Row
+            key={i}
+            icon={full ? 'History' : undefined}
+            name={entry.name}
+            to={entry.to}
+            sub={fmt(entry.at) + ' · ' + clock(entry.at) + ' WIB'}
+          />
+        )}
+      </More>
       {!activity.length && <Empty>Belum ada aktivitas.</Empty>}
     </Card>
   )

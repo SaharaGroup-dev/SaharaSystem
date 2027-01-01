@@ -55,6 +55,16 @@
   color: #ffe0a8;
   background: #46371b;
 }
+.setup-list {
+  overflow: hidden;
+  border-radius: 6px;
+}
+.setup-list .ready-notice {
+  border-radius: 0;
+}
+.setup-list .ready-notice + .ready-notice {
+  border-top: 1px solid color-mix(in srgb, currentcolor 16%, transparent);
+}
 .bank-to {
   display: flex;
   align-items: center;

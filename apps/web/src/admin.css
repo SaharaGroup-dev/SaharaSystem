@@ -161,7 +161,7 @@
 }
 .d20-grid {
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
   gap: 16px 6px;
 }
 .d20-grid button {
@@ -573,10 +573,10 @@
 .d20-actions button:active {
   background: #ffffff24;
 }
-.d20:has(.d20-tray[open]) nav .quick-action {
+.d20 nav .quick-action:is([data-tray] *) {
   visibility: hidden;
 }
-body:has(.d20-tray[open]) {
+body[data-tray] {
   overflow: hidden;
 }
 .d20-tray[data-open='false'] {
@@ -701,11 +701,11 @@ body:has(.d20-tray[open]) {
 .d20 input {
   letter-spacing: -0.012em;
 }
-body:has(.d20) :is(select, input:not([type='checkbox'], [type='radio']), textarea) {
+body[data-work] :is(select, input:not([type='checkbox'], [type='radio']), textarea) {
   font-size: 14px;
   min-height: 44px;
 }
-body:has(.d20) select {
+body[data-work] select {
   border-radius: 6px;
   padding: 10px 30px 10px 13px;
   max-width: 100%;
@@ -714,26 +714,26 @@ body:has(.d20) select {
   background-position: right 10px center;
   background-repeat: no-repeat;
 }
-body:has(.d20) summary {
+body[data-work] summary {
   min-height: 44px;
   padding: 12px 0;
   line-height: 1.45;
   font-size: 13px;
 }
-body:has(.d20) details[open] > summary {
+body[data-work] details[open] > summary {
   margin-bottom: 10px;
   border-bottom: 1px solid var(--line);
 }
 @supports (appearance: base-select) {
-  body:has(.d20) select,
-  body:has(.d20) select::picker(select) {
+  body[data-work] select,
+  body[data-work] select::picker(select) {
     appearance: base-select;
   }
-  body:has(.d20) select {
+  body[data-work] select {
     background-image: none;
     padding-inline-end: 12px;
   }
-  body:has(.d20) select::picker(select) {
+  body[data-work] select::picker(select) {
     padding: 6px;
     border-radius: 10px;
     color: var(--ink);
@@ -743,14 +743,14 @@ body:has(.d20) details[open] > summary {
     max-height: min(48dvh, 360px);
     margin: 5px 0;
   }
-  body:has(.d20) option {
+  body[data-work] option {
     border-radius: 6px;
     min-height: 42px;
     padding: 10px 12px;
     gap: 10px;
     font-size: 14px;
   }
-  body:has(.d20) option:is(:checked, :hover, :focus) {
+  body[data-work] option:is(:checked, :hover, :focus) {
     background: var(--tint);
     color: var(--accent);
   }

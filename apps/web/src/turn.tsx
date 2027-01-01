@@ -31,9 +31,12 @@ export function turnPage(turn: 'page' | 'fade') {
   }
   // Halaman baru selalu dimulai dari atas, jadi cukup layar pertamanya.
   const end = innerHeight * 1.1,
+    edge = document.documentElement.clientWidth,
     hidden = new Set<Element>(),
     bars: { x: number; y: number; w: number; h: number; r: string; slim: boolean }[] = []
-  const visible = (box: DOMRect) => box.width > 2 && box.height > 2 && box.top + scrollY < end
+  // Isi baris geser yang masih di luar layar dilewati. Bilahnya akan melebarkan halaman di HP.
+  const visible = (box: DOMRect) =>
+    box.width > 2 && box.height > 2 && box.top + scrollY < end && box.right > 0 && box.left < edge - 2
   const add = (box: DOMRect, slim: boolean, r = '6px') => {
     const h = slim ? Math.min(box.height * 0.6, 22) : box.height
     const x = box.left + scrollX,
@@ -41,23 +44,30 @@ export function turnPage(turn: 'page' | 'fade') {
       last = bars.at(-1)
     // Potongan teks yang bersambung di satu baris menjadi satu bilah.
     if (slim && last?.slim && Math.abs(last.y - y) < 2 && x >= last.x && x - last.x - last.w < 8) {
-      last.w = Math.max(last.w, x + box.width - last.x)
+      last.w = Math.min(Math.max(last.w, x + box.width - last.x), edge - last.x)
       return
     }
-    bars.push({ x, y, w: box.width, h, r, slim })
+    bars.push({ x, y, w: Math.min(box.width, edge - x), h, r, slim })
   }
   for (const block of blocks) {
     if (bars.length > 220) break
-    for (const media of block.querySelectorAll('img, svg')) {
-      const box = media.getBoundingClientRect()
-      if (!visible(box)) continue
-      hidden.add(media)
-      add(box, false, getComputedStyle(media).borderRadius)
-    }
-    const walk = document.createTreeWalker(block, NodeFilter.SHOW_TEXT),
+    // Baris di bawah layar pertama dilewati beserta isinya, jadi daftar panjang tidak ikut diukur.
+    const walk = document.createTreeWalker(block, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, (node) =>
+        node instanceof Element && node.getBoundingClientRect().top + scrollY >= end
+          ? NodeFilter.FILTER_REJECT
+          : NodeFilter.FILTER_ACCEPT,
+      ),
       range = document.createRange()
     while (walk.nextNode()) {
       const text = walk.currentNode
+      if (text instanceof Element) {
+        if (!text.matches('img, svg')) continue
+        const box = text.getBoundingClientRect()
+        if (!visible(box)) continue
+        hidden.add(text)
+        add(box, false, getComputedStyle(text).borderRadius)
+        continue
+      }
       if (!text.textContent?.trim() || text.parentElement!.closest('svg, option, .sr-only')) continue
       range.selectNodeContents(text)
       const lines = [...range.getClientRects()].filter(visible)

@@ -33,7 +33,8 @@ async function send(letter: Letter) {
   const body = compose(letter)
   if (mailReady()) {
     const transport = createTransport(process.env.SMTP_URL, { from: process.env.MAIL_FROM })
-    await transport.sendMail({ to: letter.to, subject: letter.subject, ...body })
+    // Alamat sebagai objek dikirim apa adanya, tidak diurai menjadi beberapa penerima.
+    await transport.sendMail({ to: { name: '', address: letter.to }, subject: letter.subject, ...body })
     return
   }
   if (process.env.VERCEL) throw new Error('SMTP belum diatur.')

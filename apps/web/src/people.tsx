@@ -30,7 +30,7 @@ import { GoogleButton } from './login'
 import { QuoteReview } from './quote-review'
 import { Directory, Branches } from './directory'
 import { messagesFor, permittedPage, tabs } from '@ara/core/navigation'
-import { Card, Face, Empty, Field, FilePreview, Form, Icon, Link, Row, Tabs, useScreen, whatsapp } from './ui'
+import { Card, Face, Empty, Field, FilePreview, Form, Icon, Link, More, Row, Tabs, useScreen, whatsapp } from './ui'
 
 /** Akun Google bisa belum punya kata sandi, jadi isian sandi lama hanya muncul bila memang ada. */
 function Password() {
@@ -532,7 +532,7 @@ function Applications() {
     <Card
       title={p === 'recovery' ? 'Pemulihan' : 'Pengajuan'}
       extra={
-        permittedPage(a, 'newInvite') && (
+        p !== 'recovery' && permittedPage(a, 'newInvite') && (
           <Link primary to="newInvite">
             {a.role ? 'Ajukan calon' : 'Ajukan Mitra'}
           </Link>
@@ -548,7 +548,7 @@ function Applications() {
           to={!a.role ? 'application/' + x.id : undefined}
         />
       ))}
-      {!rows.length && <Empty>Belum ada pengajuan.</Empty>}
+      {!rows.length && <Empty>{p === 'recovery' ? 'Belum ada permintaan pemulihan.' : 'Belum ada pengajuan.'}</Empty>}
     </Card>
   )
 }
@@ -646,14 +646,16 @@ function Team() {
               />
               <details>
                 <summary>Riwayat perubahan</summary>
-                {searchTrail(s, { q: target.name }).map((x, i) => (
-                  <Row
-                    key={i}
-                    name={x.action + ' · ' + x.who}
-                    sub={[auditChange(x), x.reason].filter(Boolean).join('. ')}
-                    side={x.at ? fmt(x.at) : undefined}
-                  />
-                ))}
+                <More name="jejak" list={searchTrail(s, { q: target.name })}>
+                  {(x, i) => (
+                    <Row
+                      key={i}
+                      name={x.action + ' · ' + x.who}
+                      sub={[auditChange(x), x.reason].filter(Boolean).join('. ')}
+                      side={x.at ? fmt(x.at) : undefined}
+                    />
+                  )}
+                </More>
               </details>
               <Row
                 name="Status"
@@ -753,16 +755,18 @@ function Team() {
         )}
         {a.role !== 2 && (
           <Card title="Transaksi & riwayat">
-            {history.map((o) => (
-              <Row
-                key={o.id}
-                name={'#' + o.id}
-                sub={o.stage}
-                side={currency(o.total)}
-                img={s.goods[o.lines[0]!.product]?.photo}
-                to={canRead(a, o) ? 'order/' + o.id : undefined}
-              />
-            ))}
+            <More name="riwayat" list={history}>
+              {(o) => (
+                <Row
+                  key={o.id}
+                  name={'#' + o.id}
+                  sub={o.stage}
+                  side={currency(o.total)}
+                  img={s.goods[o.lines[0]!.product]?.photo}
+                  to={canRead(a, o) ? 'order/' + o.id : undefined}
+                />
+              )}
+            </More>
             {!history.length && <Empty>Belum ada transaksi.</Empty>}
           </Card>
         )}
@@ -877,9 +881,9 @@ function Messages({ alerts = false, popup = false }: { alerts?: boolean; popup?:
         {popup && <Icon name="ClipboardList" size={17} />} Pekerjaan terbuka · {jobs.length}
         {popup && <Icon name="ChevronDown" size={16} />}
       </summary>
-      {jobs.map((x) => (
-        <Row key={x.title + x.to + x.detail} name={x.title} sub={x.detail} to={x.to} />
-      ))}
+      <More name="kerja" list={jobs}>
+        {(x) => <Row key={x.title + x.to + x.detail} name={x.title} sub={x.detail} to={x.to} />}
+      </More>
     </details>
   )
   if (popup) {
@@ -896,27 +900,29 @@ function Messages({ alerts = false, popup = false }: { alerts?: boolean; popup?:
         </div>
         <section className="notification-feed" aria-label="Pemberitahuan" key={String(unread)}>
           {tasks}
-          {messages.map((x) => {
-            const fresh = !a.read.includes(x.id)
-            return (
-              <button
-                key={x.id}
-                className="notification-item"
-                data-unread={fresh}
-                onClick={() => openMessage(x.id)}
-              >
-                <span className="notification-dot">
-                  <span className="sr-only">{fresh ? 'Baru' : 'Dibaca'}</span>
-                </span>
-                <span>
-                  <strong>{x.title}</strong>
-                  <span>{x.text}</span>
-                </span>
-                <time dateTime={new Date(x.time).toISOString()}>{fmt(x.time)}</time>
-                <Icon name="ChevronRight" size={16} />
-              </button>
-            )
-          })}
+          <More name="popup" list={messages}>
+            {(x) => {
+              const fresh = !a.read.includes(x.id)
+              return (
+                <button
+                  key={x.id}
+                  className="notification-item"
+                  data-unread={fresh}
+                  onClick={() => openMessage(x.id)}
+                >
+                  <span className="notification-dot">
+                    <span className="sr-only">{fresh ? 'Baru' : 'Dibaca'}</span>
+                  </span>
+                  <span>
+                    <strong>{x.title}</strong>
+                    <span>{x.text}</span>
+                  </span>
+                  <time dateTime={new Date(x.time).toISOString()}>{fmt(x.time)}</time>
+                  <Icon name="ChevronRight" size={16} />
+                </button>
+              )
+            }}
+          </More>
           {!messages.length && (
             <p role="status">{unread ? 'Semua notifikasi sudah dibaca.' : 'Belum ada notifikasi.'}</p>
           )}
@@ -935,16 +941,18 @@ function Messages({ alerts = false, popup = false }: { alerts?: boolean; popup?:
           </button>
         }
       >
-        {messages.map((x) => (
-          <Row
-            key={x.id}
-            name={x.title}
-            sub={fmt(x.time) + ' · ' + x.text}
-            icon="Bell"
-            side={a.read.includes(x.id) ? 'Dibaca' : <span className="tag">Baru</span>}
-            on={() => openMessage(x.id)}
-          />
-        ))}
+        <More name="daftar" list={messages}>
+          {(x) => (
+            <Row
+              key={x.id}
+              name={x.title}
+              sub={fmt(x.time) + ' · ' + x.text}
+              icon="Bell"
+              side={a.read.includes(x.id) ? 'Dibaca' : <span className="tag">Baru</span>}
+              on={() => openMessage(x.id)}
+            />
+          )}
+        </More>
         {!messages.length && <Empty>{unread ? 'Semua sudah dibaca.' : 'Belum ada notifikasi.'}</Empty>}
       </Card>
     </>

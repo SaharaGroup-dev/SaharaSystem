@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { fork } from 'node:child_process'
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
 import { createServer } from 'node:http'
+import { createServer as createSocketServer } from 'node:net'
 import test, { after, before } from 'node:test'
 import { start } from './setup.mjs'
 
@@ -127,6 +128,68 @@ test('tugas harian dijaga rahasia, surat gagal dicoba lagi', async () => {
   assert.equal((await b.raw('/api/v1/cron')).status, 404)
   assert.equal((await b.raw('/api/v1/cron', { headers: { Authorization: 'Bearer salah' } })).status, 404)
   assert.equal((await b.raw('/api/v1/cron', { headers: { Authorization: 'Bearer rahasia-cron' } })).status, 200)
+})
+test('D34 · email sungguhan dikirim lewat SMTP ke satu alamat, dan server email yang menolak dicoba lagi', async () => {
+  const admin = await w.browser().login('admin'),
+    letters = []
+  let refuse = true
+  const smtp = createSocketServer((socket) => {
+    let text = '',
+      reading = false,
+      to = []
+    const say = (line) => socket.write(line + '\r\n')
+    say('220 uji')
+    socket.on('error', () => {})
+    socket.on('data', (chunk) => {
+      text += chunk
+      for (let end; (end = text.indexOf(reading ? '\r\n.\r\n' : '\r\n')) >= 0; ) {
+        const part = text.slice(0, end)
+        text = text.slice(end + (reading ? 5 : 2))
+        if (reading) {
+          letters.push({ to, body: part })
+          ;[reading, to] = [false, []]
+          say('250 ok')
+        } else if (/^RCPT/i.test(part)) {
+          if (refuse) say('450 nanti')
+          else {
+            to.push(part)
+            say('250 ok')
+          }
+        } else if (/^DATA/i.test(part)) {
+          reading = true
+          say('354 lanjut')
+        } else if (/^QUIT/i.test(part)) socket.end('221 selesai\r\n')
+        else say('250 ok')
+      }
+    })
+  })
+  await new Promise((done) => smtp.listen(0, '127.0.0.1', done))
+  const status = async (id) => (await w.sql('SELECT status,attempts,last_error FROM outbox WHERE id=?', [id]))[0]
+  const until = async (test) => {
+    for (let i = 0; i < 60 && !(await test()); i++) await new Promise((done) => setTimeout(done, 100))
+    assert(await test())
+  }
+  process.env.SMTP_URL = 'smtp://127.0.0.1:' + smtp.address().port
+  process.env.MAIL_FROM = 'ARASS & Co <toko@example.com>'
+  try {
+    await admin.run('account.link', { id: 2 })
+    const [{ id }] = await w.sql('SELECT MAX(id) id FROM outbox')
+    await until(async () => (await status(id)).last_error?.includes('450'))
+    assert.equal((await status(id)).status, 'PENDING')
+    refuse = false
+    await w.sql("UPDATE outbox SET next_at='2000-01-01' WHERE id=?", [id])
+    await w.browser().raw('/api/v1/cron', { headers: { Authorization: 'Bearer rahasia-cron' } })
+    await until(async () => (await status(id)).status === 'SENT')
+    const mine = letters.filter((x) => x.to.join().includes('leader@example.com'))
+    assert.equal(mine.length, 1)
+    assert.deepEqual(mine[0].to.map((x) => x.match(/<(.+?)>/)[1]), ['leader@example.com'])
+    assert.match(mine[0].body, /^From: .*<toko@example\.com>/m)
+    assert.match(mine[0].body, /^To: leader@example\.com/m)
+  } finally {
+    process.env.SMTP_URL = ''
+    delete process.env.MAIL_FROM
+    smtp.close()
+  }
 })
 test('pesanan yang lewat 72 jam batal sendiri dan stoknya lepas', async () => {
   const buyer = await w.browser().login('pelanggan'),

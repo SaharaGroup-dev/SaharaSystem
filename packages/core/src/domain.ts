@@ -428,10 +428,12 @@ export type State = {
 }
 export const currency = (x: bigint | number) => 'Rp' + x.toLocaleString('id-ID')
 export const day = (t = Date.now()) => new Date(t + 25200000).toISOString().slice(0, 10)
-export const fmt = (t: number) =>
-  new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' })
-export const fmtTime = (t: number) =>
-  fmt(t) + ', ' + new Date(t).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })
+// Pembuat format disiapkan sekali. Membuatnya ulang untuk setiap baris terasa di daftar panjang.
+const dates = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' })
+const clocks = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })
+export const fmt = (t: number) => (Number.isFinite(t) ? dates.format(t) : '')
+export const clock = (t: number) => (Number.isFinite(t) ? clocks.format(t) : '')
+export const fmtTime = (t: number) => fmt(t) + ', ' + clock(t)
 export function ensure(x: unknown, reason: string): asserts x {
   if (!x) throw Error(reason)
 }

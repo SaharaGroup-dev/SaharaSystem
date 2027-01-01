@@ -6,6 +6,7 @@ import {
   Chips,
   Download,
   Empty,
+  NoGoods,
   Field,
   Filter,
   Form,
@@ -90,7 +91,7 @@ function PickProduct({ kind }: { kind: 'Masuk' | 'Keluar' }) {
           }
         />
       ))}
-      {!goods.length && <Empty kind="search">Produk tidak ditemukan.</Empty>}
+      {!goods.length && <NoGoods />}
     </Card>
   )
 }
@@ -308,7 +309,7 @@ function Movements() {
             Tampilkan lagi
           </button>
         )}
-        {!moves.length && <Empty kind="search">Belum ada mutasi yang cocok.</Empty>}
+        {!moves.length && <Empty kind="search">Tidak ada mutasi di daftar ini.</Empty>}
       </Card>
     </>
   )
@@ -482,22 +483,24 @@ function CountSession() {
           </div>
         )
       })}
-      {!goods.length && <Empty kind="search">Produk tidak ditemukan.</Empty>}
-      <div className="form-bar">
-        <div className="checkout-total">
-          <span>
-            {lines.length} dari {s.goods.length} dihitung
-          </span>
-          <strong>{wrong.length} selisih</strong>
+      {!goods.length && <NoGoods />}
+      {!!s.goods.length && (
+        <div className="form-bar">
+          <div className="checkout-total">
+            <span>
+              {lines.length} dari {s.goods.length} dihitung
+            </span>
+            <strong>{wrong.length} selisih</strong>
+          </div>
+          <button
+            className="primary"
+            disabled={!lines.length}
+            onClick={() => go(base + (base.includes('?') ? '&' : '?') + 'step=tinjau')}
+          >
+            Tinjau hasil hitung
+          </button>
         </div>
-        <button
-          className="primary"
-          disabled={!lines.length}
-          onClick={() => go(base + (base.includes('?') ? '&' : '?') + 'step=tinjau')}
-        >
-          Tinjau hasil hitung
-        </button>
-      </div>
+      )}
     </section>
   )
 }

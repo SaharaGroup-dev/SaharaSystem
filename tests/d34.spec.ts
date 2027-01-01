@@ -1,4 +1,4 @@
-import { as, buka, expect, test, type Page } from './sesi'
+import { as, buka, expect, mulaiDari, test, type Page } from './sesi'
 
 const lembar = (page: Page) => page.getByRole('dialog')
 /** Jual satu MATARA tunai dari layar kasir yang sudah terbuka. */
@@ -202,4 +202,71 @@ test('D34 · dua tab selalu sama, dan keluar di satu tab menutup tab lain', asyn
   })
   await expect(page.getByRole('button', { name: /Dari tab kedua/ })).toHaveCount(0)
   await expect(page.getByLabel('Kata sandi', { exact: true })).toBeVisible()
+})
+
+test('D34 · pengaturan yang belum lengkap terlihat di Beranda penjual dan bisa diisi dari sana', async ({ page }) => {
+  await mulaiDari('kosong')
+  await buka(page, 0, 'home')
+  const main = page.locator('main')
+  for (const text of ['Rekening belum diisi.', 'Alamat pengambilan belum diisi.', 'Belum ada produk yang dijual.', 'Kontak bantuan belum diisi.'])
+    await expect(main).toContainText(text)
+  await main.locator('.ready-notice', { hasText: 'Rekening belum diisi.' }).getByRole('button').click()
+  await lembar(page).getByLabel('Nomor rekening').fill('1234567890')
+  await lembar(page).getByLabel('Nama bank').fill('BSI')
+  await lembar(page).getByLabel('Nama pemilik').fill('ARASS')
+  await lembar(page).getByRole('button', { name: /Simpan/ }).click()
+  await expect(lembar(page)).toHaveCount(0)
+  await expect(main).not.toContainText('Rekening belum diisi.')
+  await main.locator('.ready-notice', { hasText: 'produk' }).getByRole('button').click()
+  await expect(page.locator('h1')).toHaveText('Data produk')
+})
+
+test('D34 · Ambil sendiri tidak bisa dipilih bila penjual belum mengisi alamat', async ({ page }) => {
+  await mulaiDari('belumSiap')
+  await buka(page, 4, 'catalog')
+  await page.getByRole('button', { name: 'Tambah', exact: true }).first().click()
+  await page.locator('.tray').click()
+  await page.getByRole('button', { name: 'Checkout', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Ambil sendiri' })).toBeDisabled()
+  await expect(page.locator('main')).toContainText('Alamat pengambilan belum diisi penjual.')
+})
+
+for (const who of [0, 1, 4, 5, 6])
+  test(`D34 · halaman HP tidak melebar saat berpindah, akun ${who}`, async ({ page }, info) => {
+    test.skip(info.project.name !== 'hp', 'Hanya HP yang memperkecil halaman yang melebar.')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await buka(page, who, 'home')
+    await page.evaluate(() => {
+      const wide: string[] = ((window as unknown as { lebar: string[] }).lebar = [])
+      const look = () => {
+        const width = document.documentElement.scrollWidth
+        if (width > screen.width) wide.push(location.pathname + ' ' + width)
+        requestAnimationFrame(look)
+      }
+      look()
+    })
+    const bar = page.getByRole('navigation').last().locator('button:not(.quick-action)')
+    await expect(bar.nth(2)).toBeVisible()
+    const count = await bar.count()
+    expect(count).toBeGreaterThan(2)
+    for (let i = count - 1; i >= 0; i--) {
+      await bar.nth(i).click()
+      await page.waitForTimeout(500)
+    }
+    expect(await page.evaluate(() => (window as unknown as { lebar: string[] }).lebar)).toEqual([])
+  })
+
+test('D34 · daftar panjang dibuka bertahap, lengkap, dan tidak kembali ke awal', async ({ page }) => {
+  await mulaiDari('besar')
+  await buka(page, 0, 'orders')
+  const rows = page.locator('main .order-line')
+  await expect(rows).toHaveCount(20)
+  await page.getByRole('button', { name: 'Tampilkan lagi' }).click()
+  await expect(rows).toHaveCount(40)
+  await rows.nth(35).click()
+  await expect(page).toHaveURL(/order\/\d+/)
+  await page.goBack()
+  await expect(rows).toHaveCount(40)
+  await buka(page, 0, 'activity')
+  await expect(page.locator('main .card .row')).toHaveCount(20)
 })

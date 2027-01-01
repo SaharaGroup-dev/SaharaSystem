@@ -306,6 +306,9 @@ label.money input {
     grid-template-columns: 44px minmax(0, 1fr) auto 72px;
     gap: 8px;
   }
+  .count-line input {
+    padding-inline: 4px;
+  }
   .count-line .thumb {
     width: 44px;
     height: 44px;

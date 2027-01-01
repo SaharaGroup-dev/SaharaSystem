@@ -13,7 +13,7 @@ import {
 import { QrisSettings } from './payments'
 import { BankForm, BankLine, Notice, ReadyChip, StockSheet } from './readiness'
 import { quickCash } from '@ara/core/sales'
-import { Chips, Empty, Filter, Icon, Link, Modal, Row, useFilter, useScreen } from './ui'
+import { Chips, Empty, Filter, Icon, Link, Modal, NoGoods, Row, useFilter, useScreen } from './ui'
 
 function summary(cart: Cart) {
   return Object.values(cart).reduce(
@@ -589,7 +589,7 @@ export function Register() {
               )
             })}
           </div>
-          {!filtered.length && <Empty kind="search">Produk tidak ditemukan.</Empty>}
+          {!filtered.length && <NoGoods />}
         </section>
         <section className="card pos-side">
           <h2>{step === 'bayar' ? 'Pembayaran' : 'Keranjang'}</h2>

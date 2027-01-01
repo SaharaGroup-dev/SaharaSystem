@@ -519,3 +519,24 @@ label.check {
     min-height: 44px;
   }
 }
+
+/* Tautan berwujud tombol mengikuti ukuran tombol. Elemen sebaris mengabaikan min-height. */
+a:is(.btn, .primary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card > .file-box {
+  margin: 14px 0;
+}
+.messenger.composing form textarea[name='text'] {
+  min-height: 112px;
+}
+
+/* Teks pengantar di kartu tidak menempel pada isian atau tombol sesudahnya. */
+.card > p + :is(label, button, a),
+.card > small + .date-box,
+.card > label + a.btn {
+  margin-top: 14px;
+}

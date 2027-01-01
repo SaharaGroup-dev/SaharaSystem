@@ -1,4 +1,4 @@
-import { blocked, canMonitor, canRead, type Account, type State, type Message, type Role } from './domain.ts'
+import { blocked, canMonitor, canRead, type Account, type State, type Message, type Order, type Role } from './domain.ts'
 export const labels: Record<string, string> = {
   home: 'Beranda',
   activity: 'Aktivitas',
@@ -197,6 +197,14 @@ export function routes(r: Role) {
     )
   return new Set(list)
 }
+/** Judul halaman Admin sama dengan nama menunya, supaya orang tahu ia tiba di tempat yang benar. */
+const adminTitles: Record<string, string> = {
+  import: 'Impor produk',
+  packs: 'Paket mitra',
+  reconcile: 'Cek mutasi bank',
+  liability: 'Tagihan supplier',
+  voucher: 'Voucher restok',
+}
 export const title = (r: Role, p: string) =>
   !r && p === 'member'
     ? 'Profil mitra'
@@ -204,9 +212,7 @@ export const title = (r: Role, p: string) =>
       ? 'Pesanan'
       : !r && p === 'newInvite'
         ? 'Ajukan Mitra'
-        : !r && p === 'voucher'
-          ? 'Voucher restok cabang'
-          : (labels[p] ?? 'Akses ditolak')
+        : (!r && adminTitles[p]) || (labels[p] ?? 'Akses ditolak')
 
 type MenuItem = { path: string; label: string; icon: string }
 export function sections(role: Role) {
@@ -465,7 +471,7 @@ export function parentPath(
   tab: string | null,
   compact: boolean,
 ): string | undefined {
-  if (!role && page === 'inventory' && (tab === '4' || tab === '5')) return 'inventory?tab=1'
+  if (page === 'inventory' && (tab === '4' || tab === '5')) return role ? 'moves' : 'inventory?tab=1'
   if (compact && tab !== null && (hasModuleHome(role, page) || page === 'finance')) return page
   if (!role) return adminDetailParent[page] ?? adminParents[page]
   if (orderPages.includes(page) && id) return 'order/' + id
@@ -555,7 +561,9 @@ export function shortTitle(role: Role, path: string) {
 }
 export function childOf(role: Role, page: string, tab: number) {
   if (!role) return adminChild(page, tab)
-  if (page === 'inventory' || page === 'finance') return groupsFor(role)[page]?.[0]
+  if (page === 'inventory' && (tab === 4 || tab === 5)) return childrenFor('inventory', [tab])[0]
+  if (page === 'inventory') return groupsFor(role)[page]?.[tab === 1 ? 1 : tab === 2 ? 2 : 0]
+  if (page === 'finance') return groupsFor(role)[page]?.[0]
   return undefined
 }
 export function adminChild(page: string, tab: number) {
@@ -604,15 +612,26 @@ export function permittedPage(a: Account, path: string) {
   return routes(a.role).has(p) && !blocked(a, right[p] ?? p)
 }
 export function messagesFor(s: State, a: Account) {
+  // Halaman yang sama ditanyakan ribuan kali, jadi jawabannya disimpan selama satu penyaringan.
+  const known = new Map<string, boolean>()
+  const may = (route: string) => {
+    const page = route.split(/[/?]/)[0]!
+    if (!known.has(page)) known.set(page, permittedPage(a, page))
+    return known.get(page)!
+  }
+  let orders: Map<number, Order> | undefined
   return s.messages.filter((m: Message) => {
     // Pesan dari mitra dibuka Admin Pusat di Komunikasi.
-    if (!a.role && m.route === 'mail')
-      return m.to.includes(a.id) && !m.removedAt && permittedPage(a, 'communication')
-    if (!m.to.includes(a.id) || !permittedPage(a, m.route)) return false
+    if (!a.role && m.route === 'mail') return m.to.includes(a.id) && !m.removedAt && may('communication')
+    if (!m.to.includes(a.id) || !may(m.route)) return false
     const [p, id] = m.route.split(/[/?]/)
     const i = Number(id)
     if (p === 'member') return !!s.accounts[i] && canMonitor(a, s.accounts[i]!)
-    if (p === 'order') return s.orders.some((o) => o.id === i && canRead(a, o))
+    if (p === 'order') {
+      orders ??= new Map(s.orders.map((o) => [o.id, o]))
+      const o = orders.get(i)
+      return !!o && canRead(a, o)
+    }
     if (p === 'podetail') return s.purchases.some((o) => o.id === i && (!a.role || o.supplier === a.id))
     if (p === 'sdetail')
       return s.offers.some((o) => o.id === i && (!a.role || s.supply[o.item]?.supplier === a.id))

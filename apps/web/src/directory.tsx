@@ -17,7 +17,7 @@ import {
   stock,
   type Account,
 } from '@ara/core/domain'
-import { Card, Face, Download, Empty, Field, Filter, Form, Icon, Row, Link, Tabs, useFilter, useScreen } from './ui'
+import { Card, dropdown, Face, Download, Empty, Field, Filter, Form, Icon, More, Row, Link, Tabs, useFilter, useScreen } from './ui'
 
 const noHead = 'Belum ada Kepala Cabang'
 export function SelectBranches({ initial, on }: { initial: string; on: (ids: string) => void }) {
@@ -311,9 +311,11 @@ export function Branches() {
         ))}
       {pane === 3 && (
         <section className="branch-team">
-          {redirected.map((o) => (
-            <Row key={o.id} name={'#' + o.id} sub={fmt(o.time)} side={o.stage} to={'order/' + o.id} />
-          ))}
+          <More name="alih" list={redirected}>
+            {(o) => (
+              <Row key={o.id} name={'#' + o.id} sub={fmt(o.time)} side={o.stage} to={'order/' + o.id} />
+            )}
+          </More>
           {!redirected.length && <Empty>Belum ada pengalihan.</Empty>}
         </section>
       )}
@@ -562,6 +564,36 @@ export function Directory({ members }: { members: Account[] }) {
           {exports}
         </div>
       )}
+      {!a.role && (
+        <div className="directory-total">
+          <h2 role="status">
+            {filtered.length} {unit}
+          </h2>
+          {compact ? (
+            <select
+              className="member-view"
+              aria-label="Tampilan mitra"
+              value={mode ? 'tree' : ''}
+              onChange={(e) => toggle(e.target.value)}
+            >
+              <option value="">Daftar</option>
+              <option value="tree">Hierarki</option>
+            </select>
+          ) : (
+            <div className="member-choices" role="group" aria-label="Tampilan mitra">
+              <button aria-pressed={!mode} onClick={() => toggle('')}>
+                Daftar
+              </button>
+              <button aria-label="Hierarki" aria-pressed={mode === 'tree'} onClick={() => toggle('tree')}>
+                Hierarki · 2 panel
+              </button>
+              <button aria-pressed={mode === 'chart'} onClick={() => toggle('chart')}>
+                Bagan
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       {a.role === 1 && (
         <Tabs
           items={['Semua', 'Leader', 'Agen terafiliasi', 'Baru bergabung']}
@@ -591,14 +623,16 @@ export function Directory({ members }: { members: Account[] }) {
         <div className="directory-filter">
           {!compact && directoryFilters}
           {!compact && (
-            <details name="member-tools">
+            <details name="member-tools" ref={dropdown}>
               <summary className="btn">Filter</summary>
-              <div className="inline">{memberFilters}</div>
-              {a.role === 1 && <div className="inline">{exports}</div>}
+              <div className="inline">
+                {memberFilters}
+                {a.role === 1 && exports}
+              </div>
             </details>
           )}
           {!a.role && !compact && (
-            <details className="package-actions" name="member-tools">
+            <details className="package-actions" name="member-tools" ref={dropdown}>
               <summary className="btn">Tindakan</summary>
               <div className="inline">
                 {permittedPage(a, 'pack') && <Link to="pack">Tawarkan paket</Link>}
@@ -653,36 +687,6 @@ export function Directory({ members }: { members: Account[] }) {
                 )}
               </div>
             )}
-        </div>
-      )}
-      {!a.role && (
-        <div className="directory-total">
-          <h2 role="status">
-            {filtered.length} {unit}
-          </h2>
-          {compact ? (
-            <select
-              className="member-view"
-              aria-label="Tampilan mitra"
-              value={mode ? 'tree' : ''}
-              onChange={(e) => toggle(e.target.value)}
-            >
-              <option value="">Daftar</option>
-              <option value="tree">Hierarki</option>
-            </select>
-          ) : (
-            <div className="member-choices" role="group" aria-label="Tampilan mitra">
-              <button aria-pressed={!mode} onClick={() => toggle('')}>
-                Daftar
-              </button>
-              <button aria-label="Hierarki" aria-pressed={mode === 'tree'} onClick={() => toggle('tree')}>
-                Hierarki · 2 panel
-              </button>
-              <button aria-pressed={mode === 'chart'} onClick={() => toggle('chart')}>
-                Bagan
-              </button>
-            </div>
-          )}
         </div>
       )}
       {a.role === 2 && (
@@ -799,7 +803,7 @@ export function Trends({ directory = false, report = false }: { directory?: bool
     s.accounts.find((x) => x.role === 1 && x.branch === branches[i] && !x.replacedBy)?.name ?? noHead
   const growth = (i: number) => {
     const previous = scope.reduce((n, x) => n + metrics.data[x.i]!.previous[i]!, 0)
-    return previous ? ((aggregate(i) / previous - 1) * 100).toFixed(1) + '%' : 'Belum ada pembanding'
+    return previous ? ((aggregate(i) / previous - 1) * 100).toFixed(1).replace('.', ',') + '%' : 'Belum ada pembanding'
   }
   const total = aggregate(metric)
   const visible = scope.filter((x) =>
@@ -937,7 +941,7 @@ export function Trends({ directory = false, report = false }: { directory?: bool
         <Card title="Tren transaksi" extra={!directory && periodSelect}>
           <div className="inline">
             <b className="big">{label(total)}</b>
-            <span className="tag">{growth(metric)} vs sebelumnya</span>
+            <span className="tag">{growth(metric).replace('%', '% dari sebelumnya')}</span>
           </div>
           <Tabs items={['Nilai', 'Pesanan']} index={metric} on={(n) => choose(String(n))} />
           <div className="plot" onPointerLeave={() => setHover(undefined)}>

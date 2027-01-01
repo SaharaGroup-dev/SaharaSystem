@@ -357,3 +357,19 @@ test('D34 · Admin yang kehilangan akses dipulihkan dari server', async () => {
   await rejects(() => w.browser().login('admin'), 401)
   await who.admin.login('admin', 'kebun teh pagi berkabut')
 })
+// Selalu paling akhir: isi database sesudah ini memang tidak lagi utuh.
+test('database yang dikembalikan ke salinan lama tidak tercampur dengan ingatan server', async () => {
+  const { admin } = who
+  await admin.load()
+  const before = admin.state.expenses.length
+  const saved = await w.sql('SELECT kind,ref,pos,rev,data FROM entities'),
+    [clock] = await w.sql('SELECT rev,pos FROM clock WHERE id=1')
+  await admin.run('expense.add', { note: 'Sesudah cadangan', amount: 10000n, from: 'Kas' })
+  await w.sql('DELETE FROM entities')
+  for (const x of saved) await w.sql('INSERT INTO entities(kind,ref,pos,rev,data) VALUES(?,?,?,?,?)', Object.values(x))
+  await w.sql('UPDATE clock SET rev=?,pos=? WHERE id=1', [clock.rev, clock.pos])
+  await admin.load()
+  assert.equal(admin.state.expenses.length, before)
+  await admin.run('expense.add', { note: 'Sesudah pemulihan', amount: 10000n, from: 'Kas' })
+  assert.deepEqual([admin.state.expenses.length, admin.state.expenses[0].note], [before + 1, 'Sesudah pemulihan'])
+})

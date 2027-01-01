@@ -411,11 +411,12 @@
   .order-actions .link {
     flex: 1;
   }
+  /* Lebar kolom mengikuti labelnya, supaya label panjang tidak berdempetan. */
   .order-track {
-    grid-auto-columns: minmax(max-content, 1fr);
+    grid-auto-columns: auto;
   }
   .order-track li {
-    padding-right: 2px;
+    padding-right: 6px;
     font-size: 12px;
     letter-spacing: -0.01em;
   }

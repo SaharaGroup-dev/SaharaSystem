@@ -200,6 +200,18 @@ export function Chips({
   )
 }
 /** Baris yang bisa digeser: pilihan aktif selalu terlihat dan tepinya memudar bila masih ada isi. */
+/** Penanda di body untuk gaya selebar halaman. `body:has(…)` memeriksa ulang seluruh halaman di setiap ketukan. */
+export function useMark(name: 'work' | 'member', on = true) {
+  useLayoutEffect(() => {
+    if (!on) return
+    document.body.dataset[name] = ''
+    return () => void delete document.body.dataset[name]
+  }, [name, on])
+}
+export function Workspace() {
+  useMark('work')
+  return null
+}
 function useStrip(index: number, length: number) {
   const current = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -217,11 +229,11 @@ function useStrip(index: number, length: number) {
         strip.scrollLeft += left - Math.max(12, Math.min(44, strip.clientWidth - active.offsetWidth - 12))
       edges()
     }
+    // Pengamat ini juga berjalan sekali sebelum layar digambar, jadi tidak perlu mengukur dua kali.
     const observer = new ResizeObserver(reveal)
     observer.observe(strip)
     observer.observe(active)
     strip.addEventListener('scroll', edges)
-    reveal()
     return () => {
       observer.disconnect()
       strip.removeEventListener('scroll', edges)
@@ -231,6 +243,26 @@ function useStrip(index: number, length: number) {
 }
 const emptyIcons = { none: 'Inbox', search: 'Search', denied: 'LockKeyhole' } as const
 /** Belum ada isi, pencarian tanpa hasil, atau halaman yang bukan hak akun ini. */
+/** Isi `details` yang mengambang menutup sendiri saat pengguna menekan tempat lain atau Esc. */
+export function dropdown(box: HTMLDetailsElement | null) {
+  if (!box) return
+  const outside = (e: Event) => {
+    const at = e.target as Element
+    // Kalender dan pilihan berada di lapisan atas, di luar kotak ini.
+    if (box.open && !box.contains(at) && !at.closest('[popover],dialog')) box.open = false
+  }
+  const escape = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || !box.open || box.querySelector(':popover-open')) return
+    box.open = false
+    box.querySelector('summary')?.focus()
+  }
+  document.addEventListener('pointerdown', outside)
+  box.addEventListener('keydown', escape)
+  return () => {
+    document.removeEventListener('pointerdown', outside)
+    box.removeEventListener('keydown', escape)
+  }
+}
 export function Empty({
   kind = 'none',
   children = 'Belum ada data.',
@@ -243,6 +275,17 @@ export function Empty({
       <Icon name={emptyIcons[kind]} size={24} />
       {children}
     </div>
+  )
+}
+/** Bedakan produk yang tidak cocok dengan pencarian dari sistem yang memang belum punya produk. */
+export function NoGoods() {
+  const { s, a } = useScreen()
+  if (s.goods.length) return <Empty kind="search">Produk tidak ditemukan.</Empty>
+  return (
+    <Empty>
+      Belum ada produk.
+      {!a.role && <Link to="product/new">Tambah produk</Link>}
+    </Empty>
   )
 }
 export function Modal({ panel, close }: { panel: Panel; close: () => void }) {
@@ -887,6 +930,25 @@ export function Print({ thermal = false }: { thermal?: boolean }) {
   )
 }
 
+/** Daftar panjang dibuka bertahap. Jumlah yang sudah dibuka tetap saat kembali dari rincian. */
+export function More<T>({ name, list, step = 20, children }: {
+  name: string
+  list: T[]
+  step?: number
+  children: (item: T, index: number) => ReactNode
+}) {
+  const [size, grow] = useFilter('lagi:' + name, String(step))
+  return (
+    <>
+      {list.slice(0, +size).map(children)}
+      {list.length > +size && (
+        <button className="btn" onClick={() => grow(String(+size + step))}>
+          Tampilkan lagi
+        </button>
+      )}
+    </>
+  )
+}
 export function useFilter(name: string, initial = '', scope?: string) {
   const { a, p, tab } = useScreen()
   const key = 'filter:' + a.id + ':' + (scope ?? p + ':' + tab) + ':' + name

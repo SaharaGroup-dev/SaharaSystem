@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { currency } from '@ara/core/domain'
-import { Icon, Row, useScreen } from './ui'
+import { Row, useScreen } from './ui'
 import { manageTrust, trustKeys, verifySeal, type TrustKey, type Verdict } from './seal'
 import { scanImage } from './seal-image'
 const reason = (e: unknown) => (e instanceof Error ? e.message : 'INVALID_IMAGE')
@@ -262,9 +262,10 @@ export function VerifyLink() {
   const { show, a } = useScreen()
   if (a.role > 4) return null
   return (
-    <button className="device-link" onClick={() => show('Verifier ARASS & Co', <Verifier />)}>
-      <Icon name="ShieldCheck" size={17} />
-      Verifikasi dokumen
-    </button>
+    <Row
+      icon="ShieldCheck"
+      name="Verifikasi dokumen"
+      on={() => show('Verifier ARASS & Co', <Verifier />)}
+    />
   )
 }

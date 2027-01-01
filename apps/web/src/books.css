@@ -75,9 +75,13 @@
   align-items: end;
   gap: 12px;
 }
+.audit-tools > * {
+  min-width: 0;
+}
 .audit-tools input,
 .audit-tools select {
   min-height: 44px;
+  width: 100%;
 }
 .audit {
   margin: 0;

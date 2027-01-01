@@ -21,6 +21,7 @@ import {
   childOf,
   adminDetailParent,
   hasModuleHome,
+  tabs,
 } from '@ara/core/navigation'
 import {
   Context,
@@ -28,6 +29,7 @@ import {
   Modal,
   Tabs,
   Empty,
+  Workspace,
   useScreen,
   type Panel,
   type Screen,
@@ -200,6 +202,8 @@ function App() {
   const heading =
     a.role === 1 && ['orders', 'incoming'].includes(p)
       ? 'Pesanan'
+      : a.role && p === 'inventory' && [1, 2, 4, 5].includes(tab)
+      ? tabs.inventory![tab]!
       : p === 'finance' && !tab
       ? 'Keuangan'
       : !a.role && p === 'ledger'
@@ -516,6 +520,7 @@ function App() {
               (!compact && !store && folded ? ' sidebar-hidden' : '')
             }
           >
+            <Workspace />
             <a className="skip" href="#main">
               Lewati navigasi
             </a>
@@ -571,7 +576,9 @@ function App() {
                             item.path === selected?.path || (!selected && item.path === p)
                               ? 'page'
                               : (!a.role && item.path === adminDetailParent[p]) ||
-                                  (!a.role && p === 'inventory' && tab >= 4 && item.path === 'inventory?tab=1') ||
+                                  (p === 'inventory' &&
+                                    tab >= 4 &&
+                                    item.path === (a.role ? 'moves' : 'inventory?tab=1')) ||
                                   (!a.role && p === 'suppliers' && tab === 2 && item.path === 'suppliers?tab=3')
                                 ? 'location'
                                 : undefined

@@ -193,6 +193,7 @@ async function write<T>(work: Work<T>): Promise<T> {
       pending = []
       const [clock] = await link.query<Row[]>('SELECT rev,pos FROM clock WHERE id=1 FOR UPDATE')
       if (!clock) throw new Error('Database belum disiapkan.')
+      if (Number(clock.rev) < rev) forget()
       await catchUp((sql, values) => link.query(sql, values))
       highest = Math.max(highest, Number(clock.pos))
       if (overdue()) sweep()
@@ -224,6 +225,9 @@ export const change = <T>(work: Work<T>) => exclusive(() => write(work))
 /** Baca data terbaru. `use` harus selesai tanpa menunggu, supaya datanya tidak berubah di tengah jalan. */
 export const read = <T>(use: (s: State, rev: number) => T) =>
   exclusive(async () => {
+    // Database dikembalikan ke salinan yang lebih lama: ingatan server tidak berlaku lagi.
+    const [clock] = await query<Row[]>('SELECT rev FROM clock WHERE id=1')
+    if (Number(clock?.rev ?? 0) < rev) forget()
     await catchUp((sql, values) => query(sql, values))
     if (overdue()) await write(() => undefined)
     return use(state, rev)

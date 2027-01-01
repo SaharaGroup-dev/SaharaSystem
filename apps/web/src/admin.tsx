@@ -408,10 +408,12 @@ export function ActionTray({ open, close }: { open: boolean; close: () => void }
   const choices = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const motion = useRef({ position: 0, velocity: 0 })
+  useLayoutEffect(() => () => void delete document.body.dataset.tray, [])
   useLayoutEffect(() => {
     const node = box.current!
     if (!open && !node.open) return
     if (!node.open) node.showModal()
+    document.body.dataset.tray = ''
     const surface = island.current!
     const content = choices.current!
     const size = trigger.current!.offsetWidth
@@ -473,6 +475,7 @@ export function ActionTray({ open, close }: { open: boolean; close: () => void }
       draw(target)
       if (!open) {
         node.close()
+        delete document.body.dataset.tray
         const selector = node.dataset.chosen ? 'main' : '.quick-action'
         document.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })
         delete node.dataset.chosen
