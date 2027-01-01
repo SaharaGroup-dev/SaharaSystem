@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Daftar Fitur ARASS & Co</title>
+<style>
+@font-face { font-family: Marcellus; src: url(../../apps/web/public/aset/Marcellus.woff2); }
+@font-face { font-family: Newsreader; src: url(../../apps/web/public/aset/Newsreader-italic.woff2); font-style: italic; font-weight: 300; }
+@font-face { font-family: Poppins; src: url(../../apps/web/public/aset/Poppins-300.woff2); font-weight: 300; }
+@font-face { font-family: Poppins; src: url(../../apps/web/public/aset/Poppins-400.woff2); font-weight: 400; }
+@font-face { font-family: Poppins; src: url(../../apps/web/public/aset/Poppins-500.woff2); font-weight: 500; }
+@page { size: A4; margin: 0; }
+:root { --gold: #e3b978; --cream: #f7ebdd; --wine: #2a090c; --ink: #2b1a14; --soft: #6a5145; --line: #e2d2bf; }
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font: 400 10pt/1.55 Poppins, sans-serif; color: var(--ink); background: #888; }
+.page { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: #fdf9f3; break-after: page; }
+.page:last-child { break-after: auto; }
+h1, h2 { font-family: Marcellus, serif; font-weight: 400; line-height: 1.1; }
+em { font-family: Newsreader, serif; font-style: italic; font-weight: 300; }
+
+.cover { background: radial-gradient(ellipse 75% 48% at 50% 68%, #5a1216 0%, #2a090c 52%, #0d0405 100%); color: var(--cream); text-align: center; }
+.cover .logo { height: 20mm; margin-top: 15mm; }
+.cover h1 { font-size: 36pt; margin-top: 7mm; }
+.cover h1 em { color: var(--gold); font-size: 38pt; }
+.cover p { font-size: 12pt; font-weight: 300; line-height: 1.6; margin: 4mm auto 0; width: 122mm; }
+.akun { width: 150mm; margin: 8mm auto 0; padding: 5mm 7mm 4mm; background: #fdf9f3; color: var(--ink); border-radius: 3mm; text-align: left; }
+.akun h2 { font-size: 16pt; color: #7c2025; margin: 0 2mm; }
+.cover .akun p { width: auto; margin: 1mm 2mm 1.5mm; font-size: 10pt; font-weight: 400; line-height: 1.5; color: var(--soft); }
+.akun a { color: #7c2025; font-weight: 500; }
+.akun td:last-child { letter-spacing: .03em; }
+.akun tr:last-child td { border-bottom: 0; }
+.trio { position: absolute; left: 0; right: 0; bottom: 20mm; display: flex; justify-content: center; align-items: flex-end; gap: 4mm; }
+.trio img { width: 31mm; }
+.trio img:nth-child(2) { width: 38mm; }
+.cover small { position: absolute; left: 0; right: 0; bottom: 9mm; font-size: 10pt; color: #d3bdac; }
+
+.band { background: linear-gradient(100deg, #2a090c, #4a1013); color: var(--cream); padding: 8mm 16mm 7mm; display: flex; justify-content: space-between; align-items: center; gap: 10mm; }
+.band h1 { font-size: 25pt; }
+.band p { font-weight: 300; font-size: 11pt; margin-top: 1.5mm; max-width: 152mm; text-wrap: balance; }
+.band img { height: 16mm; }
+.body { padding: 4mm 16mm 0; }
+.body h2 { font-size: 16pt; color: #7c2025; margin: 7mm 2mm 1mm; }
+.body h2:first-child { margin-top: 2mm; }
+.intro { margin: 0 2mm 1mm; color: var(--soft); }
+
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; font-weight: 500; padding: 1.5mm 2mm; color: var(--wine); border-bottom: .5mm solid #b98a45; }
+td { vertical-align: top; padding: 1.45mm 2mm; line-height: 1.45; border-bottom: .25mm solid var(--line); }
+td:first-child { width: 46mm; font-weight: 500; }
+.group td { width: auto; padding: 3.4mm 2mm 1.3mm; font: 400 13pt/1.2 Marcellus, serif; color: #7c2025; border-bottom-color: #cfae7d; }
+footer { position: absolute; left: 16mm; right: 16mm; bottom: 8mm; display: flex; justify-content: space-between; font-size: 9pt; color: var(--soft); }
+</style>
+</head>
+<body>
+<section class="page cover">
+  <img class="logo" src="../../apps/web/public/aset/landing/logo.webp" alt="ARASS & Co">
+  <h1>Daftar fitur<br><em>ARASS & Co</em></h1>
+  <p>Web toko, kasir, stok, kemitraan, dan keuangan dalam satu sistem. Dijelaskan per role.</p>
+  <div class="akun" id="akun"></div>
+  <div class="trio">
+    <img src="../../apps/web/public/aset/landing/MAJES.webp" alt="Botol MAJES">
+    <img src="../../apps/web/public/aset/landing/MATARA.webp" alt="Botol MATARA">
+    <img src="../../apps/web/public/aset/landing/SEVRA.webp" alt="Botol SEVRA">
+  </div>
+  <small>Januari 2027</small>
+</section>
+<script src="fitur.js"></script>
+</body>
+</html>
