@@ -29,8 +29,45 @@ const halaman = [
     ],
   },
   {
+    judul: 'Web utama dan Pelanggan',
+    teks: 'Halaman untuk umum dan pembeli langsung.',
+    tabel: [
+      {
+        judul: 'Web utama',
+        baris: [
+          ['Dua brand', 'Profil perusahaan, kisah pendiri, galeri, serta tiga parfum ARASS & Co dan empat produk XANARA.'],
+          ['Rincian produk', 'Foto, cerita, notes atau kandungan, harga, dan stok. Tautannya bisa dibagikan.'],
+          ['Pesan langsung', 'Keranjang bisa diisi sebelum punya akun, dan isinya ikut setelah masuk.'],
+          ['WhatsApp CS', 'Tombol chat muncul setelah Admin mengisi nomornya.'],
+          ['Daftar sebagai mitra', 'Calon mitra mengisi data sendiri, lalu Admin Pusat yang memutuskan.'],
+        ],
+      },
+      {
+        judul: 'Pelanggan',
+        baris: [
+          ['Daftar dan masuk', 'Pakai email atau akun Google.'],
+          ['Checkout', 'Pilih alamat tersimpan dan promo, lalu bayar lewat transfer atau QRIS.'],
+          ['Pesanan', 'Lihat tahap pesanan, kurir, dan nomor resi, lalu konfirmasi saat barang diterima.'],
+          ['Batal dan retur', 'Batalkan pesanan atau ajukan retur, lalu pantau penyelesaiannya.'],
+          ['Invoice dan pesan lagi', 'Unduh invoice dan struk, atau ulangi pesanan lama.'],
+        ],
+      },
+      {
+        judul: 'Produk yang dijual',
+        kepala: ['Produk', 'Keterangan'],
+        baris: [
+          ['MATARA, MAJES, SEVRA', 'Parfum ARASS & Co, 50 ml. Harga umum Rp399.000.'],
+          ['Serum', 'XANARA, 20 ml. Harga umum Rp299.000.'],
+          ['Face and Body Soap', 'XANARA, 50 ml. Harga umum Rp299.000.'],
+          ['Sunscreen', 'XANARA, 50 gr. Harga umum Rp299.000.'],
+          ['Face Mist', 'XANARA, 60 ml. Harga umum Rp299.000.'],
+        ],
+      },
+    ],
+  },
+  {
     judul: 'Admin Pusat',
-    teks: 'Mengelola produk, pesanan, mitra, supplier, dan keuangan seluruh usaha.',
+    teks: 'Mengelola produk, pesanan, mitra, dan keuangan seluruh usaha.',
     tabel: [
       {
         baris: [
@@ -40,7 +77,7 @@ const halaman = [
           ['Retur dan refund', 'Setujui atau tolak retur, kirim pengganti, atau kembalikan dana dengan bukti.'],
           ['POS dan shift kasir', 'Terima tunai, transfer, atau QRIS, tahan transaksi, cetak struk, lalu tutup shift dengan hitungan uang di laci.'],
           'Produk, stok, dan supplier',
-          ['Produk', 'Atur foto dan harga berbeda untuk tiap role, lihat riwayat harga, atau impor dari Excel.'],
+          ['Produk', 'Kelola produk per brand, atur foto dan harga tiap role, lihat riwayat harga, atau impor dari Excel.'],
           ['Inventori', 'Pantau stok dan mutasi, lakukan stok opname, dan pisahkan barang bermasalah.'],
           ['Supplier dan pembelian', 'Terima penawaran supplier, buat pesanan pembelian, lalu catat barang datang, kerusakan, tagihan, dan pembayaran.'],
           'Mitra dan komunikasi',
@@ -66,7 +103,7 @@ const halaman = [
         judul: 'Dimiliki semua mitra',
         baris: [
           ['Beranda', 'Tagihan, stok menipis, ringkasan usaha, dan renungan harian.'],
-          ['Belanja stok', 'Pesan stok dengan harga khusus role, pakai promo, bayar lewat transfer atau QRIS, lalu pilih kirim atau ambil sendiri.'],
+          ['Belanja stok', 'Pilih produk per brand dengan harga khusus role, pakai promo, bayar lewat transfer atau QRIS, lalu pilih kirim atau ambil sendiri.'],
           ['Pesanan saya', 'Pantau kiriman, konfirmasi barang diterima, dan ajukan retur.'],
           ['POS dan shift kasir', 'Terima tunai, transfer, atau QRIS, tahan transaksi, lalu tutup shift dengan hitungan uang di laci.'],
           ['Struk dan nota', 'Cetak ke printer thermal, unduh PDF, atau bagikan tautannya. Nota bisa dibatalkan atau diretur dengan alasan.'],
@@ -127,11 +164,10 @@ const halaman = [
     ],
   },
   {
-    judul: 'Supplier dan Pelanggan',
-    teks: 'Pemasok barang ke Pusat dan pembeli parfum dari web.',
+    judul: 'Supplier',
+    teks: 'Memasok barang ke Pusat.',
     tabel: [
       {
-        judul: 'Supplier',
         baris: [
           ['Katalog saya', 'Tambah barang pasokan dengan foto dan harga, atau impor dari Excel.'],
           ['Penawaran', 'Ajukan barang ke Pusat, lalu pantau diterima atau ditolak.'],
@@ -140,23 +176,11 @@ const halaman = [
         ],
       },
       {
-        judul: 'Pelanggan',
-        baris: [
-          ['Web utama', 'Kisah pendiri, dua brand dengan rincian tiap produk, dan keranjang yang bisa diisi sebelum punya akun.'],
-          ['Daftar dan masuk', 'Pakai email atau akun Google.'],
-          ['Checkout', 'Pilih alamat tersimpan dan promo, lalu bayar lewat transfer atau QRIS.'],
-          ['Pesanan', 'Lihat tahap pesanan, kurir, dan nomor resi, lalu konfirmasi saat barang diterima.'],
-          ['Batal dan retur', 'Batalkan pesanan atau ajukan retur, lalu pantau penyelesaiannya.'],
-          ['Invoice dan pesan lagi', 'Unduh invoice dan struk, atau ulangi pesanan lama.'],
-          ['Bantuan', 'Hubungi kontak bantuan toko.'],
-        ],
-      },
-      {
         judul: 'Sebelum mulai berjualan',
         teks: 'Fiturnya sudah ada. Hal berikut masih perlu diselesaikan bersama.',
         kepala: ['Langkah', 'Keterangan'],
         baris: [
-          ['Lengkapi data', 'Harga tiap role (sekarang masih contoh), modal, stok awal, rekening, QRIS, ongkir, alamat, dan kontak bantuan.'],
+          ['Lengkapi data', 'Harga tiap role (sekarang masih contoh), modal, stok awal, rekening, QRIS, ongkir, alamat, dan nomor WhatsApp CS.'],
           ['Periksa aturan', 'Teks Privasi serta Syarat dan Ketentuan masih draf. Aturan pajak ditentukan bagian keuangan.'],
           ['Coba di perangkat asli', 'Printer thermal, kamera HP, email, dan masuk dengan Google.'],
         ],
@@ -206,7 +230,7 @@ halaman.forEach((h, i) => {
     body = el('div', 'body'),
     foot = el('footer')
   kiri.append(el('h1', '', h.judul), el('p', '', h.teks))
-  logo.src = '../../apps/web/public/aset/landing/logo.webp'
+  logo.src = '../../apps/web/public/aset/landing/logo-emas.webp'
   logo.alt = ''
   band.append(kiri, logo)
   for (const t of h.tabel) {

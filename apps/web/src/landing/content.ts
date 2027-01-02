@@ -35,12 +35,13 @@ export const bottles: Record<Key, { w: number; small: number; h: number; alt: st
   SUNSCREEN: { w: 522, small: 261, h: 1240, alt: 'Tube sunscreen XANARA' },
   MIST: { w: 332, small: 166, h: 1240, alt: 'Botol face mist XANARA' },
 }
-/** Letak produk di pembuka. mc dan mh untuk HP, x dan h untuk layar lebar, d seberapa jauh ikut kursor. */
+/** Letak produk di pembuka. mc dan mh untuk HP, x dan h untuk layar lebar, d seberapa jauh ikut kursor.
+    Ketiga parfum sama tinggi di semua tempat atas permintaan klien. */
 export const stand: Record<Mood, { key: Key; mc: number; mh: number; a: number; x: number; h: number; z: number; d: number }[]> = {
   ARASS: [
-    { key: 'MAJES', mc: 15, mh: 76, a: 0.668, x: 0, h: 86, z: 1, d: 0.7 },
-    { key: 'SEVRA', mc: 85, mh: 76, a: 0.667, x: 64.2, h: 86, z: 1, d: 0.7 },
-    { key: 'MATARA', mc: 50, mh: 100, a: 0.668, x: 29.2, h: 100, z: 2, d: 1.25 },
+    { key: 'MAJES', mc: 14, mh: 72, a: 0.668, x: 0, h: 90, z: 1, d: 0.7 },
+    { key: 'SEVRA', mc: 86, mh: 72, a: 0.667, x: 62.4, h: 90, z: 1, d: 0.7 },
+    { key: 'MATARA', mc: 50, mh: 72, a: 0.668, x: 31.2, h: 90, z: 2, d: 1.25 },
   ],
   XANARA: [
     { key: 'SERUM', mc: 19, mh: 78, a: 0.359, x: 4.1, h: 90, z: 2, d: 1.1 },
@@ -155,5 +156,5 @@ export const gallery = [
 ] as const
 /** Urutan dan tinggi produk di penutup bila WebGL tidak ada. */
 export const shelf: [Key, number][] = [
-  ['SERUM', 74], ['SOAP', 75], ['MAJES', 86], ['MATARA', 100], ['SEVRA', 86], ['SUNSCREEN', 79], ['MIST', 82],
+  ['SERUM', 74], ['SOAP', 75], ['MAJES', 90], ['MATARA', 90], ['SEVRA', 90], ['SUNSCREEN', 79], ['MIST', 82],
 ]

@@ -383,7 +383,7 @@ export function installStory(
 /** Nama, x, z, dan tinggi. Parfum di depan, XANARA lebih tinggi di sela-selanya supaya labelnya terbaca. */
 const seats: [Key, number, number, number][] = [
   ['MAJES', -1.25, 0, 1],
-  ['MATARA', 0, -0.12, 1.05],
+  ['MATARA', 0, 0, 1],
   ['SEVRA', 1.3, 0, 1],
   ['SERUM', -2.03, 0.62, 1.3],
   ['SOAP', -0.68, 0.74, 1.34],

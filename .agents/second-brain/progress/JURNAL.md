@@ -1409,3 +1409,27 @@ D36: ARA Innovation menyala di arainnovation.vercel.app
 **Pemeriksaan** Cadangan dibuat, perbarui-d36 disimpan dan diulang tanpa perubahan, alamat lama beralih 308, masuk dan pesanan uji 1005 berhasil, Admin melihat pesanan dan nama perusahaan baru. Belum di-commit
 
 **Berikutnya** Pemilik mengisi nomor WhatsApp CS dan memberi akses DNS arainnovation.com
+
+## 2027-01-02T04:26:18.622Z · selesai
+
+PDF daftar fitur untuk klien mengikuti ARA Innovation
+
+**Pemeriksaan** 7 halaman dibuat ulang tanpa isi yang melewati batas, dilihat satu per satu
+
+**Berikutnya** Commit bila diminta
+
+## 2027-01-02T06:17:00.065Z · selesai
+
+Ketiga botol parfum sama besar di hero, penutup, dan sampul PDF klien
+
+**Pemeriksaan** Dilihat di 360, 390, 768, 1024, 1440 px dan HP miring; uji web utama desktop dan HP diulang
+
+**Berikutnya** Pasang ke situs uji dan commit bila disetujui
+
+## 2027-01-02T06:29:03.953Z · selesai
+
+Ukuran parfum yang sama naik ke arainnovation.vercel.app
+
+**Pemeriksaan** Tinggi ketiga botol terukur sama di situs uji, 369 px di desktop dan 259 px di HP
+
+**Berikutnya** Menunggu masukan klien

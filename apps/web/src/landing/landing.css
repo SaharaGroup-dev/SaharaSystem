@@ -1288,6 +1288,10 @@
   .ar .ar-grup img[data-besar] {
     z-index: 3;
   }
+  /* Di layar lebar tapi pendek, ketiga parfum tetap berdampingan rapat. */
+  .ar .ar-grup[data-g=ARASS] img {
+    left: calc(50% + clamp(var(--gh) * -0.5, (var(--mc) - 50) * 1%, var(--gh) * 0.5) - var(--gh) * var(--mh) * var(--a) / 200);
+  }
   .ar-h1 {
     display: block;
     top: calc(env(safe-area-inset-top) + 92px);
