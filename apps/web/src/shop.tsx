@@ -28,6 +28,8 @@ import {
   Download,
   Empty,
   NoGoods,
+  shelf,
+  shelves,
   Field,
   Filter,
   Form,
@@ -67,7 +69,7 @@ function Catalog() {
   const goods = s.goods.filter(
     (g) =>
       (admin || g.active) &&
-      (filter === 'Semua' || g.category === filter) &&
+      (filter === 'Semua' || shelf(g) === filter) &&
       (g.name + ' ' + g.sku).toLowerCase().includes(q.toLowerCase()),
   )
   // Jumlah pada kartu dan bilah keranjang sudah berubah, jadi tidak perlu pesan tambahan.
@@ -112,6 +114,7 @@ function Catalog() {
             <div className="product-info">
               <h2>{g.name}</h2>
               <small>
+                {g.brand ? g.brand + ' · ' : ''}
                 {g.category} · {g.sku}
               </small>
               <Row name="Harga" side={<strong>{currency(price(g, a.role))}</strong>} />
@@ -158,6 +161,7 @@ function Catalog() {
         <img className="product-photo" src={g.photo} alt={g.name} />
         <div>
           <Row name="SKU" side={g.sku} />
+          {g.brand && <Row name="Brand" side={g.brand} />}
           <Row name="Kategori" side={g.category} />
           <Row name="Satuan" side={g.unit} />
           <Row name="Visibilitas" side={g.active ? 'Ditayangkan' : 'Draf'} />
@@ -172,11 +176,11 @@ function Catalog() {
       </>
     )
   }
-  const categories = ['Semua', ...new Set(s.goods.map((g) => g.category))]
+  const racks = shelves(s.goods.filter((g) => admin || g.active))
   const bar = (
     <div className="inline store-bar">
       <Filter value={q} on={search} placeholder="Cari produk atau SKU" />
-      <Tabs items={categories} on={(i) => set(categories[i]!)} index={categories.indexOf(filter)} />
+      <Tabs items={racks} on={(i) => set(racks[i]!)} index={racks.indexOf(filter)} />
     </div>
   )
   if (admin)
@@ -193,6 +197,7 @@ function Catalog() {
             Tambah produk
           </button>
         </div>
+        <Chips label="Brand" items={racks.map((name) => ({ name }))} value={filter} on={set} />
         <section aria-label="Daftar produk" className={'product-collection ' + view}>
           {goods.map((g) => (
             <button className="product-entry" key={g.id} onClick={() => go('detail/' + g.id)}>
@@ -200,7 +205,7 @@ function Catalog() {
               <span>
                 <strong>{g.name}</strong>
                 <small>
-                  {g.sku} · {g.category}
+                  {g.sku} · {shelf(g)}
                   {!g.active && ' · Draf'}
                 </small>
               </span>
@@ -219,14 +224,8 @@ function Catalog() {
       ) : (
         <>
           <Filter value={q} on={search} placeholder="Cari produk" />
-          <div className="pos-categories">
-            {categories.map((c) => (
-              <button key={c} className="btn" aria-pressed={c === filter} onClick={() => set(c)}>
-                {c}
-              </button>
-            ))}
-          </div>
-          <small>Dilayani oleh {owner ? 'Cabang ' + a.branch : 'ARASS & Co Pusat'}</small>
+          <Chips label="Brand" items={racks.map((name) => ({ name }))} value={filter} on={set} />
+          <small>Dilayani oleh {owner ? 'Cabang ' + a.branch : 'ARA Innovation Pusat'}</small>
           {last && !count && !q && filter === 'Semua' && (
             <section className="card last-order">
               <img className="thumb" alt="" src={s.goods[last.lines[0]!.product]?.photo} />
@@ -252,7 +251,7 @@ function Catalog() {
                 <img src={g.photo} alt="" />
                 {internal && (
                   <small>
-                    {g.category} · Stok {n}
+                    {shelf(g)} · Stok {n}
                   </small>
                 )}
                 <strong>{g.name}</strong>

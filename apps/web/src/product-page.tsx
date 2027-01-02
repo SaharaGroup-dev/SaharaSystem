@@ -1,7 +1,7 @@
 import { FileInput } from './controls'
 import { readRows } from './spreadsheet'
 import { useState } from 'react'
-import { currency, integer, rupiah } from '@ara/core/domain'
+import { brands, currency, integer, rupiah } from '@ara/core/domain'
 import { tiers } from '@ara/core/catalog'
 import { importIssues, productIssues } from '@ara/core/products'
 import { Card, Download, Empty, Field, Form, Row, useScreen, type Data } from './ui'
@@ -36,6 +36,7 @@ export function ProductPage() {
         sku: d.sku!,
         name: d.name!,
         category: d.category,
+        brand: brands.find((x) => x === d.brand),
         unit: d.unit!,
         photo: d.file,
         active: d.visibility === 'Tayang',
@@ -46,9 +47,7 @@ export function ProductPage() {
         story: g?.story && {
           tagline: d.tagline!,
           text: d.story!,
-          top: d.top!,
-          heart: d.heart!,
-          base: d.base!,
+          notes: g.story.notes.map((_, i) => d['note' + i]!),
         },
       },
       'Produk disimpan.',
@@ -83,6 +82,12 @@ export function ProductPage() {
             </div>
           </div>
           <Field
+            name="brand"
+            label="Brand"
+            options={[['', 'Tanpa brand'], ...brands.map((x): [string, string] => [x, x])]}
+            value={g?.brand ?? ''}
+          />
+          <Field
             name="visibility"
             label="Visibilitas"
             options={[
@@ -102,14 +107,15 @@ export function ProductPage() {
             <Field name="tagline" label="Kalimat pembuka" value={g.story.tagline} />
             <Field name="story" type="textarea" label="Cerita" value={g.story.text} />
             <div className="pair">
-              {(['Top', 'Heart', 'Base'] as const).map((note, i) => {
-                const name = note.toLowerCase()
-                return (
-                  <div className="cell" key={note}>
-                    <Field name={name} label={note + ' notes'} value={g.story!.notes[i]?.[1]} />
-                  </div>
-                )
-              })}
+              {g.story.notes.map(([note, text], i) => (
+                <div className="cell" key={note}>
+                  <Field
+                    name={'note' + i}
+                    label={['Top', 'Heart', 'Base'].includes(note) ? note + ' notes' : note}
+                    value={text}
+                  />
+                </div>
+              ))}
             </div>
           </section>
         )}

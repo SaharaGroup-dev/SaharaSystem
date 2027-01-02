@@ -15,7 +15,7 @@ foreach ($file in Get-ChildItem 'apps/web/node_modules/.vite/lock/*.json' -Error
         if ($server.ProcessName -ne 'node') { continue }
         $page = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 3 -MaximumRedirection 0
         if ($page.StatusCode -eq 200 -and $page.Content.Contains('/@vite/client') -and
-            $page.Content.Contains('<title>ARASS &amp; Co</title>')) {
+            $page.Content.Contains('<title>ARA Innovation</title>')) {
             $webPid = $server.Id
             break
         }
@@ -30,7 +30,7 @@ try {
     $apiReady = (Invoke-WebRequest -Uri "${url}api/v1/public/katalog" -UseBasicParsing -TimeoutSec 8).StatusCode -eq 200
 } catch { }
 if ($webPid -and $apiReady) {
-    Write-Host "ARASS & Co sudah berjalan (PID $webPid). Buka $url"
+    Write-Host "ARA Innovation sudah berjalan (PID $webPid). Buka $url"
     exit 0
 }
 

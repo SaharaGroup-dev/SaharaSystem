@@ -17,7 +17,7 @@ import {
   type DocumentLink,
   type Order,
 } from '@ara/core/domain'
-import { documentName, documentTime, paperData, makePdf, type PaperData } from './paper'
+import { documentName, documentTime, paperData, paperLogo, makePdf, type PaperData } from './paper'
 import { Empty, Icon, useScreen, whatsapp } from './ui'
 import './transaction-documents.css'
 
@@ -36,6 +36,7 @@ function Paper({ data }: { data: PaperData }) {
     <article className={'paper ' + (data.receipt ? 'slip' : 'invoice')}>
       <div className="paper-head">
         <div>
+          {paperLogo(data.company) && <img src={paperLogo(data.company)} alt="" width={420} height={212} />}
           <strong>{data.company}</strong>
           <h3>{data.number}</h3>
         </div>
@@ -312,7 +313,7 @@ function Preview({
             {stamp && (
               <div className="seal-print">
                 <img src={stamp.qr} alt="QR segel dokumen" />
-                <small>Scan via Verifier ARASS & Co (Petugas)</small>
+                <small>Scan via Verifier ARA Innovation (Petugas)</small>
                 <div className="seal-controls">
                   <button disabled={busy} onClick={png}>
                     Unduh PNG bersegel

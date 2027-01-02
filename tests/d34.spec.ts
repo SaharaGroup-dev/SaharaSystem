@@ -102,7 +102,7 @@ test('D34 · aplikasi bisa dipasang di layar utama', async ({ page, request }) =
   await page.goto('/login')
   const path = await page.locator('link[rel=manifest]').getAttribute('href')
   const manifest = await (await request.get(path!)).json()
-  expect(manifest).toMatchObject({ name: 'ARASS & Co', display: 'standalone', start_url: '/app' })
+  expect(manifest).toMatchObject({ name: 'ARA Innovation', display: 'standalone', start_url: '/app' })
   for (const icon of manifest.icons) expect((await request.get(icon.src)).headers()['content-type']).toBe('image/png')
 })
 

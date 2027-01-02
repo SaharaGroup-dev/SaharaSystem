@@ -24,8 +24,8 @@
   background: var(--paper);
   font-size: 19px;
 }
-.d20 aside .brand b {
-  display: none;
+.d20 aside .brand img {
+  height: 38px;
 }
 /* Kaki sidebar selalu terlihat, menunya yang digulir. */
 .d20 aside {

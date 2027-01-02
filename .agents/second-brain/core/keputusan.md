@@ -173,3 +173,20 @@ Keputusan pemilik setelah mencoba, 31 Desember 2026:
 - Perpindahan antara web utama, keranjang, masuk, daftar, dan dokumen hukum saling memudar, juga lewat tombol Kembali. Halaman kerja tetap memakai skeleton D33.
 - Kembali ke web utama menuju tempat yang terakhir dibaca, juga bila alamatnya memuat bagian seperti `#jam`.
 - Perangkat yang meminta gerakan dikurangi mendapat gulir bawaan browser dan pindah halaman langsung.
+
+## D36 · 2 Januari 2027 · ARA Innovation dan dua brand
+
+- Nama sistem dan perusahaan menjadi ARA Innovation. ARASS & Co tetap nama brand parfum, dan XANARA brand perawatan kulit. Nama PT tidak tampil di mana pun, kecuali di papan nama Bunda Ara.
+- Web utama mengikuti rancangan dua brand dari pemilik. Bagian jam tayang dan pemilih aroma dari D32 dan D33 dihapus.
+- Semua pesanan lewat sistem sendiri. Tidak ada lagi tautan Lynk.id.
+- Tujuh produk. Harga umum XANARA Rp299.000, dan harga mitranya memakai persentase yang sama dengan parfum: 209.000, 239.000, 254.000, dan 269.000.
+- Setiap produk punya rincian di `/#produk-…` yang bisa dibagikan.
+- Tombol WhatsApp CS mengikuti nomor di Kontak bantuan pada Pengaturan perusahaan, dan tersembunyi bila nomornya kosong.
+- Daftar sebagai mitra tetap di kaki web utama.
+- Katalog, kasir, dan persediaan disaring per brand. Produk tanpa brand disaring menurut kategorinya.
+- Tema malam web kerja mengikuti malam di web utama: cokelat gelap dan emas, bukan lagi biru malam. Kartu renungan tidak berubah.
+- Struk dan invoice yang terbit sebelum D36 tetap memakai nama penerbit saat itu dan tidak diberi logo baru.
+- Kunci keranjang `arass.keranjang` dan penanda teknis segel tidak diganti, supaya keranjang dan dokumen lama tetap berlaku.
+- Database yang sudah berisi diperbarui lewat `scripts/perbarui-d36.mjs`. Harga, stok, dan teks yang sudah diubah Admin tidak ditimpa.
+
+[Status D36](../../planning/IntegrasiD36/STATUS.md).

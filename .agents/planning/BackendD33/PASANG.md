@@ -1,15 +1,19 @@
-# Memasang ARASS & Co ke Vercel
+# Memasang ARA Innovation ke Vercel
 
 ## Situs uji yang sudah menyala (1 Januari 2027)
 
 | Bagian | Isi |
 |---|---|
-| Alamat | https://arassnco-uji.vercel.app, terbuka untuk umum atas permintaan pemilik |
+| Alamat | https://arainnovation.vercel.app sejak 2 Januari 2027, terbuka untuk umum atas permintaan pemilik |
+| Alamat lama | https://arassnco-uji.vercel.app beralih (308) ke alamat baru beserta jalurnya. Jangan dihapus, karena QR dokumen lama memakainya |
 | Sandi akun uji | 123123 untuk ketujuh akun, atas permintaan pemilik 1 Januari 2027. Situsnya terbuka, jadi jangan isi data asli |
 | Vercel | proyek `arassnco-uji`, paket Hobby, wilayah Singapura |
 | Database | Railway, proyek `arassnco-uji`, MariaDB 11.4, Asia Tenggara, paket percobaan |
 | Rahasia | `.ara-local/vercel-uji.env` di komputer pemilik, tidak masuk Git |
 | Menaikkan versi baru | `bash scripts/naik-vercel.sh` |
+| Data D36 | sudah disimpan dengan `node scripts/perbarui-d36.mjs --simpan`: tujuh produk, brand, dan nama ARA Innovation |
+
+Mengganti alamat: tambahkan domain ke proyek dengan `vercel domains add`, ubah `PUBLIC_ORIGIN`, naikkan versi baru, lalu alihkan alamat lama dengan `--redirect`. Pengguna perlu masuk lagi, dan keranjang tamu di alamat lama tidak ikut pindah. Bila Google sudah dipasang, redirect URI-nya ikut diganti.
 
 Email dan Google belum diisi. Produksi memakai proyek, database, dan kunci yang berbeda.
 

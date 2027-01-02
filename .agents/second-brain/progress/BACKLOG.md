@@ -1,5 +1,7 @@
 # Urutan kerja
 
+- [x] [Web utama dan web kerja ARA Innovation D36](../../planning/IntegrasiD36/STATUS.md) · menyala di https://arainnovation.vercel.app. Menunggu pemilik: nomor WhatsApp CS dan DNS arainnovation.com.
+
 - [x] [Audit global D34](../../planning/AuditD34/STATUS.md) · selesai di cabang `audit-d34`, belum di-push.
 
 - [ ] [Backend D33](../../planning/BackendD33/STATUS.md) · server, database, dan semua layar tersambung. Tersisa pemasangan di Vercel dan Railway, tinjauan keamanan, dan data asli dari pemilik.

@@ -38,6 +38,8 @@ export function installGlide(root: HTMLElement, media: MediaQueryList, visit: (h
     loop = speed = 0
     held = false
   }
+  /** Lembar di atas halaman bergulir sendiri. */
+  const above = (e: Event) => !!(e.target as Element).closest('dialog')
   const clamp = (to: number) => Math.round(Math.max(0, Math.min(to, page.scrollHeight - window.innerHeight)))
 
   /** Tempat berhenti yang pas: awal setiap bagian, dan ujung bagian yang lebih tinggi dari layar. */
@@ -116,7 +118,7 @@ export function installGlide(root: HTMLElement, media: MediaQueryList, visit: (h
   root.addEventListener(
     'wheel',
     (e) => {
-      if (media.matches || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+      if (media.matches || above(e) || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
       e.preventDefault()
       const delta = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? window.innerHeight : 1)
       if (!delta) return
@@ -157,7 +159,7 @@ export function installGlide(root: HTMLElement, media: MediaQueryList, visit: (h
         e.ctrlKey ||
         e.metaKey ||
         e.altKey ||
-        target.closest('input, select, textarea, [role="dialog"]') ||
+        target.closest('input, select, textarea, dialog, [role="dialog"]') ||
         (e.key === ' ' && target.closest('a, button, summary'))
       )
         return stop()
@@ -194,6 +196,7 @@ export function installGlide(root: HTMLElement, media: MediaQueryList, visit: (h
       const finger = e.touches[0]
       stop()
       drag =
+        !above(e) &&
         e.touches.length === 1 && finger && !media.matches
           ? { x: finger.clientX, y: finger.clientY, at: window.scrollY, own: false, trail: [] }
           : undefined

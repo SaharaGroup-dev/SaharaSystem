@@ -13,6 +13,8 @@ import {
   Icon,
   Link,
   Row,
+  shelf,
+  shelves,
   useFilter,
   useScreen,
 } from './ui'
@@ -95,18 +97,21 @@ function PickProduct({ kind }: { kind: 'Masuk' | 'Keluar' }) {
     </Card>
   )
 }
+const every = 'Semua brand'
 function StockList() {
   const { s, a, go, compact } = useScreen()
   const asked = new URLSearchParams(location.search).get('sku') ?? ''
   const [q, set] = useFilter('q' + asked, asked),
     [level, pick] = useFilter('stock-level', 'Semua'),
+    [brand, choose] = useFilter('stock-brand', every),
     [view, change] = useFilter('view', 'list')
+  const held = s.goods.filter((g) => brand === every || shelf(g) === brand)
   const levels = {
-    Semua: s.goods,
-    Menipis: s.goods.filter((g) => isLow(s, a.id, g) && available(s, a.id, g.id) > 0),
-    Habis: s.goods.filter((g) => available(s, a.id, g.id) <= 0),
+    Semua: held,
+    Menipis: held.filter((g) => isLow(s, a.id, g) && available(s, a.id, g.id) > 0),
+    Habis: held.filter((g) => available(s, a.id, g.id) <= 0),
   }
-  const goods = (levels[level as keyof typeof levels] ?? s.goods).filter((g) =>
+  const goods = (levels[level as keyof typeof levels] ?? held).filter((g) =>
     (g.name + ' ' + g.sku).toLowerCase().includes(q.toLowerCase()),
   )
   const tools = (
@@ -127,6 +132,7 @@ function StockList() {
           <Link to="moves">Mutasi stok</Link>
         </div>
       )}
+      <Chips label="Brand" items={[every, ...shelves(s.goods).slice(1)].map((name) => ({ name }))} value={brand} on={choose} />
       <Chips
         label="Keadaan stok"
         items={Object.entries(levels).map(([name, list]) => ({ name, count: name === 'Semua' ? 0 : list.length }))}

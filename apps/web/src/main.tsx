@@ -319,19 +319,19 @@ function App() {
       if (page === 'keranjang' && !signedOut && a.role === 6) navigate('/app/basket')
       else navigate('/' + page)
     },
-    buy(product) {
+    buy(product, qty) {
       if (!signedOut && a.role === 6) {
-        if (a.cart[product]) navigate('/app/basket')
+        if (a.cart[product] && !qty) navigate('/app/basket')
         else
           void run(
             'cart.merge',
-            { items: [{ id: product, qty: 1 }] },
+            { items: [{ id: product, qty: qty ?? 1 }] },
             s.goods[product]!.name + ' masuk ke keranjang.',
             'basket',
           )
         return
       }
-      if (!cart[product]) keepCart(putCart(cart, product, 1))
+      if (qty || !cart[product]) keepCart(putCart(cart, product, (cart[product] ?? 0) + (qty ?? 1)))
       navigate('/keranjang')
     },
     put: (product, qty) => keepCart(putCart(cart, product, qty)),
@@ -391,8 +391,8 @@ function App() {
       requested === 'alerts' && !compact ? { title: 'Notifikasi', body: <Notifications popup /> } : undefined,
     )
     document.title = front
-      ? 'ARASS & Co | Extrait de Parfum'
-      : 'ARASS & Co · ' + (guest ? 'Keranjang' : paperwork ? (page === 'privasi' ? 'Kebijakan privasi' : 'Syarat dan ketentuan') : login ? 'Masuk' : personas[a.role])
+      ? 'ARA Innovation'
+      : 'ARA Innovation · ' + (guest ? 'Keranjang' : paperwork ? (page === 'privasi' ? 'Kebijakan privasi' : 'Syarat dan ketentuan') : login ? 'Masuk' : personas[a.role])
     const saveScroll = () => sessionStorage.setItem(scrollKey, String(scrollY))
     // Tautan bagian pada web utama digulir oleh halaman itu sendiri. Kembali tetap ke tempat yang terakhir dibaca.
     if (front && loc.hash) {
@@ -755,8 +755,9 @@ function App() {
   )
 }
 installPress()
-// Alamat toko lama tetap berlaku.
-if (/^\/(toko|catalog)\/?$/.test(location.pathname)) history.replaceState(null, '', '/#aroma')
+// Alamat toko lama dan tautan bagian web utama yang lama tetap berlaku.
+if (/^\/(toko|catalog)\/?$/.test(location.pathname)) history.replaceState(null, '', '/#brand')
+else if (location.pathname === '/' && /^#(aroma|jam|cerita)$/.test(location.hash)) history.replaceState(null, '', '/#brand')
 const [area, opened] = location.pathname.split('/').filter(Boolean)
 // Web utama dan halaman masuk gelap sejak tampilan pertama, jadi latarnya tidak berkedip.
 if (!['app', 'dokumen'].includes(area ?? '')) document.body.classList.add('night')

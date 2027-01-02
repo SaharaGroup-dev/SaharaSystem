@@ -31,36 +31,8 @@ export const names = [
   'Bumi Botanika',
   'Nisa Amalia',
 ]
+import { showcase } from '../src/catalog.ts'
 export { tiers } from '../src/catalog.ts'
-const scents: ['MATARA' | 'MAJES' | 'SEVRA', string, string, string, ...string[]][] = [
-  [
-    'MATARA',
-    'Floral',
-    'A soft floral embrace',
-    'Ylang ylang di semprotan pertama, lalu peony, mawar, dan muguet yang lembut. Musk dan sandalwood menutupnya dengan hangat di kulit.',
-    'Ylang ylang',
-    'Peony, cyclamen, rose, muguet',
-    'Musk, sandalwood',
-  ],
-  [
-    'MAJES',
-    'Woody',
-    'Bold. Warm. Luxurious.',
-    'Saffron dan bergamot membuka, oud dan mawar mengambil alih, lalu amber, musk, dan caramel tinggal paling lama. Untuk malam ketika kamu ingin diingat.',
-    'Saffron, fir, berries, bergamot, nagarmotha',
-    'Oud, white floral, tageta, rose',
-    'Amber, musk, mossy, caramel, cedarwood',
-  ],
-  [
-    'SEVRA',
-    'Fresh',
-    'Fresh. Floral. Refined.',
-    'Bergamot dan green tea yang bersih, mawar dan melati yang anggun, lalu musk dan vetiver yang tenang. Ringan dipakai dari pagi sampai malam.',
-    'Bergamot, green tea, thyme',
-    'Rose, jasmine, clary sage, nutmeg',
-    'Musk, vetiver',
-  ],
-]
 export const pricing = (standard: bigint) => [100n, 70n, 80n, 85n, 90n].map((p) => (standard * p) / 100n)
 export function initial(): State {
   const now = Date.now()
@@ -115,26 +87,20 @@ export function initial(): State {
     }
   }
   accounts[6]!.email = 'pelanggan@example.com'
-  const goods: Product[] = scents.map(([name, category, tagline, text, ...notes], id) => ({
+  // Tiga parfum ARASS & Co, lalu empat perawatan XANARA. Harga mitra memakai persentase contoh.
+  const goods: Product[] = showcase.map((p, id) => ({
+    ...p,
     id,
-    sku: 'ARASS-00' + (id + 1),
-    name,
-    unit: 'botol',
-    category,
-    photo: '/aset/landing/s' + name + '.webp',
     active: true,
-    // Harga mitra memakai persentase contoh. Admin bisa menggantinya di halaman produk.
-    prices: pricing(399000n),
+    prices: pricing(p.brand === 'XANARA' ? 299000n : 399000n),
     history: [],
-    limit: 20,
-    story: { key: name, tagline, text, notes: notes.map((x, i) => [['Top', 'Heart', 'Base'][i]!, x]) },
   }))
   const s: State = {
     accounts,
     goods,
     seq: 1200,
-    company: 'ARASS & Co',
-    contact: 'CS ARASS & Co, 0812 0000 0999',
+    company: 'ARA Innovation',
+    contact: 'CS ARA Innovation, 0812 0000 0999',
     rate: 15000n,
     stock: {},
     bad: {},
@@ -237,7 +203,7 @@ export function initial(): State {
   for (const a of accounts.filter((x) => x.role < 5))
     for (const g of goods) {
       const k = key(a.id, g.id)
-      s.stock[k] = (a.id ? [10, 15, 3] : [48, 73, 36])[g.id]!
+      s.stock[k] = (a.id ? [10, 15, 3] : [48, 73, 36])[g.id] ?? (a.id ? 12 : 60)
       s.costs[k] = (price(g, 0) * (a.role === 0 ? 50n : 70n)) / 100n
     }
   const add = (id: number, buyer: number, stage: Stage, p: number, qty = 1) => {

@@ -10,6 +10,7 @@ import {
   appoint,
   available,
   blocked,
+  brands,
   cancelQr,
   canMonitor,
   change,
@@ -744,6 +745,7 @@ export const commands = {
       sku: str(60),
       name: str(120),
       category: opt(str(60)),
+      brand: opt(one(...brands)),
       unit: str(30),
       photo: opt(file),
       active: bool,
@@ -752,7 +754,7 @@ export const commands = {
       reason: opt(reason),
       opening: opt(row({ qty: num(1, 1e8), cost: cash })),
       story: opt(
-        row({ tagline: str(120), text: str(600), top: str(160), heart: str(160), base: str(160) }),
+        row({ tagline: str(120), text: str(600), notes: list(str(160), 3) }),
       ),
     },
     (s, a, d) => {
@@ -760,16 +762,12 @@ export const commands = {
       const n = saveProduct(s, a, { ...d, category: d.category ?? '' }),
         g = s.goods[n]!
       if (d.story && g.story) {
-        const { tagline, text: body, top, heart, base } = d.story
+        const { tagline, text: body, notes } = d.story
         g.story = {
           key: g.story.key,
           tagline: tagline.trim(),
           text: body.trim(),
-          notes: [
-            ['Top', top.trim()],
-            ['Heart', heart.trim()],
-            ['Base', base.trim()],
-          ],
+          notes: g.story.notes.map(([label, old], i) => [label, notes[i]?.trim() ?? old]),
         }
       }
       return n

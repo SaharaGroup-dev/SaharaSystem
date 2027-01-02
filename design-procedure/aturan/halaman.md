@@ -83,9 +83,10 @@ Tata letak HP Admin D20 dan D24 menjadi dasar semua role. Bagian ini diterapkan 
 | Alamat | Siapa | Isi dan aksi utama |
 |---|---|---|
 | `/` | Semua, tanpa atau dengan sesi | Landing. Harga dan stok dari katalog. Pesan, Keranjang, serta Masuk, Akun saya, atau Buka dashboard |
+| `/#produk-…` | Semua | Rincian satu produk di atas landing: foto, cerita, kandungan atau notes, harga, stok, jumlah, dan Pesan. Kembali menutupnya |
 | `/keranjang` | Pengunjung dan akun selain pelanggan | Keranjang sebelum masuk. Checkout meminta akun pelanggan |
-| `/toko`, `/catalog` | Semua | Dialihkan ke bagian aroma di landing |
-| `/login`, `/signup` | Semua | Menyebut jumlah botol yang menunggu bila datang dari Checkout |
+| `/toko`, `/catalog` | Semua | Dialihkan ke bagian brand di landing (`/#brand`) |
+| `/login`, `/signup` | Semua | Menyebut jumlah barang yang menunggu bila datang dari Checkout |
 
 - Tautan `/demo/...` dan `/dokumen/...` tanpa sesi membuka halaman masuk, lalu dilanjutkan. Tidak ada lagi sesi Admin otomatis.
 - Pelanggan di desktop memakai kepala toko: Toko, Pesanan, Keranjang, Akun. Di HP menu bawah tidak berubah.
@@ -100,4 +101,9 @@ Halaman `/daftar-mitra` mengirim "Pengajuan mitra" ke antrean Admin yang sama de
 - Daftar panjang memakai komponen `More`: 20 baris, lalu Tampilkan lagi.
 - Pengaturan yang belum lengkap tampil di Beranda Admin dan Kepala Cabang, dan di tempat pengaturan itu dibutuhkan. Setiap peringatan membawa tombol untuk mengisinya.
 - Galat formulir tampil di tempatnya dan isian tidak hilang.
-- Web utama: satu gerakan gulir berarti satu bagian, sekencang apa pun. Halaman bergerak seketika, 90% sampai dalam sekitar 0,5 detik, lalu mendarat pelan. Gulir cepat beruntun dihitung satu gerakan sampai tangan berhenti sekitar 0,3 detik. Roda yang diputar pelan terus-menerus lanjut satu per satu dan berhenti di setiap bagian. Tombol Kembali ke atas muncul setelah bagian pembuka.
+- Web utama: satu gerakan gulir berarti satu bagian, sekencang apa pun. Halaman bergerak seketika, 90% sampai dalam sekitar 0,5 detik, lalu mendarat pelan. Gulir cepat beruntun dihitung satu gerakan sampai tangan berhenti sekitar 0,3 detik. Roda yang diputar pelan terus-menerus lanjut satu per satu dan berhenti di setiap bagian. Tombol Kembali ke atas muncul mulai dari galeri (D36). Cara gulirnya diganti D35.
+
+## D36 · Brand
+
+- Katalog, kasir, daftar produk, dan persediaan punya pilihan brand dari `shelves` di `ui.tsx`.
+- Formulir produk punya pilihan Brand. Isian ceritanya mengikuti brand: Top, Heart, dan Base untuk parfum, Kandungan dan Ukuran untuk XANARA.

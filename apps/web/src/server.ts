@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { del, get, set } from 'idb-keyval'
-import { perfumes } from '@ara/core/catalog'
+import { showcase } from '@ara/core/catalog'
 import { decode, encode } from '@ara/core/codec'
 import { commands, execute, type CommandInput, type CommandName, type CommandResult } from '@ara/core/commands'
 import { available, type State } from '@ara/core/domain'
@@ -74,13 +74,13 @@ const newestFirst = [
 const empty = (): State => ({
   accounts: [], goods: [], orders: [], promos: [], stock: {}, costs: {}, bad: {}, badValue: {}, holds: [], moves: [],
   messages: [], requests: [], offers: [], purchases: [], supply: [], vouchers: [], voucherCommands: {}, allocations: [],
-  expenses: [], openings: {}, closings: [], packs: [], audit: [], shares: [], rate: 0n, contact: '', company: 'ARASS & Co', seq: 0,
+  expenses: [], openings: {}, closings: [], packs: [], audit: [], shares: [], rate: 0n, contact: '', company: 'ARA Innovation', seq: 0,
 })
 /** Cerita parfum tetap terbaca sebelum harga dan stoknya tiba. */
 function shelf(shop?: Storefront): State {
   const s = empty()
   if (!shop) {
-    s.goods = perfumes.map((g, i) => ({ ...g, id: i, sku: '', active: true, prices: [0n, 0n, 0n, 0n, 0n], history: [] }))
+    s.goods = showcase.map((g, i) => ({ ...g, id: i, sku: '', active: true, prices: [0n, 0n, 0n, 0n, 0n], history: [] }))
     return s
   }
   s.company = shop.company

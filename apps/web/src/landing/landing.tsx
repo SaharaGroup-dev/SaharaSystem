@@ -1,458 +1,700 @@
-import { Fragment, useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
-import { currency, price, type Product } from '@ara/core/domain'
-import { stockFor } from '@ara/core/cart'
-import { Icon, useScreen } from '../ui'
+import {
+  Fragment,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type RefObject,
+} from 'react'
+import { useLocation, useNavigate } from 'react-router'
+import { Icon, phoneIn, useScreen, whatsapp } from '../ui'
 import { useSite } from '../site'
-import { scents, type Scent } from './sea'
+import { calm, image, moods, narrow, type Key, type Mood } from './canvas'
+import { bottles, gallery, lines, shelf, shortScenes, stand, story, type Part } from './content'
 import { installGlide } from './glide'
-import { installStage, neighbour } from './stage'
+import { Bottle, Detail, Facts, Overlay } from './product'
+import { followCursor, installHero, installJourney, installReveal, installStory, installTable } from './scenes'
 import './landing.css'
 
-const image = (name: string) => '/aset/landing/' + name + '.webp'
-const photos = Object.fromEntries(scents.map((x) => [x, image(x)])) as Record<Scent, string>
-const bottles: Record<Scent, string> = {
-  MATARA: 'Botol parfum MATARA berwarna amber dengan tutup hitam dan leher emas',
-  MAJES: 'Botol parfum MAJES berwarna hitam',
-  SEVRA: 'Botol parfum SEVRA bening merah muda',
+const places = [
+  ['#tentang', 'Tentang'],
+  ['#founder', 'Founder'],
+  ['#brand', 'Brand'],
+  ['#galeri', 'Galeri'],
+] as const
+const address = (key: Key) => '#produk-' + key.toLowerCase()
+const keyAt = (hash: string) => (Object.keys(bottles) as Key[]).find((x) => address(x) === hash)
+function useMedia(query: string) {
+  return useSyncExternalStore(
+    (on) => {
+      const media = matchMedia(query)
+      media.addEventListener('change', on)
+      return () => media.removeEventListener('change', on)
+    },
+    () => matchMedia(query).matches,
+  )
 }
-/** Setiap momen punya foto dan kalimat sendiri, juga saat parfumnya sama. */
-const moments: { name: string; scent: Scent; photo: string; alt: string; text: string }[] = [
-  {
-    name: 'Kuliah',
-    scent: 'SEVRA',
-    photo: 'sSEVRA',
-    alt: 'Botol SEVRA di atas mawar merah',
-    text: 'Segar dan ringan, dengan bergamot dan green tea di semprotan pertama.',
-  },
-  {
-    name: 'Kerja',
-    scent: 'SEVRA',
-    photo: 'f4',
-    alt: 'Botol SEVRA di balik kain tulle',
-    text: 'Bersih dan rapi, dengan musk dan vetiver yang lembut di akhir.',
-  },
-  {
-    name: 'Sehari-hari',
-    scent: 'MATARA',
-    photo: 'sMATARA',
-    alt: 'Botol MATARA di atas kayu, dengan ylang ylang dan mawar',
-    text: 'Floral, lembut, dan tidak terlalu berat. Nyaman untuk siang maupun malam.',
-  },
-  {
-    name: 'Kencan',
-    scent: 'MATARA',
-    photo: 'f1',
-    alt: 'Botol MATARA dipegang tangan di antara cahaya senja',
-    text: 'Peony dan mawar yang lembut, lalu musk dan sandalwood yang hangat di kulit.',
-  },
-  {
-    name: 'Acara formal',
-    scent: 'MAJES',
-    photo: 'f2',
-    alt: 'Tangan menggenggam botol MAJES',
-    text: 'Oud dan mawar yang berkarakter, untuk tampil lebih percaya diri.',
-  },
-  {
-    name: 'Pesta malam',
-    scent: 'MAJES',
-    photo: 'sMAJES',
-    alt: 'Botol MAJES di antara kayu dan kelopak mawar',
-    text: 'Intens dan hangat. Amber, musk, dan caramel tinggal paling lama.',
-  },
-]
-const film = [
-  'Botol MATARA dipegang tangan di antara cahaya senja',
-  'Tangan menggenggam botol MAJES',
-  'Botol MATARA di dalam kotak berlapis satin tembaga',
-  'Botol SEVRA di balik kain tulle',
-  'Botol MAJES di atas tumpukan batu',
-  'Tulisan SEVRA pada botol merah muda dari dekat',
-  'Botol MATARA di atas balok kayu hitam',
-  'Botol MATARA rebah di permukaan gelap',
-]
-const petals: [number, string, number, number, number][] = [
-  [1, '6%', 58, -2, 17],
-  [2, '25%', 38, -9, 22],
-  [3, '48%', 34, -14, 20],
-  [1, '67%', 62, -6, 24],
-  [3, '86%', 44, -11, 18],
-]
-const instagram = 'https://www.instagram.com/arassnco/'
-
-const cell = (column: string, row: string, extra?: CSSProperties): CSSProperties => ({
-  gridColumn: column,
-  gridRow: row,
-  ...extra,
-})
+/** Nama pintu masuk menurut akun yang sedang dipakai. */
+function useDoor() {
+  const { account, enter } = useSite()
+  return { enter, label: account ? (account.role === 6 ? 'Akun saya' : 'Buka dashboard') : 'Masuk' }
+}
+/** Tautan WhatsApp CS dari Kontak bantuan di Pengaturan perusahaan. Kosong bila belum memuat nomor. */
+function useHelp() {
+  const { s } = useScreen()
+  const phone = phoneIn(s.contact)
+  return phone && whatsapp(phone, 'Assalamualaikum, saya ingin bertanya tentang produk ARA Innovation.')
+}
 
 export function Landing() {
-  const { s } = useScreen()
   const { hash } = useSite()
-  const root = useRef<HTMLDivElement>(null),
-    stage = useRef<ReturnType<typeof installStage>>(null)
-  const [scent, pick] = useState<Scent>('MATARA')
-  const [moment, choose] = useState(0)
-  const find = (name: Scent) => s.goods.find((g) => g.story?.key === name && g.active)
+  const root = useRef<HTMLElement>(null),
+    label = useRef<HTMLDivElement>(null)
   const navigate = useNavigate(),
+    here = useLocation(),
     chosen = useRef('')
-  const turn = useEffectEvent((step: 1 | -1) => pick(neighbour(scent, step)))
-  useEffect(() => {
-    const running = installStage(root.current!, photos, (step) => turn(step))
-    stage.current = running
-    return () => {
-      running.remove()
-      stage.current = null
-    }
-  }, [])
-  useEffect(() => stage.current?.show(scent), [scent])
+  const slim = useMedia(narrow),
+    still = useMedia(calm)
+  const [menu, setMenu] = useState(false)
+  const product = keyAt(hash)
   const visit = useEffectEvent((next: string) => {
     if (next === hash) return
     chosen.current = next
     void navigate(next)
   })
   useEffect(
-    () => installGlide(root.current!, matchMedia('(prefers-reduced-motion: reduce)'), (next) => visit(next)),
+    () => installGlide(root.current!, matchMedia(calm), (next) => visit(next)),
     [],
   )
+  useEffect(() => installReveal(root.current!), [])
   useEffect(() => {
     // Tautan yang diketuk di halaman ini sudah digulir dengan halus.
     const glided = chosen.current === hash
     chosen.current = ''
-    if (hash && !glided) document.getElementById(hash.slice(1))?.scrollIntoView()
+    // Alamat produk dibuka dari bagian kedua brand, kecuali halamannya memang sudah terbuka.
+    const shared = keyAt(hash) && window.scrollY < 8
+    if (hash && !glided) document.getElementById(shared ? 'brand' : hash.slice(1))?.scrollIntoView()
   }, [hash])
-  const layers = (alt: boolean) =>
-    scents.map((x) => (
-      <img
-        key={x}
-        className={x === scent ? undefined : 'off'}
-        src={photos[x]}
-        alt={alt ? bottles[x] : ''}
-        fetchPriority={alt && x === 'MATARA' ? 'high' : undefined}
-        draggable={false}
-      />
-    ))
+  const view = (key: Key) => void navigate(address(key), { state: { rincian: true } })
+  const closeProduct = () =>
+    (here.state as { rincian?: boolean } | null)?.rincian ? navigate(-1) : navigate('/#brand', { replace: true })
   return (
     <main className="ar" ref={root} tabIndex={-1}>
-      <TopBar />
-      <section className="ar-hero" id="atas" data-hero aria-label="ARASS & Co">
-        <canvas className="ar-sea" data-sea aria-hidden="true" />
-        <div className="ar-stage" data-stage>
-          <div className="ar-mirror" data-mirror aria-hidden="true">
-            {layers(false)}
-          </div>
-          {layers(true)}
-        </div>
-        <div className="ar-herotext">
-          <h1 className="ar-h1 ar-disp" data-title>
-            <span>Wear your </span>
-            <span>throne.</span>
-          </h1>
-          <div className="ar-dock">
-            <div className="ar-wrap">
-              <p>Tiga extrait de parfum, untuk setiap sisi dirimu.</p>
-              <div
-                className="ar-pick"
-                role="group"
-                aria-label="Ganti parfum"
-                style={{ '--i': scents.indexOf(scent) } as CSSProperties}
-              >
-                {scents.map((x) => (
-                  <button
-                    key={x}
-                    type="button"
-                    className={x === scent ? 'on' : undefined}
-                    aria-pressed={x === scent}
-                    onClick={() => {
-                      stage.current?.hold()
-                      pick(x)
-                    }}
-                  >
-                    {x}
-                  </button>
-                ))}
-              </div>
-              <a href="#aroma">Temukan aromamu</a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="ar-mani">
+      <TopBar openMenu={() => setMenu(true)} />
+      <Hero />
+      <section id="tentang" className="ar-tentang">
         <img
-          className="ar-scene ar-near"
-          data-par="46"
-          src={image('notes')}
-          alt="Botol MATARA di atas kayu, dengan bunga ylang ylang dan mawar merah"
-          width={1386}
-          height={1002}
-        />
-        <div className="ar-wrap">
-          <h2 className="ar-disp" data-words>
-            <span>Tiga</span> <span>sisi.</span>
-            <br />
-            <span className="ar-ital">Satu</span> <span className="ar-ital">kamu.</span>
-          </h2>
-          <p data-in>
-            Dirancang bukan untuk mengubah siapa kamu, tapi untuk merayakan jati dirimu yang sesungguhnya. Karena
-            takhta tertinggi adalah saat kamu berani menjadi dirimu sendiri.
-          </p>
-        </div>
-      </section>
-
-      <section id="aroma" className="ar-scent ar-mat" aria-label="MATARA">
-        <div className="ar-bg" />
-        <div className="ar-glow" />
-        <div className="ar-wrap">
-          <div style={cell('1 / 8', '1', { alignSelf: 'start', position: 'relative' })} data-in>
-            <h3 className="ar-disp">MATARA</h3>
-            <p className="ar-tag ar-ital">{find('MATARA')?.story?.tagline}</p>
-          </div>
-          <div
-            className="ar-bot"
-            style={cell('5 / 9', '1 / 3', { width: '82%', margin: '150px auto 0' })}
-            data-par="40"
-          >
-            <Bottle name="MATARA" />
-          </div>
-          <div style={cell('1 / 5', '2')} data-in>
-            <p className="ar-desc ar-firm">{find('MATARA')?.story?.text}</p>
-          </div>
-          <div style={cell('9 / 13', '1 / 3', { alignSelf: 'end' })} data-in>
-            <Notes g={find('MATARA')} firm />
-            <Buy g={find('MATARA')} name="MATARA" />
-          </div>
-        </div>
-      </section>
-
-      <section className="ar-scent ar-maj" aria-label="MAJES">
-        <div className="ar-bg" />
-        <div className="ar-beam" />
-        <div className="ar-wrap">
-          <div style={cell('1 / 6', '1')} data-in>
-            <h3 className="ar-disp" style={{ position: 'relative', zIndex: 2 }}>
-              MAJES
-            </h3>
-            <p className="ar-tag ar-ital">{find('MAJES')?.story?.tagline}</p>
-            <p className="ar-desc">{find('MAJES')?.story?.text}</p>
-          </div>
-          <div className="ar-bot" style={cell('6 / 10', '1', { width: '94%', margin: '0 auto' })} data-par="-36">
-            <Bottle name="MAJES" />
-          </div>
-          <div style={cell('10 / 13', '1', { alignSelf: 'end', position: 'relative', zIndex: 2 })} data-in>
-            <Notes g={find('MAJES')} />
-            <Buy g={find('MAJES')} name="MAJES" />
-          </div>
-        </div>
-        <div className="ar-ribs" />
-      </section>
-
-      <section className="ar-scent ar-sev" aria-label="SEVRA">
-        <div className="ar-bg" />
-        <canvas className="ar-veil" data-veil width={36} height={22} aria-hidden="true" />
-        <div className="ar-wrap">
-          <div className="ar-bot" style={cell('1 / 6', '1', { width: '80%', margin: '0 auto' })} data-par="34">
-            <Bottle name="SEVRA" />
-          </div>
-          <div style={cell('6 / 13', '1', { position: 'relative', zIndex: 3 })}>
-            <div data-in>
-              <h3 className="ar-disp">SEVRA</h3>
-              <p className="ar-tag ar-ital">{find('SEVRA')?.story?.tagline}</p>
-            </div>
-            <div className="ar-halves" data-in>
-              <div>
-                <p className="ar-firm">{find('SEVRA')?.story?.text}</p>
-                <Buy g={find('SEVRA')} name="SEVRA" />
-              </div>
-              <Notes g={find('SEVRA')} firm />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="jam" className="ar-jam">
-        <div className="ar-wrap">
-          <div>
-            <h2 className="ar-disp" data-in>
-              Parfum punya <span className="ar-ital ar-gold">jam tayang</span>
-            </h2>
-            <p className="ar-lead" data-in>
-              Tiap momen punya kebutuhan yang beda, begitu juga wanginya. Kamu mau ke mana hari ini?
-            </p>
-            <div className="ar-moms" role="group" aria-label="Pilih momen">
-              {moments.map(({ name }, i) => (
-                <button
-                  key={name}
-                  type="button"
-                  className={'ar-mom' + (i === moment ? ' on' : '')}
-                  aria-pressed={i === moment}
-                  onClick={() => choose(i)}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <div className="ar-frame ar-near-in">
-              {moments.map(({ name, photo, alt }, i) => (
-                <img
-                  key={name}
-                  className={i === moment ? undefined : 'off'}
-                  src={image(photo)}
-                  alt={i === moment ? alt : ''}
-                />
-              ))}
-            </div>
-            <div className="ar-txt" aria-live="polite">
-              {moments.map(({ name, scent, text }, i) => (
-                <div key={name} className={i === moment ? undefined : 'off'}>
-                  <p>{text}</p>
-                  <Order g={find(scent)} name={scent} />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="cerita" className="ar-test">
-        <img
-          className="ar-ph ar-near"
+          className="ar-ph"
           data-par="50"
           src={image('laut')}
           alt="Tangan menyentuh permukaan laut keemasan saat senja"
+          width={1350}
+          height={1438}
         />
         <div className="ar-wrap">
-          <h2 className="ar-disp" data-in>
-            ARASS doesn’t tell. <span className="ar-ital ar-pale">ARASS tests.</span>
+          <h2 className="ar-disp" data-words>
+            <span>Built</span> <span>on</span> <span className="ar-ital">Trust.</span>
           </h2>
-          <p data-in>
-            ARASS tidak lahir dalam satu malam. Ada formula yang dicoba, dievaluasi, diubah, lalu dicoba lagi.
-            Berbulan-bulan, sampai kami menemukan yang benar-benar kami percaya. Sebelum meminta kamu mencoba, kami
-            sudah lebih dulu mencobanya berkali-kali.
-          </p>
+          <div className="ar-vm">
+            <div className="ar-visi" data-in>
+              <h3>Visi</h3>
+              <p className="ar-ital">
+                Menjadi perusahaan Indonesia yang membawa nilai keberkahan, membangun ekosistem bisnis berkelas dunia,
+                dan tetap berakar kuat pada nilai-nilai Nusantara.
+              </p>
+            </div>
+            <div className="ar-misi" data-in>
+              <h3>Misi</h3>
+              <p>Mengembangkan Produk Berkualitas dan Kaya Manfaat.</p>
+              <p>Membangun Ekosistem Bisnis yang Terstruktur dan Berkelanjutan.</p>
+            </div>
+          </div>
         </div>
       </section>
-
-      <section className="ar-film" aria-label="Foto dari Instagram">
+      {/* Susunan adegan berbeda di HP dan saat gerakan dikurangi, jadi kisahnya disusun ulang. */}
+      <Story key={String(slim) + still} slim={slim} still={still} label={label} />
+      <section id="brand" className="ar-brand" aria-label="ARASS & Co dan XANARA">
+        {slim ? <Journey view={view} /> : <Duo view={view} still={still} label={label} />}
+      </section>
+      <section id="galeri" className="ar-film" aria-label="Galeri foto dari Instagram">
         <div className="ar-wrap">
           <h2 className="ar-disp">
-            Hadir dengan tenang, <span className="ar-ital ar-gold">tinggalkan kesan panjang</span>
+            Dari keseharian <span className="ar-ital">dua brand kami</span>
           </h2>
-          <a className="ar-more" href={instagram} target="_blank" rel="noopener noreferrer">
-            @arassnco di Instagram
-          </a>
         </div>
-        <div className="ar-row">
-          {/* Deretan kedua membuat putarannya tidak terputus. */}
-          {[false, true].map((copy) => (
-            <Fragment key={String(copy)}>
-              {film.map((alt, i) => (
-                <figure key={alt} aria-hidden={copy || undefined}>
-                  <img loading="lazy" src={image('f' + (i + 1))} alt={copy ? '' : alt} />
-                </figure>
-              ))}
-            </Fragment>
+        {gallery.map((row, i) => (
+          <div key={i} className={'ar-row' + (i ? ' ar-balik' : '')}>
+            {/* Deretan kedua membuat putarannya tidak terputus. */}
+            {(still ? [false] : [false, true]).map((copy) => (
+              <Fragment key={String(copy)}>
+                {row.map(([name, alt]) => (
+                  <figure key={name} aria-hidden={copy || undefined}>
+                    <img loading="lazy" src={image(name)} alt={copy ? '' : alt} />
+                  </figure>
+                ))}
+              </Fragment>
+            ))}
+          </div>
+        ))}
+        <div className="ar-wrap ar-akhir">
+          {moods.map((x) => (
+            <a key={x} href={lines[x].link} target="_blank" rel="noopener noreferrer">
+              {lines[x].handle}
+            </a>
           ))}
         </div>
       </section>
-
-      <section className="ar-end">
-        <div className="ar-petals" aria-hidden="true">
-          {petals.map(([n, left, width, delay, time], i) => (
-            <img
-              key={i}
-              src={image('p' + n)}
-              alt=""
-              style={{ left, width, animationDelay: delay + 's', animationDuration: time + 's' }}
-            />
-          ))}
-        </div>
-        <div className="ar-wrap ar-above">
-          <h2 className="ar-disp" data-in>
-            Make them <span className="ar-ital ar-gold">look twice</span>
-          </h2>
-          <p className="ar-sub">
-            Pilih aroma yang paling merepresentasikan dirimu, lalu pesan langsung di sini.
-          </p>
-          <a className="ar-btn" href="#aroma">
-            Pesan sekarang
-          </a>
-        </div>
-        <div className="ar-trio" aria-hidden="true">
-          <img src={photos.MAJES} alt="" />
-          <img src={photos.MATARA} alt="" />
-          <img src={photos.SEVRA} alt="" />
-        </div>
-        <Foot />
-      </section>
+      <Closing />
       <Rise />
+      <div className="ar-kursor" ref={label} aria-hidden="true" />
+      {menu && slim && <Menu close={() => setMenu(false)} />}
+      {product && <Detail key={product} name={product} close={() => void closeProduct()} />}
     </main>
   )
 }
-function TopBar() {
-  const { count, account, enter, open } = useSite()
-  const [stuck, stick] = useState(() => window.scrollY > 24)
+
+/** Menempel di atas di semua bagian. Warnanya mengikuti bagian yang sedang lewat di belakangnya. */
+function TopBar({ openMenu }: { openMenu: () => void }) {
+  const { count, open } = useSite()
+  const door = useDoor()
+  const bar = useRef<HTMLElement>(null)
+  const [stuck, stick] = useState(() => window.scrollY > 24),
+    [light, lighten] = useState(false)
   useEffect(() => {
-    const look = () => stick(window.scrollY > 24)
+    const page = bar.current!.parentElement!
+    const look = () => {
+      stick(window.scrollY > 24)
+      const line = bar.current!.offsetHeight / 2
+      lighten(
+        [...page.querySelectorAll('[data-light]')].some((x) => {
+          const box = x.getBoundingClientRect()
+          return box.top <= line && box.bottom > line
+        }),
+      )
+    }
     look()
+    const turned = new MutationObserver(look)
+    turned.observe(page, { attributes: true, attributeFilter: ['data-light'], subtree: true })
     window.addEventListener('scroll', look, { passive: true })
-    return () => window.removeEventListener('scroll', look)
+    window.addEventListener('resize', look)
+    return () => {
+      turned.disconnect()
+      window.removeEventListener('scroll', look)
+      window.removeEventListener('resize', look)
+    }
   }, [])
   return (
-    <header className="ar-nav" data-stuck={stuck || undefined}>
+    <header className="ar-nav" ref={bar} data-stuck={stuck || undefined} data-terang={light || undefined}>
       <div className="ar-wrap">
         <nav aria-label="Utama">
-          <a className="ar-l" href="#aroma">
-            Tiga aroma
-          </a>
-          <a className="ar-l" href="#jam">
-            Jam tayang
-          </a>
-          <a className="ar-l" href="#cerita">
-            Cerita
-          </a>
+          {places.map(([to, name]) => (
+            <a key={to} className="ar-l" href={to}>
+              {name}
+            </a>
+          ))}
         </nav>
-        <a className="ar-logo" href="#atas" aria-label="ARASS & Co">
-          <img src={image('logo')} alt="" width={192} height={268} />
+        <a className="ar-logo" href="#atas" aria-label="ARA Innovation">
+          <img src={image('logo')} alt="" width={420} height={212} />
+          <img src={image('logo-gelap')} alt="" width={420} height={212} />
         </a>
         <div className="ar-entry">
           <button
             type="button"
             className="ar-l"
-            aria-label={count ? 'Keranjang, ' + count + ' botol' : 'Keranjang'}
+            aria-label={count ? 'Keranjang, ' + count + ' barang' : 'Keranjang'}
             onClick={() => open('keranjang')}
           >
             Keranjang{!!count && <b>{count}</b>}
           </button>
-          <button type="button" className="ar-door" onClick={enter}>
-            {account ? (account.role === 6 ? 'Akun saya' : 'Buka dashboard') : 'Masuk'}
+          <button type="button" className="ar-door" onClick={door.enter}>
+            {door.label}
+          </button>
+          <button type="button" className="ar-l ar-tombolmenu" aria-haspopup="dialog" onClick={openMenu}>
+            Menu
           </button>
         </div>
       </div>
     </header>
   )
 }
-/** Muncul setelah pembuka lewat, dan naik di atas kaki halaman bila bisa menutupi tombolnya. */
+/** Menu layar penuh, khusus HP. */
+function Menu({ close }: { close: () => void }) {
+  const door = useDoor(),
+    help = useHelp()
+  return (
+    <Overlay label="Menu" className="ar-menu" close={close}>
+      <button type="button" className="ar-tutup" onClick={close}>
+        Tutup
+      </button>
+      <nav className="ar-disp" aria-label="Menu utama">
+        {places.map(([to, name]) => (
+          <a key={to} href={to} onClick={close}>
+            {name}
+          </a>
+        ))}
+      </nav>
+      <div className="ar-menu-bawah">
+        <button type="button" className="ar-btn" onClick={door.enter}>
+          {door.label}
+        </button>
+        {help && (
+          <a href={help} target="_blank" rel="noopener noreferrer">
+            WhatsApp CS
+          </a>
+        )}
+        {moods.map((x) => (
+          <a key={x} href={lines[x].link} target="_blank" rel="noopener noreferrer">
+            {lines[x].handle}
+          </a>
+        ))}
+      </div>
+    </Overlay>
+  )
+}
+
+function Hero() {
+  const hero = useRef<HTMLElement>(null),
+    stage = useRef<ReturnType<typeof installHero>>(null)
+  const [mood, show] = useState<Mood>('ARASS')
+  useEffect(() => {
+    const running = installHero(hero.current!, show)
+    stage.current = running
+    return () => running.remove()
+  }, [])
+  return (
+    <section className="ar-hero" id="atas" ref={hero} data-hero data-mood="ARASS" aria-label="ARA Innovation">
+      <canvas className="ar-sea" aria-hidden="true" />
+      <Clouds />
+      <div className="ar-stage" data-stage>
+        {moods.map((x) => (
+          <div key={x} className="ar-grup" data-g={x} style={x === 'ARASS' ? undefined : { opacity: 0 }}>
+            {stand[x].map(({ key, d, ...at }) => (
+              <Bottle
+                key={key}
+                name={key}
+                sizes={`${narrow} calc(min(90vw, 42vh) * ${at.a}), calc(min(47vh, 28.5vw) * ${at.a})`}
+                style={Object.fromEntries(Object.entries(at).map(([k, v]) => ['--' + k, v])) as CSSProperties}
+                data-d={d}
+                data-besar={at.mh === 100 || undefined}
+                fetchPriority={x === 'ARASS' ? 'high' : 'low'}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+      <h1 className="ar-h1 ar-disp">
+        <span>Wangi yang berkarakter, </span>
+        <span>kulit yang terawat.</span>
+      </h1>
+      <div className="ar-dock">
+        <div className="ar-wrap">
+          <p>Parfum dan perawatan kulit</p>
+          <div
+            className="ar-pick"
+            role="group"
+            aria-label="Ganti brand"
+            style={{ '--i': moods.indexOf(mood) } as CSSProperties}
+          >
+            {moods.map((x) => (
+              <button
+                key={x}
+                type="button"
+                className={x === mood ? 'ar-on' : undefined}
+                aria-pressed={x === mood}
+                onClick={() => stage.current?.pick(x, true)}
+              >
+                {lines[x].name}
+              </button>
+            ))}
+          </div>
+          <a href="#brand">Lihat produk</a>
+        </div>
+      </div>
+    </section>
+  )
+}
+const Clouds = () =>
+  ['kiri', 'kanan'].map((side) => (
+    <img
+      key={side}
+      className={'ar-lapis ar-' + side}
+      data-lapis
+      src={image('awan-tepi-' + side)}
+      alt=""
+      width={1400}
+      height={360}
+    />
+  ))
+
+function Words({ parts }: { parts: Part[] }) {
+  let n = 0
+  return parts.map(({ kind, text }) => {
+    const Tag = kind === 'judul' ? 'h2' : 'p'
+    return (
+      <Tag
+        key={text}
+        className={kind === 'judul' ? 'ar-disp' : kind && kind.split(' ').map((x) => 'ar-' + x).join(' ')}
+      >
+        {/* Spasi dan tanda baca tidak diubah. */}
+        {text.split(/(\s+)/).map((word, i) =>
+          /^\s*$/.test(word) ? (
+            word
+          ) : (
+            <span key={i} className="ar-k" style={{ '--n': n++ } as CSSProperties}>
+              {word}
+            </span>
+          ),
+        )}
+      </Tag>
+    )
+  })
+}
+function Story({ slim, still, label }: { slim: boolean; still: boolean; label: RefObject<HTMLDivElement | null> }) {
+  const el = useRef<HTMLElement>(null),
+    film = useRef<ReturnType<typeof installStory>>(null)
+  const [state, show] = useState({ scene: 0, playing: true, ended: false })
+  const scenes = slim && !still ? shortScenes : story
+  useEffect(() => {
+    // Saat gerakan dikurangi, semua adegan tampil lengkap berurutan.
+    if (still) return
+    const running = installStory(el.current!, show),
+      quiet = followCursor(label.current!, el.current!, running.hint)
+    film.current = running
+    return () => {
+      quiet()
+      running.remove()
+      film.current = null
+    }
+  }, [still, label])
+  return (
+    <section
+      id="founder"
+      className={'ar-founder' + (still ? '' : ' ar-layar')}
+      ref={el}
+      aria-label="Founder story Bunda Ara"
+    >
+      <canvas className="ar-sea" aria-hidden="true" />
+      <div className="ar-panggung">
+        <div className="ar-potret">
+          <div className="ar-foto">
+            <img src={image('bunda-ara')} alt="Bunda Ara, pendiri ARA Innovation" width={1212} height={1891} />
+          </div>
+          <div className="ar-papan">
+            <p className="ar-nama">Bunda Ara</p>
+            {/* Nama PT hanya ada di papan nama ini, sama dengan company profile. */}
+            <p className="ar-peran">
+              FOUNDER &amp; CEO
+              <br />
+              <strong>PT ARAFAH GLOBAL NUSANTARA</strong>
+            </p>
+          </div>
+        </div>
+        <div className="ar-kisah">
+          {scenes.map(({ kind, parts }, i) => (
+            <div key={i} className={'ar-adegan' + (kind ? ' ar-' + kind : '')} data-adegan>
+              <Words parts={parts} />
+            </div>
+          ))}
+        </div>
+        {!still && (
+          <div className="ar-kendali" data-kendali>
+            <div className="ar-garis" data-garis role="group" aria-label="Pilih adegan">
+              {scenes.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-label={`Adegan ${i + 1} dari ${scenes.length}`}
+                  aria-current={i === state.scene}
+                  onClick={() => film.current?.go(i)}
+                >
+                  <i />
+                </button>
+              ))}
+            </div>
+            <button type="button" className="ar-jeda" onClick={() => film.current?.toggle()}>
+              {state.ended ? 'Putar lagi' : state.playing ? 'Jeda' : 'Putar'}
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}
+
+/** Nama brand. XANARA memakai logonya sendiri. */
+const BrandName = ({ mood, plain }: { mood: Mood; plain?: boolean }) =>
+  mood === 'ARASS' ? (
+    lines.ARASS.name
+  ) : (
+    <img className="ar-lx" src={image('logo-xanara')} alt={plain ? '' : 'XANARA'} width={1024} height={311} />
+  )
+/** Layar lebar: dua sisi, yang dipilih melebar. Sisi yang tertutup mengintip sendiri supaya terasa bisa dibuka. */
+function Duo({
+  view,
+  still,
+  label,
+}: {
+  view: (key: Key) => void
+  still: boolean
+  label: RefObject<HTMLDivElement | null>
+}) {
+  const el = useRef<HTMLDivElement>(null)
+  const [mood, choose] = useState<Mood>('ARASS'),
+    [peek, setPeek] = useState(false),
+    [busy, rest] = useState(false),
+    [known, learn] = useState(false)
+  useEffect(() => {
+    if (known || still) return
+    let timer = 0,
+      times = 0
+    const look = () => {
+      if (times++ >= 3) return
+      setPeek(true)
+      timer = window.setTimeout(() => {
+        setPeek(false)
+        timer = window.setTimeout(look, 6400)
+      }, 1150)
+    }
+    const sight = new IntersectionObserver(
+      (entries) => {
+        clearTimeout(timer)
+        setPeek(false)
+        if (entries.at(-1)!.isIntersecting) timer = window.setTimeout(look, 900)
+      },
+      { threshold: 0.4 },
+    )
+    sight.observe(el.current!)
+    return () => {
+      clearTimeout(timer)
+      sight.disconnect()
+      setPeek(false)
+    }
+  }, [known, still])
+  useEffect(() => {
+    const leave = [...el.current!.querySelectorAll<HTMLButtonElement>('[data-buka]')].map((x) =>
+      followCursor(
+        label.current!,
+        x,
+        () => (x.closest('.ar-side.ar-on') ? '' : x.getAttribute('aria-label')!),
+        x.dataset.buka === 'XANARA',
+      ),
+    )
+    return () => leave.forEach((stop) => stop())
+  }, [label])
+  useEffect(() => {
+    if (!busy) return
+    const timer = setTimeout(() => rest(false), 1300)
+    return () => clearTimeout(timer)
+  }, [busy, mood])
+  return (
+    <div className={'ar-duo' + (busy ? ' ar-sibuk' : '')} ref={el} data-light={mood === 'XANARA' ? '' : undefined}>
+      {moods.map((x) => {
+        const { name, kind, intro, handle, link, keys, face } = lines[x],
+          on = x === mood
+        return (
+          <div
+            key={x}
+            className={'ar-side ar-' + x.toLowerCase() + (on ? ' ar-on' : peek ? ' ar-intip' : '')}
+            data-mood={x}
+          >
+            <div className="ar-full" inert={!on}>
+              <div className="ar-kepala">
+                <div>
+                  <h2 className="ar-disp">
+                    <BrandName mood={x} />
+                  </h2>
+                  <p className="ar-ital">{kind}</p>
+                </div>
+                <p className="ar-intro">{intro}</p>
+              </div>
+              <div className={'ar-barang ar-isi' + keys.length}>
+                {keys.map((key) => (
+                  <article key={key} aria-label={key}>
+                    <button type="button" className="ar-lihat" tabIndex={-1} aria-hidden="true" onClick={() => view(key)}>
+                      <Bottle name={key} sizes="calc(34vh * 0.668)" lazy />
+                    </button>
+                    <div>
+                      <Facts name={key} view={view} />
+                    </div>
+                  </article>
+                ))}
+              </div>
+              <div className="ar-ig">
+                <a
+                  className="ar-akun"
+                  href={link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={'Instagram ' + handle}
+                >
+                  {handle}
+                </a>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="ar-lite"
+              data-buka={x}
+              aria-label={'Buka ' + name}
+              inert={on}
+              onPointerEnter={(e) => e.pointerType === 'mouse' && learn(true)}
+              onClick={() => {
+                learn(true)
+                rest(true)
+                choose(x)
+                label.current?.classList.remove('ar-ada')
+              }}
+            >
+              <span className="ar-disp">
+                <BrandName mood={x} plain />
+              </span>
+              <Bottle name={face} sizes="calc(52vh * 0.668)" plain />
+              <span className="ar-ajak">Buka {name}</span>
+            </button>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+const trip = moods.flatMap((mood) => lines[mood].keys.map((key) => ({ key, mood })))
+/** HP: satu produk besar per geseran. */
+function Journey({ view }: { view: (key: Key) => void }) {
+  const el = useRef<HTMLDivElement>(null),
+    ride = useRef<ReturnType<typeof installJourney>>(null)
+  const [at, show] = useState(0)
+  useEffect(() => {
+    const running = installJourney(el.current!, show)
+    ride.current = running
+    return () => running.remove()
+  }, [])
+  return (
+    <div className="ar-jelajah" ref={el} data-dunia="ARASS">
+      <canvas className="ar-sea" aria-hidden="true" />
+      <Clouds />
+      <div className="ar-redup" />
+      <div className="ar-terang" />
+      <div
+        className="ar-rel"
+        data-rel
+        tabIndex={0}
+        role="group"
+        aria-label="Geser untuk melihat tujuh produk"
+        onClick={(e) => {
+          const side = ride.current!.side(e.clientX)
+          if (side) ride.current!.step(side)
+          else view(trip[at]!.key)
+        }}
+      >
+        {trip.map(({ key }) => (
+          <div key={key} className="ar-slide" data-slide>
+            <Bottle name={key} sizes="64vw" />
+          </div>
+        ))}
+      </div>
+      <div className="ar-teks" data-teks>
+        {trip.map(({ key, mood }) => (
+          <article key={key} aria-label={key} data-mood={mood} className={mood === 'XANARA' ? 'ar-gelap' : undefined}>
+            <Facts name={key} view={view} button />
+          </article>
+        ))}
+      </div>
+      <div className="ar-jalur">
+        {moods.map((mood) => (
+          <button
+            key={mood}
+            type="button"
+            aria-pressed={trip[at]!.mood === mood}
+            aria-label={lines[mood].name}
+            onClick={() => ride.current!.go(trip.findIndex((x) => x.mood === mood))}
+          >
+            {mood === 'ARASS' ? (
+              lines.ARASS.name
+            ) : (
+              <>
+                <img className="ar-lx" src={image('logo-xanara')} alt="" width={1024} height={311} />
+                <img className="ar-lx-terang" src={image('logo-xanara-terang')} alt="" width={1024} height={311} />
+              </>
+            )}
+          </button>
+        ))}
+      </div>
+      <div className="ar-bawah" data-bawah>
+        <button
+          type="button"
+          className="ar-panah ar-kiri"
+          aria-label="Produk sebelumnya"
+          disabled={!at}
+          onClick={() => ride.current!.step(-1)}
+        />
+        <div className="ar-tengah">
+          <span className="ar-geserlah">Geser ke samping</span>
+          <div className="ar-titik" aria-hidden="true">
+            {trip.map(({ key, mood }, i) => (
+              <i
+                key={key}
+                className={(i === at ? 'ar-on' : '') + (mood !== trip[i - 1]?.mood && i ? ' ar-sela' : '')}
+              />
+            ))}
+          </div>
+        </div>
+        <button
+          type="button"
+          className="ar-panah"
+          aria-label="Produk berikutnya"
+          disabled={at === trip.length - 1}
+          onClick={() => ride.current!.step(1)}
+        />
+      </div>
+    </div>
+  )
+}
+
+function Closing() {
+  const el = useRef<HTMLDivElement>(null)
+  useEffect(() => installTable(el.current!), [])
+  return (
+    <section className="ar-end" aria-label="Penutup">
+      <div className="ar-pentas" ref={el}>
+        <canvas className="ar-meja" aria-hidden="true" />
+        <div className="ar-wrap ar-pusat">
+          <img className="ar-logobesar" src={image('logo-emas')} alt="ARA Innovation" width={900} height={455} data-in />
+          {/* Belum ditautkan sampai domain ini dipastikan milik ARA Innovation. */}
+          <p className="ar-situs ar-disp">arainnovation.com</p>
+        </div>
+        <div className="ar-barisan" aria-hidden="true">
+          {shelf.map(([key, h]) => (
+            <Bottle key={key} name={key} sizes="16vw" plain lazy style={{ '--h': h } as CSSProperties} />
+          ))}
+        </div>
+      </div>
+      <Foot />
+    </section>
+  )
+}
+/** Muncul mulai dari galeri, supaya tidak menutupi kendali cerita dan produk, dan naik di atas kaki halaman bila bisa menutupi tombolnya. */
 function Rise() {
   const link = useRef<HTMLAnchorElement>(null)
   const [shown, show] = useState(false)
   useEffect(() => {
     const page = link.current!.parentElement!,
-      hero = page.querySelector('[data-hero]')!,
+      gallery = page.querySelector('#galeri')!,
       foot = page.querySelector<HTMLElement>('.ar-foot')!
-    const sight = new IntersectionObserver(
-      (entries) => {
-        for (const x of entries)
-          if (x.target === hero) show(x.intersectionRatio < 0.5)
-          else link.current!.style.setProperty('--lift', (x.isIntersecting ? -foot.offsetHeight : 0) + 'px')
-      },
-      { threshold: [0, 0.5] },
+    // Bagian di atas layar tetap dihitung, jadi tombolnya bertahan sampai kaki halaman.
+    const sight = new IntersectionObserver((entries) => show(entries.at(-1)!.isIntersecting), {
+      rootMargin: '99999px 0px -40%',
+    })
+    const end = new IntersectionObserver((entries) =>
+      link.current!.style.setProperty('--lift', (entries.at(-1)!.isIntersecting ? -foot.offsetHeight : 0) + 'px'),
     )
-    sight.observe(hero)
-    sight.observe(foot)
-    return () => sight.disconnect()
+    sight.observe(gallery)
+    end.observe(foot)
+    return () => {
+      sight.disconnect()
+      end.disconnect()
+    }
   }, [])
   return (
     <a ref={link} className="ar-rise" href="#atas" aria-label="Kembali ke atas" data-shown={shown || undefined}>
@@ -461,83 +703,41 @@ function Rise() {
   )
 }
 function Foot() {
-  const { account, enter, open } = useSite()
+  const { account, open } = useSite()
+  const door = useDoor(),
+    help = useHelp()
   return (
     <footer className="ar-foot">
       <div className="ar-wrap">
-        <span>© 2026 ARASS &amp; Co. Fragrance for every side of you.</span>
+        <span>© 2027 ARA Innovation</span>
         <nav aria-label="Kaki halaman">
-          <a href="#aroma">Tiga aroma</a>
-          <a href="#jam">Jam tayang</a>
-          <a href="#cerita">Cerita</a>
-          <a href={instagram} target="_blank" rel="noopener noreferrer">
-            Instagram
-          </a>
+          {help && (
+            <a href={help} target="_blank" rel="noopener noreferrer">
+              WhatsApp CS
+            </a>
+          )}
+          {moods.map((x) => (
+            <a key={x} href={lines[x].link} target="_blank" rel="noopener noreferrer">
+              Instagram {lines[x].name}
+            </a>
+          ))}
           <button type="button" onClick={() => open('privasi')}>
             Privasi
           </button>
           <button type="button" onClick={() => open('syarat')}>
             Syarat
           </button>
-          <button type="button" onClick={enter}>
-            {account ? (account.role === 6 ? 'Akun saya' : 'Buka dashboard') : 'Masuk pelanggan dan mitra'}
+          <button type="button" onClick={door.enter}>
+            {account ? door.label : 'Masuk pelanggan dan mitra'}
           </button>
         </nav>
       </div>
       <div className="ar-wrap ar-join">
-        <b className="ar-disp">Ikut menjual ARASS &amp; Co</b>
+        <b className="ar-disp">Ikut menjual ARASS &amp; Co dan XANARA</b>
         <button type="button" className="ar-door" onClick={() => open('daftar-mitra')}>
           Daftar sebagai mitra
         </button>
       </div>
     </footer>
-  )
-}
-function Bottle({ name }: { name: Scent }) {
-  return (
-    <img className="ar-fl" src={photos[name]} alt={name + ' Extrait de Parfum 50 ml'} width={800} height={1200} />
-  )
-}
-function Notes({ g, firm }: { g?: Product; firm?: boolean }) {
-  return (
-    <dl className={'ar-notes' + (firm ? ' ar-firm' : '')}>
-      {g?.story?.notes.map(([name, text]) => (
-        <div key={name}>
-          <dt>{name}</dt>
-          <dd>{text}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-/** Harga dan ketersediaan mengikuti katalog, jadi perubahan Admin langsung terlihat di sini. */
-function Buy({ g, name }: { g?: Product; name: Scent }) {
-  return (
-    <div className="ar-buy">
-      {g && price(g, 6) > 0n && (
-        <strong>
-          {currency(price(g, 6))}
-          <small>Extrait de parfum, 50 ml</small>
-        </strong>
-      )}
-      <Order g={g} name={name} button />
-    </div>
-  )
-}
-function Order({ g, name, button }: { g?: Product; name: Scent; button?: boolean }): ReactNode {
-  const { s } = useScreen()
-  const { buy } = useSite()
-  // Sebelum katalog tiba, tombol tetap bernama Pesan supaya tidak tampak habis.
-  const known = !!g && price(g, 6) > 0n,
-    ready = known && stockFor(s, g) > 0
-  return (
-    <button
-      type="button"
-      className={button ? 'ar-btn' : 'ar-order'}
-      disabled={!ready}
-      onClick={() => g && buy(g.id)}
-    >
-      {ready || !known ? 'Pesan ' + name : name + ' sedang habis'}
-    </button>
   )
 }

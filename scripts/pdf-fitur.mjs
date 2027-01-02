@@ -1,5 +1,5 @@
 /* global document, window */
-// Membuat docs/klien/Fitur-ARASS-Co.pdf. Argumen pertama, bila ada, adalah folder untuk gambar tiap halaman.
+// Membuat docs/klien/Fitur-ARA-Innovation.pdf. Argumen pertama, bila ada, adalah folder untuk gambar tiap halaman.
 import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -53,7 +53,7 @@ try {
     }),
   )
   assert.deepEqual(lebih, [], 'Isi melewati batas di halaman ' + lebih.join(', '))
-  const keluar = join(akar, 'docs/klien/Fitur-ARASS-Co.pdf')
+  const keluar = join(akar, 'docs/klien/Fitur-ARA-Innovation.pdf')
   await page.pdf({ path: keluar, preferCSSPageSize: true, printBackground: true, tagged: true, outline: true })
   const jumlah = await page.locator('.page').count()
   if (process.argv[2]) {

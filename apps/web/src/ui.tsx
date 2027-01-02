@@ -14,7 +14,7 @@ import {
 } from 'react'
 import { ikon } from './ikon'
 import type { CommandInput, CommandName, CommandResult } from '@ara/core/commands'
-import { normalizedPhone, type Account, type State } from '@ara/core/domain'
+import { normalizedPhone, type Account, type Product, type State } from '@ara/core/domain'
 import { authPages } from '@ara/core/access'
 import { DateInput, FileInput, Suggest } from './controls'
 import { clearLeaving, leave } from './leave'
@@ -199,6 +199,9 @@ export function Chips({
     </div>
   )
 }
+/** Rak tempat produk dicari: brand-nya, atau kategorinya bila tanpa brand. */
+export const shelf = (g: Product) => g.brand ?? g.category
+export const shelves = (goods: Product[]) => ['Semua', ...new Set(goods.map(shelf))]
 /** Baris yang bisa digeser: pilihan aktif selalu terlihat dan tepinya memudar bila masih ada isi. */
 /** Penanda di body untuk gaya selebar halaman. `body:has(…)` memeriksa ulang seluruh halaman di setiap ketukan. */
 export function useMark(name: 'work' | 'member', on = true) {
@@ -849,6 +852,8 @@ export function Quantity({
     </button>
   )
 }
+/** Nomor HP pertama di dalam teks kontak. */
+export const phoneIn = (contact: string) => contact.match(/(?:\+?62|0)8[\d\s-]{7,14}/)?.[0]
 /** Buka WhatsApp dengan pesan siap kirim. Pengguna sendiri yang menekan kirim. */
 export const whatsapp = (phone: string, text: string) =>
   'https://wa.me/' + normalizedPhone(phone) + '?text=' + encodeURIComponent(text)

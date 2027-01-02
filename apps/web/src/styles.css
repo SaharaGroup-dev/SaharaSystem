@@ -6,24 +6,24 @@
   font-display: swap;
 }
 :root {
-  /* Krem, espresso, dan emas dari web utama dan kartu renungan. Merah anggur hanya di halaman publik. */
-  --bg: #faf6ef;
-  --paper: #fffdf9;
-  --ink: #2a211b;
-  --muted: #6b5d50;
-  --line: #e9e0d2;
+  /* Gading, kakao, dan emas dari web utama dan kartu renungan. */
+  --bg: #fbf4e8;
+  --paper: #fffdf8;
+  --ink: #2b1a12;
+  --muted: #6e5a4c;
+  --line: #ecdfcb;
   /* Garis isian: minimal 3:1 terhadap latar (WCAG 1.4.11). */
-  --edge: #8f7d6c;
-  --accent: #7a5215;
-  --tint: #f7ead3;
+  --edge: #927a66;
+  --accent: #84500f;
+  --tint: #f9e8cb;
   /* Tombol utama dan pilihan aktif. */
-  --fill: #3d2b1f;
+  --fill: #4a2a1a;
   --on-fill: #fff;
   /* Khusus arti berhasil atau uang masuk, supaya tidak tertukar dengan warna merek. */
   --ok: #1f6b45;
   --focus: #a86a1f;
   /* Kartu ringkasan: selalu gelap, teksnya selalu terang. */
-  --panel: linear-gradient(115deg, #2b1f18, #533a24);
+  --panel: linear-gradient(115deg, #1f0f09, #6b3b14);
   --side: 212px;
 }
 * {
@@ -40,21 +40,21 @@ body {
 }
 body.night {
   color-scheme: dark;
-  /* Malam mengikuti langit kartu renungan. */
-  --bg: #0a1216;
-  --paper: #121d22;
-  --ink: #f5ecdf;
-  --muted: #c6c0b4;
-  --line: #26363c;
-  --edge: #7d8b8c;
+  /* Malam mengikuti malam di web utama. */
+  --bg: #120b08;
+  --paper: #1d1410;
+  --ink: #f7ecdc;
+  --muted: #cdbba9;
+  --line: #3a2a20;
+  --edge: #94806f;
   --accent: #e3b978;
-  --tint: #2e2c22;
-  --control: #1a282e;
+  --tint: #382716;
+  --control: #281c15;
   --fill: #e3b978;
   --on-fill: #1c0a06;
   --ok: #8fd6a8;
   --focus: #e3b978;
-  --panel: linear-gradient(115deg, #241b15, #4a3421);
+  --panel: linear-gradient(115deg, #241510, #5a3317);
 }
 button,
 select,
@@ -176,19 +176,20 @@ h1,
   margin: 5px 0 21px;
   color: var(--ink);
 }
-/* Logonya krem, jadi selalu di atas petak gelap. */
-.brand b {
-  background: #2a0d10;
-  border-radius: 6px;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 36px;
-  margin-right: 10px;
-}
 .brand img {
   width: auto;
-  height: 28px;
+  height: 46px;
+}
+.brand-night,
+.night .brand-day,
+.login .brand-day,
+.site-head .brand-day {
+  display: none;
+}
+.night .brand-night,
+.login .brand-night,
+.site-head .brand-night {
+  display: block;
 }
 aside > small {
   margin: -12px 10px 8px;
@@ -1100,9 +1101,7 @@ dialog::backdrop {
   margin: 0 -32px;
   height: 132px;
   padding: 32px;
-  background:
-    linear-gradient(90deg, #1d0b0d 32%, rgb(29 11 13 / 15%)),
-    url(/aset/landing/notes.webp) right 38% / cover no-repeat;
+  background: radial-gradient(130% 190% at 88% 120%, #9a5518, #5b2c0d 38%, transparent 74%), #1c0d07;
 }
 .login p {
   margin-top: -12px;

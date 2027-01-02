@@ -1,7 +1,7 @@
 import QRCode from 'qrcode'
 import { ensure } from '@ara/core/domain'
 import { concat, utf, uint, pixelSignature, pixelCheck, type Seal } from './seal'
-import type { PaperData } from './paper'
+import { logoImage, type PaperData } from './paper'
 
 const keyword = 'sahara.crypto.receipt\0'
 function crc(data: Uint8Array) {
@@ -44,18 +44,21 @@ export async function signedPng(seal: Seal, p: PaperData) {
   const canvas = document.createElement('canvas')
   const rows = [...p.meta, ...p.items.map((i) => [i.name + ' · ' + i.detail, i.amount]), ...p.totals]
   ensure(rows.length < 225, 'Terlalu banyak baris. Gunakan PDF.')
+  const logo = await logoImage(p.company),
+    top = logo ? 104 : 0
   canvas.width = 800
-  canvas.height = rows.length * 48 + 720
+  canvas.height = rows.length * 48 + 720 + top
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
   ctx.fillStyle = 'white'
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   ctx.fillStyle = '#3d2b1f'
   ctx.font = 'bold 34px sans-serif'
-  ctx.fillText(p.company, 40, 62, 720)
+  if (logo) ctx.drawImage(logo, 40, 28, 190, 96)
+  ctx.fillText(p.company, 40, 62 + top, 720)
   ctx.fillStyle = '#2a1712'
   ctx.font = 'bold 25px sans-serif'
-  ctx.fillText(p.number + ' · LUNAS', 40, 112, 720)
-  let y = 174
+  ctx.fillText(p.number + ' · LUNAS', 40, 112 + top, 720)
+  let y = 174 + top
   for (const [left, right] of rows) {
     ctx.font = (left === 'Total' ? 'bold ' : '') + '23px sans-serif'
     ctx.textAlign = 'left'
@@ -70,7 +73,7 @@ export async function signedPng(seal: Seal, p: PaperData) {
   ctx.drawImage(qr, 200, y, 400, 400)
   ctx.textAlign = 'center'
   ctx.font = '21px sans-serif'
-  ctx.fillText('Scan via Verifier ARASS & Co (Petugas)', 400, y + 434)
+  ctx.fillText('Scan via Verifier ARA Innovation (Petugas)', 400, y + 434)
   ctx.fillText(p.note, 400, y + 478)
   const image = ctx.getImageData(0, 0, canvas.width, canvas.height)
   const packet = await pixelSignature(seal, pixels(image, seal.token))

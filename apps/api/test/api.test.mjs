@@ -58,7 +58,11 @@ test('permintaan dari situs lain atau tanpa penanda ditolak', async () => {
 test('tanpa akun · katalog terbuka, sisanya tertutup', async () => {
   const guest = w.browser(),
     shop = await guest.call('public/katalog')
-  assert.deepEqual(shop.goods.map((g) => [g.name, g.price, g.story.key]), [['MATARA', 399000n, 'MATARA'], ['MAJES', 399000n, 'MAJES'], ['SEVRA', 399000n, 'SEVRA']])
+  assert.deepEqual(shop.goods.map((g) => [g.name, g.price, g.story.key]), [
+    ['MATARA', 399000n, 'MATARA'], ['MAJES', 399000n, 'MAJES'], ['SEVRA', 399000n, 'SEVRA'],
+    ['Serum', 299000n, 'SERUM'], ['Face and Body Soap', 299000n, 'SOAP'], ['Sunscreen', 299000n, 'SUNSCREEN'], ['Face Mist', 299000n, 'MIST'],
+  ])
+  assert.deepEqual(shop.goods.map((g) => g.brand), [...Array(3).fill('ARASS & Co'), ...Array(4).fill('XANARA')])
   assert(!JSON.stringify(shop, (_, v) => (typeof v === 'bigint' ? String(v) : v)).match(/279000|150000|prices|email|BANK/))
   await rejects(() => guest.call('data', {}), 401)
   await rejects(() => guest.call('perintah', { nama: 'cart.set', isi: {} }), 401)
@@ -372,4 +376,42 @@ test('database yang dikembalikan ke salinan lama tidak tercampur dengan ingatan 
   assert.equal(admin.state.expenses.length, before)
   await admin.run('expense.add', { note: 'Sesudah pemulihan', amount: 10000n, from: 'Kas' })
   assert.deepEqual([admin.state.expenses.length, admin.state.expenses[0].note], [before + 1, 'Sesudah pemulihan'])
+})
+test('D36 · harga XANARA mengikuti role pembeli', async () => {
+  const unit = { cabang: 209000n, leader: 239000n, agen: 254000n, agenmandiri: 269000n, pelanggan: 299000n }
+  for (const [name, value] of Object.entries(unit)) {
+    const b = who[name]
+    await b.load()
+    const before = structuredClone(b.a.cart)
+    await b.run('cart.set', { items: [{ id: 3, qty: 1 }] })
+    assert.equal(b.a.cart[3].price, value, name)
+    await b.run('cart.set', { items: [{ id: 3, qty: before[3]?.qty ?? 0 }] })
+  }
+})
+test('D36 · pembaruan database lama: lihat dulu, lalu simpan, dan boleh diulang', async () => {
+  const { change } = w.load('server/store.js'),
+    { renew } = w.load('server/showcase.js')
+  // Database dari sebelum D36: tiga parfum tanpa brand, harganya sudah diubah Admin.
+  const old = () =>
+    change((s) => {
+      s.goods.length = 3
+      for (const g of s.goods) delete g.brand
+      s.goods[0].prices = [410000n, 300000n, 320000n, 340000n, 360000n]
+      s.company = 'ARASS & Co'
+      s.contact = 'CS pilihan Admin, 0811 0000 0000'
+      return structuredClone(s)
+    }).catch((e) => e)
+  const read = () => change((s) => structuredClone({ goods: s.goods, company: s.company, contact: s.contact, stock: s.stock, audit: s.audit.length }))
+  const past = await old()
+  assert(!(past instanceof Error), past.message)
+  const first = await change((s) => renew(s, true)),
+    after = await read()
+  assert.equal(first.length, 3 + 4 + 1)
+  assert.equal(after.goods.length, 7)
+  assert.deepEqual(after.goods[0].prices, past.goods[0].prices, 'harga Admin tidak ditimpa')
+  assert.equal(after.goods[0].brand, 'ARASS & Co')
+  assert.equal(after.company, 'ARA Innovation')
+  assert.equal(after.contact, past.contact, 'kontak yang diubah Admin dibiarkan')
+  assert.deepEqual(await change((s) => renew(s, true)), [])
+  assert.deepEqual(await read(), after, 'ulangan tidak mengubah apa pun')
 })

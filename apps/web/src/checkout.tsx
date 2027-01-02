@@ -334,7 +334,7 @@ export function Checkout() {
         </section>
         <section hidden={step >= 0 && step !== 2} aria-labelledby="review-title">
           <h2 id="review-title">{step < 0 ? 'Penjual' : 'Tinjau pesanan'}</h2>
-          <Row icon="Store" name={owner ? 'Cabang ' + a.branch : 'ARASS & Co Pusat'} sub="Penjual" />
+          <Row icon="Store" name={owner ? 'Cabang ' + a.branch : 'ARA Innovation Pusat'} sub="Penjual" />
           {step === 2 && (
             <>
               <Row

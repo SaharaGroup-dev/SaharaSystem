@@ -260,6 +260,7 @@ export function storefront(s: State) {
         name: g.name,
         sku: g.sku,
         category: g.category,
+        brand: g.brand,
         unit: g.unit,
         photo: g.photo,
         price: g.prices[0] ?? 0n,

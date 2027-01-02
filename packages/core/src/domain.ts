@@ -77,6 +77,8 @@ export type Account = {
   readAt?: Record<number, number>
   nickname: string
 }
+export const brands = ['ARASS & Co', 'XANARA'] as const
+export type Brand = (typeof brands)[number]
 export type Product = {
   id: number
   name: string
@@ -88,9 +90,10 @@ export type Product = {
   history: bigint[][]
   active: boolean
   limit: number
-  /** Cerita aroma untuk web utama. Hanya ada pada produk yang tampil di sana. */
+  brand?: Brand
+  /** Cerita untuk web utama. Hanya ada pada produk yang tampil di sana. */
   story?: {
-    key: 'MATARA' | 'MAJES' | 'SEVRA'
+    key: 'MATARA' | 'MAJES' | 'SEVRA' | 'SERUM' | 'SOAP' | 'SUNSCREEN' | 'MIST'
     tagline: string
     text: string
     notes: [string, string][]

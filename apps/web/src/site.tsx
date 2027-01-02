@@ -16,21 +16,21 @@ export type Site = {
   /** Masuk, atau kembali ke halaman akun yang sedang dipakai. */
   enter: () => void
   open: (page: '' | 'keranjang' | 'daftar-mitra' | 'privasi' | 'syarat') => void
-  buy: (product: number) => void
+  /** Tanpa jumlah, produk yang sudah ada di keranjang tidak ditambah lagi. */
+  buy: (product: number, qty?: number) => void
   put: (product: number, qty: number) => void
   checkout: () => void
 }
 export const SiteContext = createContext<Site>(null!)
 export const useSite = () => useContext(SiteContext)
 
-/** Logo dan nama. Dipakai di web utama, halaman masuk, dan sidebar semua peran. */
+/** Logo, sudah memuat namanya. Dipakai di web utama, halaman masuk, dan sidebar semua peran. */
 export function Brand() {
   return (
     <span className="brand">
-      <b>
-        <img src="/aset/landing/logo.webp" alt="" width={192} height={268} />
-      </b>
-      ARASS &amp; Co
+      {/* Yang tampil mengikuti latar: cokelat di latar terang, emas di latar gelap. */}
+      <img className="brand-day" src="/aset/landing/logo-gelap.webp" alt="ARA Innovation" width={420} height={212} />
+      <img className="brand-night" src="/aset/landing/logo.webp" alt="ARA Innovation" width={420} height={212} />
     </span>
   )
 }
@@ -41,7 +41,7 @@ export function SiteHead() {
     <header className="site-head">
       <a
         href="/"
-        aria-label="ARASS & Co, kembali ke web utama"
+        aria-label="ARA Innovation, kembali ke web utama"
         onClick={(e) => {
           if (e.ctrlKey || e.metaKey || e.shiftKey) return
           e.preventDefault()
@@ -71,7 +71,7 @@ export function StoreHead({ page, visit }: { page: string; visit: (path: string)
   const kinds = Object.keys(a.cart).length
   return (
     <header className="store-head" id="portal-nav">
-      <button className="store-home" aria-label="ARASS & Co, lihat web utama" onClick={() => open('')}>
+      <button className="store-home" aria-label="ARA Innovation, lihat web utama" onClick={() => open('')}>
         <Brand />
       </button>
       <div role="navigation" aria-label="Toko">
@@ -117,9 +117,9 @@ export function GuestBasket() {
           <Skeleton cards={[3]} />
         ) : !lines.length ? (
           <section className="card">
-            <p>Keranjangmu masih kosong. Pilih dulu aroma yang paling cocok.</p>
+            <p>Keranjangmu masih kosong.</p>
             <button className="primary" onClick={() => open('')}>
-              Lihat tiga aroma
+              Lihat produk
             </button>
           </section>
         ) : (
@@ -129,7 +129,7 @@ export function GuestBasket() {
                 <img className="thumb" alt="" src={g.photo} />
                 <span>
                   <strong>{g.name}</strong>
-                  <small>{currency(price)} per botol</small>
+                  <small>{currency(price)} per {g.unit}</small>
                   {qty > left && (
                     <small className="warn-text">{left > 0 ? 'Stok tinggal ' + left : 'Sedang habis'}</small>
                   )}
@@ -142,7 +142,7 @@ export function GuestBasket() {
               </div>
             ))}
             <button className="link" onClick={() => open('')}>
-              Tambah aroma lain
+              Tambah produk lain
             </button>
             <div className="form-bar">
               <div className="checkout-total">
@@ -247,7 +247,7 @@ export function Paperwork({ page }: { page: keyof typeof papers }) {
             </Fragment>
           ))}
           <h2>Hubungi kami</h2>
-          <p>{s.contact || 'Customer Service ARASS & Co'}</p>
+          <p>{s.contact || 'Customer Service ARA Innovation'}</p>
         </section>
       </main>
     </div>

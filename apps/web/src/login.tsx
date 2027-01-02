@@ -29,7 +29,7 @@ export function Login() {
         <h1>{title}</h1>
         {ordering && ['login', 'signup'].includes(p) && (
           <p className="login-order">
-            {count} botol menunggu di keranjang. Masuk atau daftar untuk checkout.
+            {count} barang menunggu di keranjang. Masuk atau daftar untuk checkout.
           </p>
         )}
         <Body />

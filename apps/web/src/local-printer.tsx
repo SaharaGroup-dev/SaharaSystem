@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon, useScreen } from './ui'
 import type { Order } from '@ara/core/domain'
-import { testBytes, thermalBytes, type PrintStyle } from './thermal'
+import { testBytes, thermalBytes, thermalLogo, type PrintStyle } from './thermal'
 import { Notice, ReadyChip } from './readiness'
 
 type Characteristic = {
@@ -386,7 +386,9 @@ export function LocalPrinter({ order, style, token }: { order: Order; style: Pri
         <button
           className="primary"
           disabled={busy}
-          onClick={() => void send(thermalBytes(order, memory.width, style, token))}
+          onClick={async () =>
+            void send(thermalBytes(order, memory.width, style, token, await thermalLogo(order, style)))
+          }
         >
           Cetak ke {device.name}
         </button>

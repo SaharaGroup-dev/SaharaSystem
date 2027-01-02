@@ -101,11 +101,11 @@ function DeliveryPreview({
   const wa =
     'Assalamualaikum, ' +
     name +
-    '. ARASS & Co mengajukan pesanan PO #' +
+    '. ARA Innovation mengajukan pesanan PO #' +
     id +
     '. Mohon konfirmasi ketersediaan dan estimasi pengiriman. ' +
     link
-  const mail = 'Pengajuan Pesanan PO #' + id + ' — ARASS & Co\n' + summary + '\n' + link
+  const mail = 'Pengajuan Pesanan PO #' + id + ' — ARA Innovation\n' + summary + '\n' + link
   return (
     <>
       {!email && !phone && (

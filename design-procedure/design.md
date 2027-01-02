@@ -32,7 +32,7 @@ Aturan tekan, hover, dan penutupan pop-up ada di `motion.css` dan `press.ts`. Ja
 
 Pakai `FileInput`, `DateInput`, dan `Suggest` dari `controls.tsx`, `Chips` dari `ui.tsx`, dan konfirmasi di dalam halaman. Jangan memakai dialog, tanggal, unggah berkas, atau datalist bawaan browser. Tampilkan tanggal dengan `dateText`. Kepala halaman di HP paling banyak dua baris: cari dengan ikon tindakan, lalu pilihan status. Ikuti [D31](riwayat/keputusan.md).
 
-## D32 · Gaya ARASS & Co
+## D32 · Gaya, diperbarui D36
 
 Warna, huruf, dan sudut semua role memakai token di `styles.css`. Jangan menulis warna langsung di halaman.
 
@@ -45,8 +45,16 @@ Warna, huruf, dan sudut semua role memakai token di `styles.css`. Jangan menulis
 | `--ok` | Hanya untuk arti berhasil atau uang masuk, supaya tidak tertukar dengan warna merek |
 | `--focus` | Garis fokus papan ketik |
 
-Marcellus hanya untuk nama merek dan `h1`. Isi, tabel, dan angka tetap Inter. Tombol dan isian bersudut 6 px, kartu 10 px. Logo berwarna krem, jadi selalu ditaruh di atas petak gelap lewat `Brand`.
+Marcellus hanya untuk nama merek dan `h1`. Isi, tabel, dan angka tetap Inter. Tombol dan isian bersudut 6 px, kartu 10 px. Logo ditampilkan lewat `Brand`: cokelat di latar terang, emas di latar gelap. Logonya sudah memuat nama, jadi namanya tidak ditulis lagi di sebelahnya.
 
-Warna kerja diturunkan dari kartu renungan: krem, espresso, dan emas untuk siang, biru malam dan emas untuk malam. Merah anggur hanya berlaku di halaman publik lewat `body.public` di `src/site.css`. Periksa setiap perubahan warna berdampingan dengan kartu itu.
+Warna kerja diturunkan dari kartu renungan: gading, kakao, dan emas untuk siang, cokelat gelap dan emas untuk malam. Halaman publik memakai cokelat yang sedikit lebih hangat lewat `body.public` di `src/site.css`. Periksa setiap perubahan warna berdampingan dengan kartu itu.
 
 Web utama berada di `src/landing/` dan semua aturannya di bawah kelas `.ar`. Halaman masuk dan keranjang pengunjung selalu gelap. Pilihan tema berlaku setelah masuk. Ikuti [D32](riwayat/keputusan.md).
+
+## D36 · Web utama dua brand
+
+- Navbar menempel di semua bagian. Warnanya mengikuti bagian yang lewat di belakangnya: beri `data-light` pada bagian yang terang. Kendali yang menempel di atas layar HP dimulai dari `--bar`, supaya tidak tertutup.
+- Tombol Kembali ke atas muncul mulai dari galeri, supaya tidak menutupi kendali Founder Story dan panah produk.
+- Harga, nama, dan status habis selalu dari katalog lewat `useProduct`. Foto, keterangan singkat, dan urutan tampil ada di `content.ts`.
+- WebGL hanya berjalan saat bagiannya terlihat. Perangkat tanpa kartu grafis yang memadai atau yang mengurangi gerakan mendapat gambar diam.
+- Ikuti [D36](riwayat/keputusan.md).

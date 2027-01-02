@@ -19,14 +19,14 @@ const escape = (x: string) => x.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': 
 function compose(letter: Letter) {
   const url = letter.action && origin() + letter.action.path
   return {
-    text: [letter.text, url && letter.action!.label + ': ' + url, 'ARASS & Co'].filter(Boolean).join('\n\n'),
+    text: [letter.text, url && letter.action!.label + ': ' + url, 'ARA Innovation'].filter(Boolean).join('\n\n'),
     html:
       '<div style="font:16px/1.6 Arial,sans-serif;color:#222;max-width:520px;margin:auto;padding:24px">' +
       letter.text.split('\n').map((x) => '<p>' + escape(x) + '</p>').join('') +
       (url
-        ? `<p><a href="${escape(url)}" style="display:inline-block;padding:12px 20px;border-radius:10px;background:#2f4a3c;color:#fff;text-decoration:none">${escape(letter.action!.label)}</a></p><p style="font-size:13px;color:#666;word-break:break-all">${escape(url)}</p>`
+        ? `<p><a href="${escape(url)}" style="display:inline-block;padding:12px 20px;border-radius:10px;background:#4a2a1a;color:#fff;text-decoration:none">${escape(letter.action!.label)}</a></p><p style="font-size:13px;color:#666;word-break:break-all">${escape(url)}</p>`
         : '') +
-      '<p style="color:#666">ARASS &amp; Co</p></div>',
+      '<p style="color:#666">ARA Innovation</p></div>',
   }
 }
 async function send(letter: Letter) {

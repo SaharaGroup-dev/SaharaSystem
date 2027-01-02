@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import { placeOrder } from './belanja'
-import { tamu as test, expect, type Page, buatSandi, buka, daftar, orangLain, sandi as contoh, surat } from './sesi'
+import { tamu as test, as, expect, type Page, buatSandi, buka, daftar, orangLain, sandi as contoh, surat } from './sesi'
 
 // Web utama dan sambungannya ke web kerja. Setiap uji mulai tanpa sesi, seperti pengunjung sungguhan.
 const byName = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first()
@@ -29,32 +29,46 @@ async function signIn(page: Page, who: string, password = contoh) {
   await page.getByLabel('Kata sandi', { exact: true }).fill(password)
   await byName(page, 'Masuk').click()
 }
+const semua = ['MATARA', 'MAJES', 'SEVRA', 'Serum', 'Face and Body Soap', 'Sunscreen', 'Face Mist']
+const alamat = ['matara', 'majes', 'sevra', 'serum', 'soap', 'sunscreen', 'mist']
+/** Rincian produk dibuka dari alamatnya, seperti tautan yang dibagikan. */
+async function rincian(page: Page, name: string) {
+  await page.goto('/#produk-' + alamat[semua.indexOf(name)])
+  const sheet = page.getByRole('dialog', { name, exact: true })
+  await expect(sheet).toBeVisible()
+  return sheet
+}
 async function confirm(page: Page, name: string) {
   const dialog = page.getByRole('dialog')
   await dialog.getByRole('button', { name, exact: true }).click()
   await expect(dialog).toHaveCount(0)
 }
 
-test('D32 · landing menjadi pintu masuk dan memakai katalog sistem', async ({ page }) => {
+test('D32 · landing menjadi pintu masuk dan memakai katalog sistem', async ({ page, isMobile }) => {
   await page.goto('/')
-  await expect(page).toHaveTitle('ARASS & Co | Extrait de Parfum')
-  await expect(page.locator('h1')).toHaveText(/Wear your\s+throne\./)
-  for (const name of ['MATARA', 'MAJES', 'SEVRA']) {
-    const part = page.locator('section[aria-label="' + name + '"]')
-    await expect(part).toContainText('Rp399.000')
-    await expect(part.getByRole('button', { name: 'Pesan ' + name })).toBeEnabled()
+  await expect(page).toHaveTitle('ARA Innovation')
+  await expect(page.locator('h1')).toHaveText('Wangi yang berkarakter, kulit yang terawat.')
+  for (const [i, name] of semua.entries()) {
+    const part = page.locator('#brand article').nth(i)
+    await expect(part).toContainText(name)
+    await expect(part).toContainText(i < 3 ? 'Rp399.000' : 'Rp299.000')
+    await expect(part.locator('button', { hasText: /^Pesan$/ })).toBeEnabled()
   }
   await expect(page.locator('a[href*="lynk.id"]')).toHaveCount(0)
+  // Nama PT hanya ada di papan nama Bunda Ara.
+  await expect(page.getByText(/Arafah Global Nusantara/i)).toHaveCount(1)
+  await expect(page.locator('#founder .ar-papan')).toContainText('PT ARAFAH GLOBAL NUSANTARA')
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
-  await page.getByRole('link', { name: 'Temukan aromamu' }).click()
-  await expect(page).toHaveURL('/#aroma')
-  await expect(page.locator('#aroma')).toBeInViewport()
-  // Pemilih aroma mengganti botol di atas laut.
+  await page.getByRole('link', { name: 'Lihat produk' }).click()
+  await expect(page).toHaveURL('/#brand')
+  await expect(page.locator('#brand')).toBeInViewport()
+  // Pemilih brand mengganti botol di atas laut.
   await page.goto('/')
-  const picker = page.getByRole('group', { name: 'Ganti parfum' })
-  await picker.getByRole('button', { name: 'SEVRA' }).click()
-  await expect(picker.getByRole('button', { name: 'SEVRA' })).toHaveAttribute('aria-pressed', 'true')
-  await page.locator('header').getByRole('button', { name: 'Masuk', exact: true }).click()
+  const picker = page.getByRole('group', { name: 'Ganti brand' })
+  await picker.getByRole('button', { name: 'XANARA' }).click()
+  await expect(picker.getByRole('button', { name: 'XANARA' })).toHaveAttribute('aria-pressed', 'true')
+  if (isMobile) await byName(page, 'Menu').click()
+  await (isMobile ? page.getByRole('dialog', { name: 'Menu' }) : page.locator('header')).getByRole('button', { name: 'Masuk', exact: true }).click()
   await expect(page).toHaveURL('/login')
   await signIn(page, 'demo0@example.invalid')
   await expect(page).toHaveURL('/app/home')
@@ -77,7 +91,7 @@ test('D32 · pesan dari landing sampai barang diterima, Admin di perangkat lain'
   await expect(buyer.locator('.checkout-total')).toContainText('Rp798.000')
   await byName(buyer, 'Checkout').click()
   await expect(buyer).toHaveURL('/login')
-  await expect(buyer.locator('.login')).toContainText('2 botol menunggu di keranjang')
+  await expect(buyer.locator('.login')).toContainText('2 barang menunggu di keranjang')
   await daftar(buyer, { name: 'Pembeli Web', phone: '081299998888', email: 'pembeli@example.test' }, baru)
 
   await expect(buyer).toHaveURL('/app/checkout')
@@ -131,8 +145,8 @@ test('D32 · perubahan harga, stok, dan produk dari Admin langsung terlihat di l
   await admin.locator('input[name=t0]').fill('425000')
   await admin.locator('[name=priceReason]').fill('Harga musim baru')
   await byName(admin, 'Simpan produk').click()
-  await expect(shop.locator('section[aria-label=MATARA]')).toContainText('Rp425.000', slow)
-  await expect(shop.locator('section[aria-label=MATARA]')).toContainText('Ylang ylang')
+  await expect(shop.locator('article[aria-label=MATARA]')).toContainText('Rp425.000', slow)
+  await expect(shop.locator('article[aria-label=MATARA]')).toContainText(/ylang ylang/i)
   // Stok SEVRA dihabiskan lewat barang keluar.
   await buka(admin, 0, 'stock/2')
   await byName(admin, 'Barang keluar').click()
@@ -141,8 +155,8 @@ test('D32 · perubahan harga, stok, dan produk dari Admin langsung terlihat di l
   await sheet.getByLabel('Alasan').last().fill('Dipindah ke pameran')
   await sheet.locator('.primary').click()
   await expect(sheet).toHaveCount(0)
-  await expect(shop.getByRole('button', { name: 'SEVRA sedang habis' }).first()).toBeDisabled(slow)
-  await expect(shop.getByRole('button', { name: 'Pesan MAJES' }).first()).toBeEnabled()
+  await expect(shop.locator('article[aria-label=SEVRA] button', { hasText: 'Sedang habis' })).toBeDisabled(slow)
+  await expect(shop.locator('article[aria-label=MAJES] button', { hasText: 'Pesan' })).toBeEnabled()
 })
 /** Stok bebas SEVRA di Pusat menurut data yang sedang dipakai. */
 async function free(page: Page) {
@@ -150,9 +164,8 @@ async function free(page: Page) {
   return Number(text.match(/(?:Tersedia|Bebas)\s*(\d+)/i)![1])
 }
 
-test('D32 · keranjang tidak pindah ke akun mitra, dan web kerja tersambung ke web utama', async ({ page }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Pesan MAJES' }).first().click()
+test('D32 · keranjang tidak pindah ke akun mitra, dan web kerja tersambung ke web utama', async ({ page, isMobile }) => {
+  await (await rincian(page, 'MAJES')).getByRole('button', { name: 'Pesan MAJES' }).click()
   await byName(page, 'Checkout').click()
   await signIn(page, 'demo3@example.invalid')
   await expect(page).toHaveURL('/app/home')
@@ -162,9 +175,13 @@ test('D32 · keranjang tidak pindah ke akun mitra, dan web kerja tersambung ke w
   await byName(page, 'Menu profil').click()
   await byName(page, 'Lihat web utama').click()
   await expect(page).toHaveURL('/')
-  await expect(byName(page, 'Buka dashboard')).toBeVisible()
-  await expect(byName(page, 'Keranjang, 1 botol')).toBeVisible()
-  await byName(page, 'Keranjang, 1 botol').click()
+  if (isMobile) {
+    await byName(page, 'Menu').click()
+    await expect(byName(page, 'Buka dashboard')).toBeVisible()
+    await byName(page, 'Tutup').click()
+  } else await expect(byName(page, 'Buka dashboard')).toBeVisible()
+  await expect(byName(page, 'Keranjang, 1 barang')).toBeVisible()
+  await byName(page, 'Keranjang, 1 barang').click()
   await expect(page.locator('main')).toContainText('Kamu sedang masuk sebagai Agen Terafiliasi')
   await byName(page, 'Checkout dengan akun pelanggan').click()
   await signIn(page, 'pelanggan@example.com')
@@ -184,8 +201,8 @@ test('D32 · tanpa sesi tidak ada halaman kerja yang terbuka', async ({ page }) 
   }
   for (const path of ['/toko', '/catalog']) {
     await page.goto(path)
-    await expect(page).toHaveURL('/#aroma')
-    await expect(page.locator('#aroma')).toBeInViewport()
+    await expect(page).toHaveURL('/#brand')
+    await expect(page.locator('#brand')).toBeInViewport()
   }
 })
 
@@ -221,10 +238,10 @@ test('D32 · gulir halus hanya di web utama', async ({ page }) => {
     const seen = ((window as unknown as { seen: number[] }).seen = [])
     addEventListener('scroll', () => (seen as number[]).push(scrollY))
   })
-  await page.getByRole('link', { name: 'Temukan aromamu' }).click()
-  await expect(page).toHaveURL('/#aroma')
+  await page.getByRole('link', { name: 'Lihat produk' }).click()
+  await expect(page).toHaveURL('/#brand')
   await expect
-    .poll(() => page.evaluate(() => Math.abs(document.getElementById('aroma')!.getBoundingClientRect().top)))
+    .poll(() => page.evaluate(() => Math.abs(document.getElementById('brand')!.getBoundingClientRect().top)))
     .toBeLessThan(2)
   const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen)
   expect(seen.length, 'bergerak bertahap').toBeGreaterThan(8)
@@ -417,8 +434,8 @@ test('D35 · pindah antar halaman luar saling memudar, halaman kerja tidak ikut'
   await page.goto('/')
   await expect(page.locator('h1')).toBeVisible()
   // Tautan bagian di halaman yang sama tetap menggulir.
-  await page.evaluate(() => document.querySelector<HTMLElement>('a[href="#jam"]')!.click())
-  await expect(page).toHaveURL('/#jam')
+  await page.evaluate(() => document.querySelector<HTMLElement>('a[href="#brand"]')!.click())
+  await expect(page).toHaveURL('/#brand')
   expect(await turns()).toEqual([])
   await page.locator('footer').getByRole('button', { name: 'Privasi' }).click()
   await expect(page).toHaveURL('/privasi')
@@ -446,11 +463,17 @@ test('D35 · pindah antar halaman luar saling memudar, halaman kerja tidak ikut'
   expect(await turns()).toEqual([])
   expect(errors).toEqual([])
 })
-test('D34 · tombol kembali ke atas muncul setelah pembuka dan tidak menutupi kaki halaman', async ({ page }) => {
+test('D34 · tombol kembali ke atas muncul mulai dari galeri dan tidak menutupi kaki halaman', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('h1')).toBeVisible()
   const up = page.getByRole('link', { name: 'Kembali ke atas' })
   await expect(up).toBeHidden()
+  // Tidak menimpa kendali cerita dan panah produk.
+  for (const part of ['#founder', '#brand']) {
+    await page.evaluate((x) => document.querySelector(x)!.scrollIntoView(), part)
+    await page.waitForTimeout(300)
+    await expect(up).toBeHidden()
+  }
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
   await expect(up).toBeVisible()
   await expect
@@ -468,50 +491,102 @@ test('D34 · tombol kembali ke atas muncul setelah pembuka dan tidak menutupi ka
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
   await expect(up).toBeHidden()
 })
-test('D34 · Daftar sebagai mitra tetap ada saat masuk sebagai Admin', async ({ page }) => {
+test('D34 · Daftar sebagai mitra tetap ada saat masuk sebagai Admin', async ({ page, isMobile }) => {
   await page.goto('/login')
   await signIn(page, 'demo0@example.invalid')
   await expect(page).toHaveURL('/app/home')
   await page.goto('/')
-  await expect(page.locator('header.ar-nav').getByRole('button', { name: 'Buka dashboard' })).toBeVisible()
+  if (!isMobile) await expect(page.locator('header.ar-nav').getByRole('button', { name: 'Buka dashboard' })).toBeVisible()
   await page.locator('footer').getByRole('button', { name: 'Daftar sebagai mitra' }).click()
   await expect(page).toHaveURL('/daftar-mitra')
   await expect(page.getByLabel('Nama lengkap')).toBeVisible()
 })
 
-test('D33 · kepala web utama tetap terlihat setelah digulir', async ({ page }) => {
+test('D36 · kepala web utama tetap terlihat dan terbaca di setiap bagian', async ({ page, isMobile }) => {
   await page.goto('/')
-  const head = page.locator('header.ar-nav')
+  const head = page.locator('header.ar-nav'),
+    to = (x: string) => page.evaluate((x) => document.querySelector(x)!.scrollIntoView(), x)
   await expect(head).toBeVisible()
   await expect(head).not.toHaveAttribute('data-stuck')
-  await page.evaluate(() => scrollTo(0, 2000))
-  await expect(head).toHaveAttribute('data-stuck', 'true')
-  await expect(head.getByRole('button', { name: 'Keranjang' })).toBeInViewport()
-  expect((await head.boundingBox())!.y).toBe(0)
-})
-
-test('D33 · setiap momen di jam tayang punya foto dan kalimat sendiri', async ({ page }) => {
-  await page.goto('/')
-  const jam = page.locator('#jam'),
-    photos = new Set<string>(),
-    texts = new Set<string>()
-  for (const [name, scent] of [
-    ['Kuliah', 'SEVRA'],
-    ['Kerja', 'SEVRA'],
-    ['Sehari-hari', 'MATARA'],
-    ['Kencan', 'MATARA'],
-    ['Acara formal', 'MAJES'],
-    ['Pesta malam', 'MAJES'],
-  ] as const) {
-    await jam.getByRole('button', { name, exact: true }).click()
-    const photo = jam.locator('.ar-frame img:not(.off)')
-    await expect(photo).toHaveCount(1)
-    await expect(photo).toHaveAttribute('alt', new RegExp(scent))
-    photos.add((await photo.getAttribute('src'))!)
-    texts.add(await jam.locator('.ar-txt > div:not(.off) p').innerText())
-    await expect(jam.getByRole('button', { name: new RegExp('Pesan ' + scent) })).toBeVisible()
+  for (const part of ['#tentang', '#founder', '#brand', '#galeri', '.ar-end']) {
+    await to(part)
+    await expect(head).toHaveAttribute('data-stuck', 'true')
+    await expect(head.getByRole('button', { name: 'Keranjang' })).toBeInViewport()
+    expect((await head.boundingBox())!.y, part).toBe(0)
   }
-  expect([photos.size, texts.size]).toEqual([6, 6])
+  const ink = () => head.getByRole('button', { name: 'Keranjang' }).evaluate((x) => getComputedStyle(x).color)
+  await to('#brand')
+  const dark = await ink()
+  if (isMobile) {
+    // Kendali cerita dan pilihan brand ada di bawah navbar, tidak tertutup olehnya.
+    const low = (await head.boundingBox())!.height
+    for (const [part, control] of [['#founder', '.ar-kendali'], ['#brand', '.ar-jalur']] as const) {
+      await to(part)
+      expect((await page.locator(control).boundingBox())!.y, control).toBeGreaterThanOrEqual(low)
+    }
+    await page.locator('.ar-jalur').getByRole('button', { name: 'XANARA' }).click()
+  } else await page.getByRole('button', { name: 'Buka XANARA' }).click()
+  await expect(head).toHaveAttribute('data-terang', 'true')
+  await expect.poll(ink).not.toBe(dark)
+})
+test('D36 · rincian produk punya alamat sendiri, bisa ditutup, dan tidak menggeser halaman', async ({ page }) => {
+  const sheet = await rincian(page, 'Serum')
+  await expect(sheet).toContainText('Rp299.000')
+  await expect(sheet).toContainText('EGCG, Symwhite 377, niacinamide, tranexamide acid, ceramide complex')
+  await expect(sheet).toContainText('20 ml')
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
+  await expect(page).toHaveURL('/#brand')
+  await expect(page.locator('#brand')).toBeInViewport()
+  const open = page.locator('#brand').getByRole('button', { name: 'Rincian MATARA' })
+  await open.click()
+  await expect(page).toHaveURL('/#produk-matara')
+  const before = await page.evaluate(() => scrollY)
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(2)
+  await expect(open).toBeFocused()
+})
+test('D36 · ketujuh produk dipesan dari rinciannya, pindah ke akun, dan masuk ke Admin', async ({ page }) => {
+  test.setTimeout(120000)
+  for (const name of semua) {
+    const sheet = await rincian(page, name)
+    if (name === 'Serum') await sheet.getByRole('button', { name: 'Tambah jumlah' }).click()
+    await sheet.getByRole('button', { name: 'Pesan ' + name }).click()
+    await expect(page).toHaveURL('/keranjang')
+    await expect(page.locator('.basket')).toContainText(name)
+  }
+  await expect(page.locator('.basket-line')).toHaveCount(7)
+  // 3 × 399.000 dan 5 × 299.000.
+  await expect(page.locator('.checkout-total')).toContainText('Rp2.692.000')
+  await byName(page, 'Checkout').click()
+  await signIn(page, 'pelanggan@example.com')
+  await expect(page).toHaveURL('/app/checkout')
+  await page.getByLabel('Kota dan kecamatan').fill('Solo, Banjarsari')
+  await page.getByLabel('Kode pos').fill('57139')
+  await placeOrder(page)
+  await expect(page).toHaveURL(/order\/\d+$/)
+  const number = page.url().match(/\d+$/)![0]
+  await buka(page, 0, 'order/' + number)
+  for (const name of semua) await expect(page.locator('main')).toContainText(name)
+  await expect(page.locator('main')).toContainText('Rp2.707.000')
+})
+test('D36 · tombol WhatsApp CS mengikuti nomor di Pengaturan perusahaan', async ({ page, isMobile }) => {
+  await page.goto('/')
+  const help = page.locator('.ar-foot').getByRole('link', { name: 'WhatsApp CS' })
+  await expect(help).toHaveAttribute('href', /^https:\/\/wa\.me\/6281200000999\?text=/)
+  if (isMobile) {
+    await byName(page, 'Menu').click()
+    await expect(page.getByRole('dialog').getByRole('link', { name: 'WhatsApp CS' })).toBeVisible()
+  }
+  await buka(page, 0, 'settings')
+  await page.getByLabel('Kontak bantuan').fill('Customer Service ARA Innovation')
+  await page.locator('main form .primary').click()
+  await expect(page.getByRole('status')).toBeVisible()
+  await as(page, -1)
+  await page.goto('/')
+  await expect(page.locator('.ar-foot')).toContainText('Instagram XANARA')
+  await expect(help).toHaveCount(0)
 })
 
 test('D32 · daftar sebagai mitra dari bawah web utama sampai akun aktif', async ({ context, browser }) => {

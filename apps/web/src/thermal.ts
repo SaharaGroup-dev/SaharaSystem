@@ -1,5 +1,6 @@
 import QRCode from 'qrcode'
 import type { Order } from '@ara/core/domain'
+import { logoImage } from './paper'
 export function thermalLines(o: Order, width: 32 | 48) {
   const r = o.paymentRecord!
   const lines: string[] = []
@@ -111,8 +112,24 @@ function qrBytes(text: string, scale: number, native: boolean) {
     }
   return [29, 118, 48, 0, stride, 0, dots % 256, dots >> 8, ...raster]
 }
-export function thermalBytes(o: Order, width: 32 | 48, style = defaultStyle, token?: string) {
-  const stream = [27, 64]
+/** Logo sebagai titik hitam putih. Printer yang tidak bisa mencetak gambar tidak menerimanya. */
+export async function thermalLogo(o: Order, style: PrintStyle) {
+  const image = style.qr === 'raster' && (await logoImage(o.paymentRecord?.company ?? ''))
+  if (!image) return
+  const wide = 192,
+    high = 97,
+    canvas = document.createElement('canvas')
+  canvas.width = wide
+  canvas.height = high
+  const ctx = canvas.getContext('2d')!
+  ctx.drawImage(image, 0, 0, wide, high)
+  const { data } = ctx.getImageData(0, 0, wide, high),
+    raster = new Uint8Array((wide / 8) * high)
+  for (let i = 0; i < wide * high; i++) if (data[i * 4]! < 150) raster[i >> 3] = raster[i >> 3]! | (128 >> i % 8)
+  return [27, 97, 1, 29, 118, 48, 0, wide / 8, 0, high, 0, ...raster, 10, 27, 97, 0]
+}
+export function thermalBytes(o: Order, width: 32 | 48, style = defaultStyle, token?: string, logo: number[] = []) {
+  const stream = [27, 64, ...logo]
   const encoder = new TextEncoder()
   const lines = thermalLines(o, width)
   for (const [index, line] of lines.entries()) {
@@ -142,7 +159,7 @@ export function thermalBytes(o: Order, width: 32 | 48, style = defaultStyle, tok
       97,
       0,
     )
-    stream.push(...encoder.encode('Scan via Verifier ARASS & Co\n(Petugas)\n'))
+    stream.push(...encoder.encode('Scan via Verifier ARA Innovation\n(Petugas)\n'))
   }
   return Uint8Array.from([...stream, 10, 10, 10, 29, 86, 0])
 }
@@ -158,8 +175,8 @@ export function testBytes(width: 32 | 48, name: string) {
   const lines = text.flatMap((x) => x.match(new RegExp('.{1,' + width + '}', 'g')) ?? [])
   return Uint8Array.from([27, 64, ...new TextEncoder().encode(lines.join('\n')), 10, 10, 10, 10, 29, 86, 0])
 }
-export function thermalFile(o: Order, width: 32 | 48, style = defaultStyle, token?: string) {
-  const data = thermalBytes(o, width, style, token)
+export async function thermalFile(o: Order, width: 32 | 48, style = defaultStyle, token?: string) {
+  const data = thermalBytes(o, width, style, token, await thermalLogo(o, style))
   const url = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' }))
   const a = document.createElement('a')
   a.href = url

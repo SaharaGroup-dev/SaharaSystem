@@ -1033,3 +1033,27 @@ Uji penuh sesi gulir 303 lulus, 4 gagal. Diulang tiga kali: 3 lulus semua, 1 (d2
 D35, sumber PDF klien, dan perbaikan skrip naik di-commit dan di-push ke cabang audit-d34 atas permintaan pemilik
 
 Kunci server dan sandi Railway dicari di semua berkas dan riwayat, tidak ada. PDF bersandi tetap diabaikan Git
+
+## 2027-01-02T03:08:43.846Z · mulai
+
+D36: web utama dua brand dari ara-innovation-lengkap.zip dipindah ke React, tujuh produk, nama dan tema ARA Innovation di web kerja, lalu situs uji dengan alamat baru
+
+Rencana disetujui pemilik. Git bersih di cabang audit-d34
+
+## 2027-01-02T03:31:38.271Z · lanjut
+
+D36 web utama selesai dipindah: navbar, tujuh produk, rincian, HP, tablet, dan laptop sudah dilihat langsung
+
+Nama, logo, tema, dan produk di web kerja
+
+## 2027-01-02T04:11:46.266Z · lanjut
+
+D36: seluruh uji lulus
+
+Ulangan toko desktop 18 lulus, HP 17 lulus, ulangan portal, d34, d29, press 5 lulus; lint dan typecheck bersih
+
+## 2027-01-02T04:18:05.468Z · selesai
+
+D36: ARA Innovation menyala di arainnovation.vercel.app
+
+Cadangan dibuat, perbarui-d36 disimpan dan diulang tanpa perubahan, alamat lama beralih 308, masuk dan pesanan uji 1005 berhasil, Admin melihat pesanan dan nama perusahaan baru. Belum di-commit

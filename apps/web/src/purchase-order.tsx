@@ -217,7 +217,7 @@ function Receive({ po }: { po: PO }) {
       {broken && (
         <>
           <Notice>Barang rusak masuk karantina, tidak ditagih, dan tetap ditunggu gantinya.</Notice>
-          <Field name="note" label="Kerusakan" placeholder="Contoh, botol pecah saat dibongkar" />
+          <Field name="note" label="Kerusakan" placeholder="Contoh, kemasan pecah saat dibongkar" />
           <Field name="photo" type="file" accept="image/*" label="Foto kerusakan" optional />
         </>
       )}
@@ -414,7 +414,7 @@ export function PurchasePage() {
       <p className="order-next" data-mine={(central ? po.closed && (m.open > 0n || po.refund > 0n) : !po.closed) || undefined}>
         <Icon name={po.closed ? 'ListChecks' : 'Truck'} />
         <span>
-          <strong>{central ? vendor.name : 'Untuk ARASS & Co Pusat'}</strong>
+          <strong>{central ? vendor.name : 'Untuk ARA Innovation Pusat'}</strong>
           {step}
         </span>
       </p>

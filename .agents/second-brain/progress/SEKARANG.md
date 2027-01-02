@@ -1,11 +1,11 @@
 # Serah terima
 
-## 2027-01-01T08:17:55.375Z · lanjut
+## 2027-01-02T04:18:05.468Z · selesai
 
-D35, sumber PDF klien, dan perbaikan skrip naik di-commit dan di-push ke cabang audit-d34 atas permintaan pemilik
+D36: ARA Innovation menyala di arainnovation.vercel.app
 
-**Pemeriksaan** Kunci server dan sandi Railway dicari di semua berkas dan riwayat, tidak ada. PDF bersandi tetap diabaikan Git
+**Pemeriksaan** Cadangan dibuat, perbarui-d36 disimpan dan diulang tanpa perubahan, alamat lama beralih 308, masuk dan pesanan uji 1005 berhasil, Admin melihat pesanan dan nama perusahaan baru. Belum di-commit
 
-**Berikutnya** Cek hasil CI di GitHub. Repo masih publik, sarankan privat
+**Berikutnya** Pemilik mengisi nomor WhatsApp CS dan memberi akses DNS arainnovation.com
 
 Cocokkan dengan BACKLOG.md, JURNAL.md dan kondisi file sebelum melanjutkan.

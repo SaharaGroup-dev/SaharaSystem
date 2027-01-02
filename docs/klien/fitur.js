@@ -142,7 +142,7 @@ const halaman = [
       {
         judul: 'Pelanggan',
         baris: [
-          ['Web utama', 'Cerita tiga aroma, rekomendasi parfum menurut momen, dan keranjang yang bisa diisi sebelum punya akun.'],
+          ['Web utama', 'Kisah pendiri, dua brand dengan rincian tiap produk, dan keranjang yang bisa diisi sebelum punya akun.'],
           ['Daftar dan masuk', 'Pakai email atau akun Google.'],
           ['Checkout', 'Pilih alamat tersimpan dan promo, lalu bayar lewat transfer atau QRIS.'],
           ['Pesanan', 'Lihat tahap pesanan, kurir, dan nomor resi, lalu konfirmasi saat barang diterima.'],
@@ -222,7 +222,7 @@ halaman.forEach((h, i) => {
     table.append(head, rows)
     body.append(table)
   }
-  foot.append(el('span', '', 'Daftar fitur ARASS & Co'), el('span', '', String(i + 2)))
+  foot.append(el('span', '', 'Daftar fitur ARA Innovation'), el('span', '', String(i + 2)))
   page.append(band, body, foot)
   document.body.append(page)
 })

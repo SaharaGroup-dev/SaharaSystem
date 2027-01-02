@@ -265,7 +265,7 @@ export function VerifyLink() {
     <Row
       icon="ShieldCheck"
       name="Verifikasi dokumen"
-      on={() => show('Verifier ARASS & Co', <Verifier />)}
+      on={() => show('Verifier ARA Innovation', <Verifier />)}
     />
   )
 }

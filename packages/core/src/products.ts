@@ -1,5 +1,5 @@
 import { log } from './audit.ts'
-import { currency, ensure, integer, move, type Account, type State } from './domain.ts'
+import { currency, ensure, integer, move, type Account, type Brand, type State } from './domain.ts'
 import { tiers } from './catalog.ts'
 
 export type ProductInput = {
@@ -9,6 +9,7 @@ export type ProductInput = {
   category: string
   unit: string
   photo?: string
+  brand?: Brand
   active: boolean
   limit: number
   prices: bigint[]
@@ -58,6 +59,7 @@ export function saveProduct(s: State, actor: Account, d: ProductInput) {
     limit: integer(d.limit, 0),
     prices: d.prices,
     history: old ? (changed ? [...old.history, old.prices] : old.history) : [],
+    ...(d.brand && { brand: d.brand }),
     ...(old?.story && { story: old.story }),
   }
   if (changed)

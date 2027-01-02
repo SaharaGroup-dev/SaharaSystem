@@ -13,7 +13,7 @@ import {
 import { QrisSettings } from './payments'
 import { BankForm, BankLine, Notice, ReadyChip, StockSheet } from './readiness'
 import { quickCash } from '@ara/core/sales'
-import { Chips, Empty, Filter, Icon, Link, Modal, NoGoods, Row, useFilter, useScreen } from './ui'
+import { Chips, Empty, Filter, Icon, Link, Modal, NoGoods, Row, shelf, shelves, useFilter, useScreen } from './ui'
 
 function summary(cart: Cart) {
   return Object.values(cart).reduce(
@@ -53,7 +53,7 @@ export function Register() {
   const catalog = s.goods.filter((g) => g.active)
   const filtered = catalog.filter(
     (g) =>
-      (category === 'Semua' || category === g.category) &&
+      (category === 'Semua' || category === shelf(g)) &&
       (g.name + ' ' + g.sku).toLowerCase().includes(q.trim().toLowerCase()),
   )
   const invalid = Object.keys(a.tillInvalid ?? {}).length > 0
@@ -543,8 +543,8 @@ export function Register() {
         <section>
           <Filter value={q} on={search} placeholder="Cari produk atau SKU" />
           <Chips
-            label="Kategori produk"
-            items={['Semua', ...new Set(catalog.map((g) => g.category))].map((name) => ({ name }))}
+            label="Brand"
+            items={shelves(catalog).map((name) => ({ name }))}
             value={category}
             on={select}
           />

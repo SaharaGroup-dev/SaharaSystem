@@ -1,3 +1,4 @@
+import mark from './logo-cetak.png'
 import { currency, type PaymentRecord, type DocumentKind } from '@ara/core/domain'
 
 export const documentName = (kind: DocumentKind) => (kind === 'receipt' ? 'Struk' : 'Invoice')
@@ -52,6 +53,19 @@ export function paperData(record: PaymentRecord, kind: DocumentKind, created: nu
 }
 export type PaperData = ReturnType<typeof paperData>
 
+/** Struk lama tetap memakai nama penerbitnya saat itu, jadi tidak diberi logo baru. */
+export const paperLogo = (company: string) => (company === 'ARASS & Co' ? undefined : mark)
+/** Gambar logo untuk kanvas. Kosong bila gagal dimuat, dan dokumennya tetap dibuat. */
+export async function logoImage(company: string) {
+  const src = paperLogo(company)
+  if (!src) return
+  const image = new Image()
+  image.src = src
+  return image.decode().then(
+    () => image,
+    () => undefined,
+  )
+}
 export async function makePdf(p: PaperData, qr?: string) {
   const { default: Document } = await import('pdfkit/js/pdfkit.standalone.js')
   const narrow = p.receipt
@@ -60,6 +74,9 @@ export async function makePdf(p: PaperData, qr?: string) {
     content = width - 2 * margin
   const font = narrow ? 9 : 11
   const pdf = new Document({ size: [width, height], margin: 0 })
+  // Tanpa logo pun PDF tetap jadi, misalnya saat koneksi putus.
+  const src = paperLogo(p.company),
+    logo = src && (await fetch(src).then((r) => (r.ok ? r.arrayBuffer() : undefined)).catch(() => undefined))
   return new Promise<Blob>((resolve, reject) => {
     const chunks: ArrayBuffer[] = []
     pdf.on('data', (b) => chunks.push(new Uint8Array(b).buffer))
@@ -103,6 +120,12 @@ export async function makePdf(p: PaperData, qr?: string) {
       pdf.text(right, width - margin - rightWidth, y, { width: rightWidth, align: 'right' })
       y += h
     }
+    if (logo) {
+      const wide = narrow ? 84 : 104
+      // Tipe pdfkit belum mengenal ArrayBuffer, padahal versi browsernya menerimanya.
+      pdf.image(logo as unknown as string, narrow ? (width - wide) / 2 : margin, y, { width: wide })
+      y += wide / 1.98 + 8
+    }
     line(p.company, font + 3, true)
     line(p.number, font + (narrow ? 2 : 9), true)
     line('LUNAS', font, true, '#1f6b45')
@@ -112,8 +135,10 @@ export async function makePdf(p: PaperData, qr?: string) {
     for (const item of p.items) pair(item.name + '\n' + item.detail, item.amount)
     rule()
     for (const [label, value] of p.totals) pair(label, value, label === 'Total')
-    room(55)
-    if (!narrow) y = height - margin - 46
+    // Kaki invoice menempel di bawah, bersama QR-nya di halaman yang sama.
+    const foot = qr && !narrow ? 205 : 46
+    room(foot + 9)
+    if (!narrow) y = height - margin - foot
     rule()
     line(p.note, font - 1)
     line(p.footer, font - 1)
@@ -121,7 +146,7 @@ export async function makePdf(p: PaperData, qr?: string) {
       room(155)
       pdf.image(qr, (width - 124) / 2, y, { width: 124 })
       y += 128
-      style(8, false).text('Scan via Verifier ARASS & Co (Petugas)', margin, y, {
+      style(8, false).text('Scan via Verifier ARA Innovation (Petugas)', margin, y, {
         width: content,
         align: 'center',
       })

@@ -560,7 +560,7 @@ export function PageEnd() {
           Ke atas
         </button>
       )}
-      ARASS &amp; Co
+      ARA Innovation
     </footer>
   )
 }

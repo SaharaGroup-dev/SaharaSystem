@@ -105,3 +105,7 @@ DISETUJUI oleh pemilik. Menggantikan butir "tidak berubah: warna, logo, foto" pa
 ## D34 · 31 Desember 2026 · Audit global
 
 Menggantikan tampilan awal Daftar di Semua Mitra dan gulir cepat yang melewati beberapa bagian di web utama. Isi lengkap ada di [catatan keputusan](../../.agents/second-brain/core/keputusan.md).
+
+## D36 · 2 Januari 2027 · ARA Innovation dan dua brand
+
+Menggantikan nama dan logo ARASS & Co di semua role (D32 nomor 6), tema gelap biru malam (D32 nomor 8), serta bagian aroma dan jam tayang di web utama. Isi lengkap ada di [catatan keputusan](../../.agents/second-brain/core/keputusan.md).

@@ -1377,3 +1377,35 @@ D35, sumber PDF klien, dan perbaikan skrip naik di-commit dan di-push ke cabang 
 **Pemeriksaan** Kunci server dan sandi Railway dicari di semua berkas dan riwayat, tidak ada. PDF bersandi tetap diabaikan Git
 
 **Berikutnya** Cek hasil CI di GitHub. Repo masih publik, sarankan privat
+
+## 2027-01-02T03:08:43.846Z · mulai
+
+D36: web utama dua brand dari ara-innovation-lengkap.zip dipindah ke React, tujuh produk, nama dan tema ARA Innovation di web kerja, lalu situs uji dengan alamat baru
+
+**Pemeriksaan** Rencana disetujui pemilik. Git bersih di cabang audit-d34
+
+**Berikutnya** Produk dan data di packages/core serta skrip perbarui-d36
+
+## 2027-01-02T03:31:38.271Z · lanjut
+
+D36 web utama selesai dipindah: navbar, tujuh produk, rincian, HP, tablet, dan laptop sudah dilihat langsung
+
+**Pemeriksaan** Nama, logo, tema, dan produk di web kerja
+
+**Berikutnya** -
+
+## 2027-01-02T04:11:46.266Z · lanjut
+
+D36: seluruh uji lulus
+
+**Pemeriksaan** Ulangan toko desktop 18 lulus, HP 17 lulus, ulangan portal, d34, d29, press 5 lulus; lint dan typecheck bersih
+
+**Berikutnya** Pasang ke situs uji
+
+## 2027-01-02T04:18:05.468Z · selesai
+
+D36: ARA Innovation menyala di arainnovation.vercel.app
+
+**Pemeriksaan** Cadangan dibuat, perbarui-d36 disimpan dan diulang tanpa perubahan, alamat lama beralih 308, masuk dan pesanan uji 1005 berhasil, Admin melihat pesanan dan nama perusahaan baru. Belum di-commit
+
+**Berikutnya** Pemilik mengisi nomor WhatsApp CS dan memberi akses DNS arainnovation.com

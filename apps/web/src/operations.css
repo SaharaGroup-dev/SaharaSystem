@@ -639,7 +639,7 @@
   justify-items: center;
   text-align: center;
   background: white;
-  color: #2a211b;
+  color: #2b1a12;
   gap: 4px;
   break-inside: avoid;
   padding: 10px;
@@ -650,7 +650,7 @@
 }
 .seal-controls button,
 .seal-controls summary {
-  color: #7a5215;
+  color: #84500f;
   font-weight: 600;
   min-height: 44px;
 }

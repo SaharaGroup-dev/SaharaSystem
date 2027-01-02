@@ -36,3 +36,15 @@ Cari nama variabel di semua berkas CSS sebelum mendaftarkannya, terutama lewat `
 ## D31 · Keadaan yang hilang saat tab berganti
 
 Halaman dipasang ulang ketika `tab` di URL berubah. `useState` untuk panel yang isinya bisa mengganti tab akan kembali ke awal. Simpan dengan `useFilter`.
+
+## D36 · WebGL yang digambar prosesor
+
+Di Chromium tanpa kartu grafis, `failIfMajorPerformanceCaveat` tetap memberi konteks WebGL lewat SwiftShader, dan web utama turun ke 3 sampai 8 bingkai per detik. Periksa nama penggambarnya lewat `WEBGL_debug_renderer_info`. Lakukan di kanvas terpisah: kanvas yang konteksnya dibuang tetap menutupi latar CSS di belakangnya. Setelah diperbaiki, semua bagian 60 bingkai per detik di 1440 dan 390 px. Cara uji ulang: buka web utama dengan Chromium bawaan Playwright tanpa `channel`, lalu hitung `requestAnimationFrame` di tiap bagian.
+
+## D36 · Tombol yang menempel di atas layar
+
+`rootMargin` berlaku untuk semua sasaran satu `IntersectionObserver`. Bila dua sasaran butuh batas berbeda, pakai dua pengamat. Di web utama, satu pengamat membuat tombol Ke atas kembali menimpa tautan kaki halaman.
+
+## D36 · Menaikkan versi dari folder kerja yang belum di-commit
+
+`git ls-files --cached` tetap menyebut berkas yang sudah dihapus tetapi belum di-commit, sehingga `tar` gagal. Saring dulu dengan `[ -e ]`. Uji yang memakai satu akun di beberapa browser bersamaan juga berbagi keranjang, jadi jumlah barangnya bertambah.

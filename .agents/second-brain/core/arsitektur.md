@@ -1,4 +1,4 @@
-# ARASS & Co · 31 Desember 2026
+# ARA Innovation · 2 Januari 2027
 
 - `packages/core` memuat aturan bisnis. Web dan server memakai kode yang sama.
 - `apps/web` adalah React dan Vite. Data diambil dari server setiap 20 detik dan setelah setiap perubahan.

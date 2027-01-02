@@ -70,12 +70,12 @@ export function owner(s: State, who: Session | undefined): Account {
 /* Tautan akses. Setiap kali aturan bisnis menerbitkan tautan, server membuat rahasianya dan mengirimnya. */
 const purposes: Record<string, { subject: string; text: (x: Account) => string; label: string }> = {
   Aktivasi: {
-    subject: 'Aktifkan akun ARASS & Co',
+    subject: 'Aktifkan akun ARA Innovation',
     text: (x) => `Halo ${x.name},\nAkun Anda sudah siap. Buat kata sandi untuk mulai memakainya. Tautan berlaku 3 hari dan hanya bisa dipakai sekali.`,
     label: 'Buat kata sandi',
   },
   Pemulihan: {
-    subject: 'Atur ulang kata sandi ARASS & Co',
+    subject: 'Atur ulang kata sandi ARA Innovation',
     text: (x) => `Halo ${x.name},\nKami menerima permintaan mengatur ulang kata sandi. Tautan berlaku 30 menit. Abaikan pesan ini bila bukan Anda yang meminta.`,
     label: 'Atur ulang kata sandi',
   },
@@ -230,10 +230,10 @@ async function occupied(s: State, tx: Link, fields: Applicant, partner = false) 
   if (x?.verified === false && x.active && !x.archived) return void issueLink(s, x, 'Aktivasi')
   await queue(tx, {
     to: x?.email ?? email,
-    subject: 'Pendaftaran ARASS & Co',
+    subject: 'Pendaftaran ARA Innovation',
     text:
       `Halo ${(x?.name ?? fields.name).trim()},\n` +
-      (x ? 'Email ini sudah punya akun ARASS & Co, jadi akun baru tidak dibuat.' : 'Akun baru belum bisa dibuat karena email atau nomor HP yang diisi sudah dipakai.') +
+      (x ? 'Email ini sudah punya akun ARA Innovation, jadi akun baru tidak dibuat.' : 'Akun baru belum bisa dibuat karena email atau nomor HP yang diisi sudah dipakai.') +
       (partner
         ? ' Untuk menjadi mitra dengan data yang sama, hubungi Customer Service kami.'
         : ' Masuk dengan akun yang sudah ada, atau pilih Lupa kata sandi bila tidak ingat sandinya.') +

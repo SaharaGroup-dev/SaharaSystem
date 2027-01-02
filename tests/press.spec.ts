@@ -122,11 +122,11 @@ test('D31 · papan ketik mendapat umpan balik dan pengurangan gerak dihormati', 
 
 test('D31 · warna teks utama tetap terbaca di tema terang dan gelap', async ({ page }) => {
   await buka(page, 0, 'home')
-  await expect(page.locator('main h1')).toHaveCSS('color', 'rgb(42, 33, 27)')
+  await expect(page.locator('main h1')).toHaveCSS('color', 'rgb(43, 26, 18)')
   await page.evaluate(() => localStorage.setItem('saharaNight', '1'))
   await page.reload()
   await expect(page.locator('body')).toHaveClass(/night/)
-  await expect(page.locator('main h1')).toHaveCSS('color', 'rgb(245, 236, 223)')
+  await expect(page.locator('main h1')).toHaveCSS('color', 'rgb(247, 236, 220)')
 })
 
 test('D31 · desktop tanpa Semua Menu, akun pusat tanpa nama orang', async ({ page }) => {

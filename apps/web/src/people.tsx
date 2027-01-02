@@ -30,7 +30,7 @@ import { GoogleButton } from './login'
 import { QuoteReview } from './quote-review'
 import { Directory, Branches } from './directory'
 import { messagesFor, permittedPage, tabs } from '@ara/core/navigation'
-import { Card, Face, Empty, Field, FilePreview, Form, Icon, Link, More, Row, Tabs, useScreen, whatsapp } from './ui'
+import { Card, Face, Empty, Field, FilePreview, Form, Icon, Link, More, Row, Tabs, useScreen, phoneIn, whatsapp } from './ui'
 
 /** Akun Google bisa belum punya kata sandi, jadi isian sandi lama hanya muncul bila memang ada. */
 function Password() {
@@ -971,7 +971,7 @@ export function People() {
 /** Tulis pesan, lalu lanjutkan di WhatsApp bila kontak perusahaan memuat nomor. */
 function Ask({ contact }: { contact: string }) {
   const [text, write] = useState('')
-  const phone = contact.match(/(?:\+?62|0)8[\d\s-]{7,14}/)?.[0]
+  const phone = phoneIn(contact)
   if (!phone) return null
   return (
     <>
@@ -991,7 +991,7 @@ function Access({ target }: { target: Account }) {
   const [link, set] = useState(''),
     [busy, wait] = useState(false)
   const text =
-    'Assalamualaikum, Kak ' + target.name + '. Akun ARASS & Co sudah siap' +
+    'Assalamualaikum, Kak ' + target.name + '. Akun ARA Innovation sudah siap' +
     (target.username ? ' dengan username ' + target.username : '') +
     '. Buat kata sandi lewat tautan sekali pakai ini: ' + link
   if (!link)
